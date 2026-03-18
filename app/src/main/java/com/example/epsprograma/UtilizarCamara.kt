@@ -4,53 +4,75 @@ import android.content.Context
 import android.net.Uri
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import androidx.core.content.FileProvider
-import org.w3c.dom.Text
 import java.io.File
 
+private val AzulOscuro = Color(0xFF0D3B66)
+private val AzulMedio  = Color(0xFF1A6BAA)
+
 @Composable
-fun UtilizarCamara(Texto: String) {
+fun UtilizarCamara(texto: String) {
 
     val context = LocalContext.current
     var imageUri by remember { mutableStateOf<Uri?>(null) }
+    var fotoTomada by remember { mutableStateOf(false) }
 
     val launcher = rememberLauncherForActivityResult(
         contract = ActivityResultContracts.TakePicture()
     ) { success ->
         if (success) {
+            fotoTomada = true
             println("Foto guardada en: $imageUri")
         }
     }
 
-    Button(onClick = {
+    Column(
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(horizontal = 10.dp),
+        verticalArrangement = Arrangement.spacedBy(6.dp)
+    ) {
+        Button(
+            onClick = {
+                val file = crearArchivoImagen(context, texto)
+                imageUri = FileProvider.getUriForFile(
+                    context,
+                    context.packageName + ".provider",
+                    file
+                )
+                launcher.launch(imageUri)
+            },
+            shape = RoundedCornerShape(8.dp),
+            colors = ButtonDefaults.buttonColors(
+                containerColor = if (fotoTomada) AzulOscuro else AzulMedio,
+                contentColor = Color.White
+            )
+        ) {
+            Text(if (fotoTomada) "📷 Foto tomada" else "📷 Tomar foto")
+        }
 
-        val file = crearArchivoImagen(context, Texto)
-        imageUri = FileProvider.getUriForFile(
-            context,
-            context.packageName + ".provider",
-            file
-        )
-
-        launcher.launch(imageUri)
-
-    }) {
-        Text("Tomar foto")
+        if (fotoTomada) {
+            Text(
+                text = "✔ Guardada: $texto",
+                fontSize = 12.sp,
+                color = AzulMedio
+            )
+        }
     }
 }
 
-fun crearArchivoImagen(context: Context, Texto: String): File {
-
+fun crearArchivoImagen(context: Context, texto: String): File {
     val carpeta = File(context.filesDir, "fotos")
-
-    if (!carpeta.exists()) {
-        carpeta.mkdirs()
-    }
-
-    return File(
-        carpeta,
-        "foto_${Texto}.jpg"
-    )
+    if (!carpeta.exists()) carpeta.mkdirs()
+    return File(carpeta, "foto_${texto}.jpg")
 }
