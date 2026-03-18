@@ -101,7 +101,6 @@ class PaginaFicha : ComponentActivity() {
                         modifier = Modifier.padding(horizontal = 16.dp),
                         verticalArrangement = Arrangement.spacedBy(10.dp)
                     ) {
-
                         BotonSeccion(
                             numero = "01",
                             titulo = "Condición del predio",
@@ -143,6 +142,7 @@ class PaginaFicha : ComponentActivity() {
                             i.putExtra("N_predio", N_predio)
                             context.startActivity(i)
                         }
+
 
                         Column(
                             verticalArrangement = Arrangement.spacedBy(50.dp),
@@ -187,7 +187,7 @@ class PaginaFicha : ComponentActivity() {
 
                             }
                             Spacer(modifier = Modifier.height(24.dp))
-                        }
+                         }
 
                     }
                 }
