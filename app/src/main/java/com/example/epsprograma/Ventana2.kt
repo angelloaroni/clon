@@ -200,11 +200,8 @@ class Ventana2 : ComponentActivity() {
                             UtilizarCamara("Evidencia situación conexión $N_predio")
                         }
 
-                        TarjetaSeccion(numero = "03", titulo = "Estado de caja, marco y tapa") {
-                            Checklist("¿Qué elementos hay?", items = estadoCaja)
-                        }
 
-                        TarjetaSeccion(numero = "04", titulo = "Calificación del estado") {
+                        TarjetaSeccion(numero = "03", titulo = "Calificación del estado") {
                             Row(
                                 modifier = Modifier.fillMaxWidth(),
                                 horizontalArrangement = Arrangement.spacedBy(10.dp)
@@ -218,17 +215,67 @@ class Ventana2 : ComponentActivity() {
                             }
                         }
 
-                        TarjetaSeccion(numero = "05", titulo = "Ubicación de la conexión del desagüe") {
+                        TarjetaSeccion(numero = "04", titulo = "Ubicación de la conexión del desagüe") {
                             Checklist("Seleccionar ubicación", items = ubicacionConexionDesague)
                         }
 
-                        TarjetaSeccion(numero = "06", titulo = "Material de la pista frente al predio") {
+                        TarjetaSeccion(numero = "05", titulo = "Material de la pista frente al predio") {
                             Checklist("Seleccionar material", items = materialFrentePedrio)
                             Spacer(modifier = Modifier.height(8.dp))
                             EvidenciaLabel()
                             UtilizarCamara("Evidencia material pista $N_predio")
                         }
+                        TarjetaSeccion(numero = "06", titulo = "Material de vereda del predio") {
+                            val materialVereda = listOf(
+                                ItemChecklist(1, "Concreto"),
+                                ItemChecklist(2, "Tierra"),
+                                ItemChecklist(3, "Empedrado"),
+                                ItemChecklist(4, "Otro")
+                            )
+                            Checklist("Seleccionar material", items = materialVereda)
+                        }
 
+                        TarjetaSeccion(numero = "07", titulo = "Datos de conexión, medidor e impedimentos") {
+                            val impedimentos = listOf(
+                                ItemChecklist(1, "Conexión sin medidor"),
+                                ItemChecklist(2, "Medidor manipulado"),
+                                ItemChecklist(3, "Caja en el interior con reja sin acceso"),
+                                ItemChecklist(4, "Caja sellada con concreto"),
+                                ItemChecklist(5, "Caja profunda"),
+                                ItemChecklist(6, "Caja inundada"),
+                                ItemChecklist(7, "Conexión en Edificio sin Acceso"),
+                                ItemChecklist(8, "Una Conexión para varios"),
+                                ItemChecklist(9, "Dos o más conexiones"),
+                                ItemChecklist(10, "Una Conexión para varios"),
+                                ItemChecklist(11, "Conexión en pasaje estrecho (< 2mt)"),
+                                ItemChecklist(12, "Conexión en pasaje ancho (> 2mt)"),
+                                ItemChecklist(13, "Objeto pesado sobre conexión"),
+                                ItemChecklist(14, "Otro impedimento")
+                            )
+
+                            Text(
+                                text = "Medidor con libre acceso",
+                                fontSize = 13.sp,
+                                fontWeight = FontWeight.Medium,
+                                color = GrisTexto
+                            )
+                            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                                Column(modifier = Modifier.weight(1f)) {
+                                    Text("Número", fontSize = 12.sp, color = GrisTexto)
+                                    EscribirParametro()
+                                }
+                                Column(modifier = Modifier.weight(1f)) {
+                                    Text("Lectura", fontSize = 12.sp, color = GrisTexto)
+                                    EscribirParametro()
+                                }
+                            }
+                            UtilizarCamara("Evidencia medidor libre acceso $N_predio")
+                            Spacer(modifier = Modifier.height(8.dp))
+                            Checklist("Seleccionar impedimentos", items = impedimentos)
+                            Spacer(modifier = Modifier.height(8.dp))
+                            EvidenciaLabel()
+                            UtilizarCamara("Evidencia impedimentos $N_predio")
+                        }
                         Spacer(modifier = Modifier.height(24.dp))
                     }
                 }
