@@ -1,6 +1,6 @@
 package com.example.epsprograma.data.api
 
-import com.example.epsprograma.data.model.Ficha
+import com.example.epsprograma.data.local.Ficha
 import retrofit2.http.*
 
 interface ApiService {
