@@ -132,9 +132,11 @@ class PaginaFicha : ComponentActivity() {
                             context.startActivity(i)
                         }
 
+                        //falta añadir que esto solo sea visible
+                        //para un verificador
                         BotonSeccion(
                             numero = "04",
-                            titulo = "Página de envío",
+                            titulo = "Verificación",
                             subtitulo = "Revisión y envío del formulario"
                         ) {
                             val i = Intent(context, Ventana4::class.java)
@@ -142,25 +144,29 @@ class PaginaFicha : ComponentActivity() {
                             context.startActivity(i)
                         }
 
-                        BotonSeccion(
-                            numero = "05",
-                            titulo = "Sección 5",
-                            subtitulo = "—"
+                        Column(
+                            verticalArrangement = Arrangement.spacedBy(50.dp),
                         ) {
-                            val i = Intent(context, Ventana5::class.java)
-                            i.putExtra("N_predio", N_predio)
-                            context.startActivity(i)
+                            Button(
+                                onClick = {
+                                    val i = Intent(context, FormularioEnviado::class.java)
+                                    i.putExtra("N_predio", N_predio)
+                                    context.startActivity(i)
+                                },
+                                shape = RoundedCornerShape(8.dp),
+                                colors = ButtonDefaults.buttonColors(
+                                    containerColor = AzulMedio,  // ← azul en vez de rojo
+                                    contentColor = Blanco
+                                ),
+                                modifier = Modifier.fillMaxWidth()
+                            ) {
+                                Text("Enviar formulario")
+                            }
+                            Spacer(modifier = Modifier.height(24.dp))
                         }
 
-                        BotonSeccion(
-                            numero = "06",
-                            titulo = "Sección 6",
-                            subtitulo = "—"
-                        ) {
-                            val i = Intent(context, Ventana6::class.java)
-                            i.putExtra("N_predio", N_predio)
-                            context.startActivity(i)
-                        }
+
+
                         Column(
                             verticalArrangement = Arrangement.spacedBy(50.dp),
                         ) {
