@@ -1,49 +1,61 @@
 package com.example.epsprograma
 
 import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+
+private val AzulOscuro = Color(0xFF0D3B66)
+private val AzulMedio  = Color(0xFF1A6BAA)
+private val GrisTexto  = Color(0xFF4A5568)
 
 @Composable
 fun ValorTrueOFalse() {
 
     var seleccion by remember { mutableStateOf<Boolean?>(null) }
-    var resultado by remember { mutableStateOf("") }
 
     Column(
-        modifier = Modifier.padding(20.dp),
-        verticalArrangement = Arrangement.spacedBy(10.dp)
+        modifier = Modifier.padding(horizontal = 10.dp),
+        verticalArrangement = Arrangement.spacedBy(8.dp)
     ) {
-
-        Text("Seleccione una opción")
 
         Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
 
-            Button(onClick = {
-                seleccion = true
-            }) {
-                Text("Si")
+            Button(
+                onClick = { seleccion = true },
+                shape = RoundedCornerShape(8.dp),
+                colors = ButtonDefaults.buttonColors(
+                    containerColor = if (seleccion == true) AzulOscuro else AzulMedio,
+                    contentColor = Color.White
+                )
+            ) {
+                Text("Sí")
             }
 
-            Button(onClick = {
-                seleccion = false
-            }) {
+            Button(
+                onClick = { seleccion = false },
+                shape = RoundedCornerShape(8.dp),
+                colors = ButtonDefaults.buttonColors(
+                    containerColor = if (seleccion == false) AzulOscuro else AzulMedio,
+                    contentColor = Color.White
+                )
+            ) {
                 Text("No")
             }
         }
 
-        Button(onClick = {
-            resultado = when (seleccion) {
-                true -> "Sí"
-                false -> "No"
-                null -> "No se seleccionó nada"
-            }
-        }) {
-            Text("Mostrar resultado")
+        if (seleccion != null) {
+            Text(
+                text = "✔ ${if (seleccion == true) "Sí" else "No"}",
+                color = AzulOscuro,
+                fontSize = 13.sp,
+                fontWeight = FontWeight.Medium
+            )
         }
-
-        Text(resultado)
     }
 }

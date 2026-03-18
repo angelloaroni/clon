@@ -11,7 +11,7 @@ class Ventana4 : ComponentActivity() {
         super.onCreate(savedInstanceState)
 
         setContent {
-            Text("Esta es la ventana 4")
+            Text("Verificación")
         }
     }
 }

@@ -3,19 +3,30 @@ package com.example.epsprograma
 import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
-import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.Text
+import androidx.compose.material3.*
+import androidx.compose.runtime.Composable
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.text.TextStyle
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+
+private val AzulOscuro1 = Color(0xFF0D3B66)
+private val AzulMedio1  = Color(0xFF1A6BAA)
+private val AzulClaro1  = Color(0xFFE8F4FD)
+private val AzulAccent1 = Color(0xFF2196F3)
+private val GrisTexto1  = Color(0xFF4A5568)
+private val GrisFondo1  = Color(0xFFF7FAFC)
+private val Blanco1     = Color(0xFFFFFFFF)
+private val Divisor1    = Color(0xFFE2E8F0)
 
 class Ventana1 : ComponentActivity() {
 
@@ -32,84 +43,160 @@ class Ventana1 : ComponentActivity() {
                 ItemChecklist(4, "Otro")
             )
 
-            Column(
+            Box(
                 modifier = Modifier
                     .fillMaxSize()
-                    .padding(20.dp)
-                    .verticalScroll(rememberScrollState()),
-                verticalArrangement = Arrangement.spacedBy(25.dp)
+                    .background(GrisFondo1)
             ) {
-
-                Text(
-                    text = "Condición del predio",
-                    fontSize = 24.sp
-                )
-
-                Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
-
-                    Text(
-                        text = "Tipo de predio",
-                        fontSize = 20.sp
-                    )
-
-                    Checklist("tipo de predio", tiposPredio)
-                }
-
-                Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
-
-                    Text(
-                        text = "Predio habitado",
-                        fontSize = 20.sp
-                    )
-
-                    ValorTrueOFalse()
-                }
-
-                Column() {
-
-                    Column(
-                        verticalArrangement = Arrangement.spacedBy(10.dp)
+                Column(
+                    modifier = Modifier
+                        .fillMaxSize()
+                        .verticalScroll(rememberScrollState())
+                ) {
+                    // Banner superior
+                    Box(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .background(
+                                Brush.horizontalGradient(listOf(AzulOscuro1, AzulMedio1))
+                            )
+                            .padding(horizontal = 24.dp, vertical = 28.dp)
                     ) {
-                        Text(
-                            text = "Actividad en cualquier piso",
-                            fontSize = 20.sp
-                        )
-
-                        EscribirParametro()
+                        Column {
+                            Text(
+                                text = "Predio N° $N_predio",
+                                color = Color(0xFF90CAF9),
+                                fontSize = 13.sp,
+                                fontWeight = FontWeight.Medium,
+                                letterSpacing = 1.5.sp
+                            )
+                            Spacer(modifier = Modifier.height(4.dp))
+                            Text(
+                                text = "Condición\ndel Predio",
+                                color = Blanco1,
+                                fontSize = 26.sp,
+                                fontWeight = FontWeight.Bold,
+                                lineHeight = 32.sp
+                            )
+                        }
                     }
 
                     Column(
-                        verticalArrangement = Arrangement.spacedBy(10.dp)
+                        modifier = Modifier.padding(16.dp),
+                        verticalArrangement = Arrangement.spacedBy(14.dp)
                     ) {
-                        Text(
-                            text = "Evidencia del predio",
-                            fontSize = 20.sp
-                        )
 
-                        UtilizarCamara("Evidencia_predio${N_predio}")
+                        TarjetaSeccion1(numero = "01", titulo = "Tipo de predio") {
+                            Checklist("Seleccionar tipo", items = tiposPredio)
+                        }
+
+                        TarjetaSeccion1(numero = "02", titulo = "Predio habitado") {
+                            ValorTrueOFalse()
+                        }
+
+                        TarjetaSeccion1(numero = "03", titulo = "Actividad en cualquier piso") {
+                            EscribirParametro()
+                            Spacer(modifier = Modifier.height(8.dp))
+                            EvidenciaLabel1()
+                            UtilizarCamara("Evidencia_predio$N_predio")
+                        }
+
+                        TarjetaSeccion1(numero = "04", titulo = "Datos de medidor de energía") {
+                            CampoMedidor(label = "Número") { EscribirParametro() }
+                            Spacer(modifier = Modifier.height(8.dp))
+                            CampoMedidor(label = "Lectura actual") { EscribirParametro() }
+                            Spacer(modifier = Modifier.height(8.dp))
+                            EvidenciaLabel1()
+                            UtilizarCamara("Evidencia_medidor$N_predio")
+                        }
+
+                        Spacer(modifier = Modifier.height(24.dp))
                     }
-                }
-
-                Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
-
-                    Text(
-                        text = "Datos de medidor de energía:",
-                        fontSize = 20.sp
-                    )
-
-                    Column() {
-                        Text("Número", fontSize = 20.sp)
-                        EscribirParametro()
-                    }
-
-                    Column() {
-                        Text("Lectura actual", fontSize = 20.sp)
-                        EscribirParametro()
-                    }
-                    Text("Evidencia del medidor")
-                    UtilizarCamara("Evidencia_medidor${N_predio}")
                 }
             }
         }
+    }
+}
+
+@Composable
+fun TarjetaSeccion1(
+    numero: String,
+    titulo: String,
+    contenido: @Composable ColumnScope.() -> Unit
+) {
+    Card(
+        modifier = Modifier.fillMaxWidth(),
+        shape = RoundedCornerShape(16.dp),
+        colors = CardDefaults.cardColors(containerColor = Blanco1),
+        elevation = CardDefaults.cardElevation(defaultElevation = 2.dp)
+    ) {
+        Column(modifier = Modifier.padding(16.dp)) {
+            Row(
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(10.dp)
+            ) {
+                Box(
+                    modifier = Modifier
+                        .size(32.dp)
+                        .clip(RoundedCornerShape(8.dp))
+                        .background(AzulClaro1),
+                    contentAlignment = Alignment.Center
+                ) {
+                    Text(
+                        text = numero,
+                        color = AzulMedio1,
+                        fontSize = 11.sp,
+                        fontWeight = FontWeight.Bold,
+                        letterSpacing = 0.5.sp
+                    )
+                }
+                Text(
+                    text = titulo,
+                    fontSize = 16.sp,
+                    fontWeight = FontWeight.SemiBold,
+                    color = AzulOscuro1
+                )
+            }
+            Spacer(modifier = Modifier.height(12.dp))
+            HorizontalDivider(color = Divisor1, thickness = 1.dp)
+            Spacer(modifier = Modifier.height(12.dp))
+            contenido()
+        }
+    }
+}
+
+@Composable
+fun EvidenciaLabel1() {
+    Row(
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(6.dp),
+        modifier = Modifier.padding(bottom = 6.dp)
+    ) {
+        Box(
+            modifier = Modifier
+                .width(3.dp)
+                .height(16.dp)
+                .clip(RoundedCornerShape(2.dp))
+                .background(AzulAccent1)
+        )
+        Text(
+            text = "Evidencia fotográfica",
+            fontSize = 13.sp,
+            fontWeight = FontWeight.Medium,
+            color = GrisTexto1
+        )
+    }
+}
+
+@Composable
+fun CampoMedidor(label: String, campo: @Composable () -> Unit) {
+    Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+        Text(
+            text = label,
+            fontSize = 13.sp,
+            fontWeight = FontWeight.Medium,
+            color = GrisTexto1
+        )
+        campo()
     }
 }
