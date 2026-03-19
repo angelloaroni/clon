@@ -1,0 +1,72 @@
+package com.example.epsprograma.data.model
+
+import android.content.Context
+import androidx.room.Database
+import androidx.room.Room
+import androidx.room.RoomDatabase
+import com.example.epsprograma.data.local.ActividadPredio
+import com.example.epsprograma.data.local.CondicionPredio
+import com.example.epsprograma.data.local.ConexionAguaPredio
+import com.example.epsprograma.data.local.DatosConexionImpedimentos
+import com.example.epsprograma.data.local.EstadoCaja
+import com.example.epsprograma.data.local.EstadoCajaDesague
+import com.example.epsprograma.data.local.Ficha
+import com.example.epsprograma.data.local.GeoPredio
+import com.example.epsprograma.data.local.GeoreferenciaConexion
+import com.example.epsprograma.data.local.GeoreferenciaDesague
+import com.example.epsprograma.data.local.InspeccionDesague
+import com.example.epsprograma.data.local.LugarConexion
+import com.example.epsprograma.data.local.MedidorPredio
+import com.example.epsprograma.data.local.SituacionConexion
+import com.example.epsprograma.data.local.TipoPredio
+import com.example.epsprograma.data.local.UbicacionConexion
+import com.example.epsprograma.data.local.UbicacionConexionDesague
+import com.example.epsprograma.data.local.UsoDesague
+import com.example.epsprograma.data.local.Usuario
+import com.example.epsprograma.data.local.Verificado
+import com.example.epsprograma.data.local.FichaDao
+import com.example.epsprograma.data.local.UsuarioDao
+
+@Database(entities = [Usuario::class,
+    Ficha::class,
+    TipoPredio::class,
+    ActividadPredio::class,
+    GeoPredio::class,
+    CondicionPredio::class,
+    MedidorPredio::class,
+    UbicacionConexion::class,
+    GeoreferenciaConexion::class,
+    SituacionConexion::class,
+    EstadoCaja::class,
+    LugarConexion::class,
+    DatosConexionImpedimentos::class,
+    ConexionAguaPredio::class,
+    EstadoCajaDesague::class,
+    UbicacionConexionDesague::class,
+    GeoreferenciaDesague::class,
+    UsoDesague::class,
+    InspeccionDesague::class,
+    Verificado::class], version = 1, exportSchema = false)
+abstract class AppDatabase : RoomDatabase() {
+    abstract fun fichaDao(): FichaDao
+    abstract fun usuarioDao(): UsuarioDao
+
+    companion object {
+        // 3️⃣ Instancia única de la DB
+        @Volatile
+        private var INSTANCE: AppDatabase? = null
+
+        // 4️⃣ Método para obtener la instancia
+        fun getInstance(context: Context): AppDatabase {
+            return INSTANCE ?: synchronized(this) {
+                val instance = Room.databaseBuilder(
+                    context.applicationContext,
+                    AppDatabase::class.java,
+                    "EPS"  // Nombre de la base de datos
+                ).build()
+                INSTANCE = instance
+                instance
+            }
+        }
+    }
+}

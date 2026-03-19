@@ -2,6 +2,7 @@ package com.example.epsprograma
 
 import android.content.Intent
 import android.os.Bundle
+import android.util.Log
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.compose.foundation.background
@@ -18,6 +19,10 @@ import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.platform.LocalContext
+import androidx.lifecycle.lifecycleScope
+import com.example.epsprograma.data.api.RetrofitClient
+import kotlinx.coroutines.launch
+import com.example.epsprograma.data.model.AppDatabase
 private val AzulOscuro = Color(0xFF0D3B66)
 private val AzulMedio  = Color(0xFF1A6BAA)
 private val AzulClaro  = Color(0xFFE8F4FD)
@@ -30,7 +35,11 @@ class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
 
+        val db = RetrofitClient.getDatabase(this)
+        val usuarioDao = db.usuarioDao()
+
         setContent {
+            val coroutineScope = rememberCoroutineScope()
             val N_predio = intent.getIntExtra("N_predio", 0)
             val context = LocalContext.current
             var usuario by remember { mutableStateOf("") }
@@ -113,9 +122,24 @@ class MainActivity : ComponentActivity() {
 
                                 Button(
                                     onClick = {
-                                        val i = Intent(context, PaginaFicha::class.java)
-                                        i.putExtra("N_predio", N_predio)
-                                        context.startActivity(i)
+                                        coroutineScope.launch {
+                                            try {
+                                                // Llamada al backend
+                                                val usuarioDesdeApi = RetrofitClient.api.login(usuario, contrasena)
+
+                                                usuarioDao.eliminarTodos()
+
+                                                usuarioDao.insertUsuario(usuarioDesdeApi.usuarioPE)
+
+                                                // Aquí podrías navegar a otra pantalla si todo salió bien
+                                                val i = Intent(context, PaginaFicha::class.java)
+                                                i.putExtra("N_predio", N_predio)
+                                                context.startActivity(i)
+
+                                            } catch (e: Exception) {
+                                                Log.e("Error", "No se pudo traer el usuario: ${e.message}")
+                                            }
+                                        }
                                     },
                                     shape = RoundedCornerShape(8.dp),
                                     colors = ButtonDefaults.buttonColors(
@@ -125,7 +149,6 @@ class MainActivity : ComponentActivity() {
                                     modifier = Modifier.fillMaxWidth()
                                 ) {
                                     Text("Ingresar")
-
                                 }
                             }
                         }

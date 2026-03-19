@@ -5,6 +5,7 @@ plugins {
 }
 
 android {
+
     namespace = "com.example.epsprograma"
     compileSdk {
         version = release(36) {
@@ -41,7 +42,7 @@ android {
 }
 
 dependencies {
-    val room_version = "2.6.1"
+    val room_version = "2.7.0"
 
     implementation("androidx.room:room-runtime:$room_version")
     ksp("androidx.room:room-compiler:$room_version")
@@ -65,3 +66,4 @@ dependencies {
     debugImplementation(libs.androidx.compose.ui.tooling)
     debugImplementation(libs.androidx.compose.ui.test.manifest)
 }
+

@@ -20,6 +20,8 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.example.epsprograma.data.api.RetrofitClient
+import com.example.epsprograma.data.model.AppDatabase
 
 private val AzulOscuro = Color(0xFF0D3B66)
 private val AzulMedio  = Color(0xFF1A6BAA)
@@ -91,7 +93,7 @@ class PaginaFicha : ComponentActivity() {
                         )
                         Spacer(modifier = Modifier.height(2.dp))
                         Text(
-                            text = "Selecciona una sección para comenzar",
+                            text = "me la pela tu opinion",
                             fontSize = 13.sp,
                             color = GrisTexto
                         )
