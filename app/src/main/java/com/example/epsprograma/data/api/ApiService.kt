@@ -5,12 +5,8 @@ import com.example.epsprograma.data.local.Ficha
 import com.example.epsprograma.data.local.Usuario
 import retrofit2.http.*
 import com.example.epsprograma.data.model.AppDatabase
+import com.example.epsprograma.data.local.usuarioPE
 
-data class usuarioPE (
-    val status : String,
-    val message : String,
-    val data : Usuario
-)
 
 
 interface ApiService {

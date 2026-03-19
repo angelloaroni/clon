@@ -11,7 +11,7 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.*
-import androidx.compose.runtime.Composable
+import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -22,7 +22,6 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.lifecycle.lifecycleScope
-import com.example.epsprograma.data.api.RetrofitClient
 import com.example.epsprograma.data.local.Usuario
 import com.example.epsprograma.data.local.UsuarioDao
 import com.example.epsprograma.data.model.AppDatabase
@@ -35,23 +34,30 @@ private val GrisTexto  = Color(0xFF4A5568)
 private val GrisFondo  = Color(0xFFF7FAFC)
 private val Blanco     = Color(0xFFFFFFFF)
 private val Divisor    = Color(0xFFE2E8F0)
-private val colorRojo = Color(0xFFFF0000)
+private val ColorRojo  = Color(0xFFD32F2F)
+private val ColorVerde = Color(0xFF2E7D32)
+
 class PaginaFicha : ComponentActivity() {
 
     private lateinit var usuarioDao: UsuarioDao
+
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
 
         val db = AppDatabase.getInstance(this)
         usuarioDao = db.usuarioDao()
 
-        var usuarioGlobal: Usuario? = null
+        // Rol e intent extras
+        val rol = intent.getStringExtra("rol") ?: "inspector"
+        val esVerificador = rol == "verificador"
+        val nombreUsuario = intent.getStringExtra("nombre_usuario") ?: ""
 
+        // Cargar usuario desde Room
+        var usuarioGlobal: Usuario? = null
         lifecycleScope.launch {
             usuarioGlobal = usuarioDao.getUsuarios().firstOrNull()
-            Log.d("unaPolla", "${usuarioGlobal?.nombre_completo}")
+            Log.d("PaginaFicha", "Usuario cargado: ${usuarioGlobal?.nombre_completo}")
         }
-
 
         setContent {
             val context = LocalContext.current
@@ -68,38 +74,56 @@ class PaginaFicha : ComponentActivity() {
                         .verticalScroll(rememberScrollState())
                 ) {
 
-                    // sería bueno añadir por arriba a la derecha un boton de cerrar sesion
-                    //o abajo a la derecha
+                    // ── Banner superior ──────────────────────────────────────
                     Box(
                         modifier = Modifier
                             .fillMaxWidth()
-                            .background(
-                                Brush.horizontalGradient(listOf(AzulOscuro, AzulMedio))
-                            )
+                            .background(Brush.horizontalGradient(listOf(AzulOscuro, AzulMedio)))
                             .padding(horizontal = 24.dp, vertical = 28.dp)
-
-
                     ) {
-                        Column {
-                            Text(
-                                text = "Predio N° $N_predio",
-                                color = Color(0xFF90CAF9),
-                                fontSize = 13.sp,
-                                fontWeight = FontWeight.Medium,
-                                letterSpacing = 1.5.sp
-                            )
-                            Spacer(modifier = Modifier.height(4.dp))
-                            Text(
-                                text = "Ficha de\nInspección",
-                                color = Blanco,
-                                fontSize = 26.sp,
-                                fontWeight = FontWeight.Bold,
-                                lineHeight = 32.sp
-                            )
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            horizontalArrangement = Arrangement.SpaceBetween,
+                            verticalAlignment = Alignment.Top
+                        ) {
+                            Column {
+                                Text(
+                                    text = "Predio N° $N_predio",
+                                    color = Color(0xFF90CAF9),
+                                    fontSize = 13.sp,
+                                    fontWeight = FontWeight.Medium,
+                                    letterSpacing = 1.5.sp
+                                )
+                                Spacer(modifier = Modifier.height(4.dp))
+                                Text(
+                                    text = "Ficha de\nInspección",
+                                    color = Blanco,
+                                    fontSize = 26.sp,
+                                    fontWeight = FontWeight.Bold,
+                                    lineHeight = 32.sp
+                                )
+                            }
+
+                            // Badge de verificador (solo visible si aplica)
+                            if (esVerificador) {
+                                Surface(
+                                    shape = RoundedCornerShape(20.dp),
+                                    color = Color(0x33FFFFFF)
+                                ) {
+                                    Text(
+                                        text = "VERIFICADOR",
+                                        color = Blanco,
+                                        fontSize = 10.sp,
+                                        fontWeight = FontWeight.Bold,
+                                        letterSpacing = 1.5.sp,
+                                        modifier = Modifier.padding(horizontal = 10.dp, vertical = 5.dp)
+                                    )
+                                }
+                            }
                         }
                     }
 
-                    // Subtítulo de sección
+                    // ── Subtítulo con nombre y texto según rol ───────────────
                     Column(modifier = Modifier.padding(horizontal = 16.dp, vertical = 20.dp)) {
                         Text(
                             text = "SECCIONES",
@@ -109,13 +133,29 @@ class PaginaFicha : ComponentActivity() {
                             letterSpacing = 2.sp
                         )
                         Spacer(modifier = Modifier.height(2.dp))
+                        // Nombre desde Room (si ya cargó) o desde Intent como fallback
+                        val nombreMostrado = usuarioGlobal?.nombre_completo
+                            ?.takeIf { it.isNotBlank() } ?: nombreUsuario
+                        if (nombreMostrado.isNotBlank()) {
+                            Text(
+                                text = nombreMostrado,
+                                fontSize = 13.sp,
+                                fontWeight = FontWeight.SemiBold,
+                                color = GrisTexto
+                            )
+                            Spacer(modifier = Modifier.height(2.dp))
+                        }
                         Text(
-                            text = "${usuarioGlobal?.nombre_completo}",
+                            text = if (esVerificador)
+                                "Revisa la información completada por el inspector"
+                            else
+                                "Selecciona una sección para comenzar",
                             fontSize = 13.sp,
                             color = GrisTexto
                         )
                     }
 
+                    // ── Secciones ────────────────────────────────────────────
                     Column(
                         modifier = Modifier.padding(horizontal = 16.dp),
                         verticalArrangement = Arrangement.spacedBy(10.dp)
@@ -125,8 +165,10 @@ class PaginaFicha : ComponentActivity() {
                             titulo = "Condición del predio",
                             subtitulo = "Tipo, habitabilidad y medidor"
                         ) {
-                            val i = Intent(context, Ventana1::class.java)
-                            i.putExtra("N_predio", N_predio)
+                            val i = Intent(context, Ventana1::class.java).apply {
+                                putExtra("N_predio", N_predio)
+                                putExtra("rol", rol)
+                            }
                             context.startActivity(i)
                         }
 
@@ -135,8 +177,10 @@ class PaginaFicha : ComponentActivity() {
                             titulo = "Inspección conexión de agua",
                             subtitulo = "Ubicación, situación y estado"
                         ) {
-                            val i = Intent(context, Ventana2::class.java)
-                            i.putExtra("N_predio", N_predio)
+                            val i = Intent(context, Ventana2::class.java).apply {
+                                putExtra("N_predio", N_predio)
+                                putExtra("rol", rol)
+                            }
                             context.startActivity(i)
                         }
 
@@ -145,27 +189,34 @@ class PaginaFicha : ComponentActivity() {
                             titulo = "Inspección conexión desagüe",
                             subtitulo = "Ubicación y material"
                         ) {
-                            val i = Intent(context, Ventana3::class.java)
-                            i.putExtra("N_predio", N_predio)
+                            val i = Intent(context, Ventana3::class.java).apply {
+                                putExtra("N_predio", N_predio)
+                                putExtra("rol", rol)
+                            }
                             context.startActivity(i)
                         }
 
-                        //falta añadir que esto solo sea visible
-                        //para un verificador
-                        BotonSeccion(
-                            numero = "04",
-                            titulo = "Verificación",
-                            subtitulo = "Revisión y envío del formulario"
-                        ) {
-                            val i = Intent(context, Ventana4::class.java)
-                            i.putExtra("N_predio", N_predio)
-                            context.startActivity(i)
+                        // Sección 04: solo para verificador
+                        if (esVerificador) {
+                            BotonSeccion(
+                                numero = "04",
+                                titulo = "Verificación",
+                                subtitulo = "Revisión y envío del formulario",
+                                colorAcento = ColorVerde
+                            ) {
+                                val i = Intent(context, Ventana4::class.java).apply {
+                                    putExtra("N_predio", N_predio)
+                                    putExtra("rol", rol)
+                                    putExtra("nombre_usuario", nombreUsuario)
+                                }
+                                context.startActivity(i)
+                            }
                         }
 
+                        Spacer(modifier = Modifier.height(8.dp))
 
-                        Column(
-                            verticalArrangement = Arrangement.spacedBy(50.dp),
-                        ) {
+                        // Botón enviar: solo para inspector
+                        if (!esVerificador) {
                             Button(
                                 onClick = {
                                     val i = Intent(context, FormularioEnviado::class.java)
@@ -174,51 +225,46 @@ class PaginaFicha : ComponentActivity() {
                                 },
                                 shape = RoundedCornerShape(8.dp),
                                 colors = ButtonDefaults.buttonColors(
-                                    containerColor = AzulMedio,  // ← azul en vez de rojo
+                                    containerColor = AzulMedio,
                                     contentColor = Blanco
                                 ),
                                 modifier = Modifier.fillMaxWidth()
                             ) {
                                 Text("Enviar formulario")
                             }
-                            Spacer(modifier = Modifier.height(24.dp))
                         }
 
+                        Spacer(modifier = Modifier.height(8.dp))
 
-
-                        Column(
-                            verticalArrangement = Arrangement.spacedBy(50.dp),
+                        Button(
+                            onClick = {
+                                val i = Intent(context, MainActivity::class.java)
+                                i.flags = Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TASK
+                                context.startActivity(i)
+                            },
+                            shape = RoundedCornerShape(8.dp),
+                            colors = ButtonDefaults.buttonColors(
+                                containerColor = ColorRojo,
+                                contentColor = Blanco
+                            ),
+                            modifier = Modifier.fillMaxWidth()
                         ) {
-                            Button(
-                                onClick = {
-                                    val i = Intent(context, MainActivity::class.java)
-                                    i.putExtra("N_predio", N_predio)
-                                    context.startActivity(i)
-                                },
-                                shape = RoundedCornerShape(8.dp),
-                                colors = ButtonDefaults.buttonColors(
-                                    containerColor = colorRojo,
-                                    contentColor = Blanco
-                                ),
-                                modifier = Modifier.fillMaxWidth()
-                            ) {
-                                Text("Cerrar sesión")
+                            Text("Cerrar sesión")
+                        }
 
-                            }
-                            Spacer(modifier = Modifier.height(24.dp))
-                         }
-
+                        Spacer(modifier = Modifier.height(32.dp))
                     }
                 }
             }
         }
     }
 
-    @Composable
+    @androidx.compose.runtime.Composable
     fun BotonSeccion(
         numero: String,
         titulo: String,
         subtitulo: String,
+        colorAcento: Color = AzulMedio,
         onClick: () -> Unit
     ) {
         Card(
@@ -235,7 +281,6 @@ class PaginaFicha : ComponentActivity() {
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.spacedBy(14.dp)
             ) {
-                // Número
                 Box(
                     modifier = Modifier
                         .size(40.dp)
@@ -245,13 +290,11 @@ class PaginaFicha : ComponentActivity() {
                 ) {
                     Text(
                         text = numero,
-                        color = AzulMedio,
+                        color = colorAcento,
                         fontSize = 12.sp,
                         fontWeight = FontWeight.Bold
                     )
                 }
-
-                // Texto
                 Column(modifier = Modifier.weight(1f)) {
                     Text(
                         text = titulo,
@@ -265,14 +308,7 @@ class PaginaFicha : ComponentActivity() {
                         color = GrisTexto
                     )
                 }
-
-                // Flecha
-                Text(
-                    text = "›",
-                    fontSize = 22.sp,
-                    color = AzulMedio,
-                    fontWeight = FontWeight.Light
-                )
+                Text(text = "›", fontSize = 22.sp, color = colorAcento, fontWeight = FontWeight.Light)
             }
         }
     }

@@ -10,21 +10,17 @@ import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import androidx.compose.ui.platform.LocalContext
-import androidx.lifecycle.lifecycleScope
 import com.example.epsprograma.data.api.RetrofitClient
 import kotlinx.coroutines.launch
-import com.example.epsprograma.data.model.AppDatabase
-import kotlin.math.log
-
+import kotlin.jvm.java
 private val AzulOscuro = Color(0xFF0D3B66)
 private val AzulMedio  = Color(0xFF1A6BAA)
 private val AzulClaro  = Color(0xFFE8F4FD)
@@ -38,12 +34,17 @@ class MainActivity : ComponentActivity() {
         super.onCreate(savedInstanceState)
 
         val db = RetrofitClient.getDatabase(this)
+
         setContent {
             val coroutineScope = rememberCoroutineScope()
             val N_predio = intent.getIntExtra("N_predio", 0)
             val context = LocalContext.current
-            var usuario by remember { mutableStateOf("") }
+
+            var usuario    by remember { mutableStateOf("") }
             var contrasena by remember { mutableStateOf("") }
+            var cargando   by remember { mutableStateOf(false) }
+            var error      by remember { mutableStateOf("") }
+
             val usuarioDao = db.usuarioDao()
 
             Box(
@@ -51,34 +52,43 @@ class MainActivity : ComponentActivity() {
                     .fillMaxSize()
                     .background(GrisFondo)
             ) {
-                Column(
-                    modifier = Modifier.fillMaxSize()
-                ) {
-                    // Banner superior
+                Column(modifier = Modifier.fillMaxSize()) {
+
+                    // ── Banner superior ──────────────────────────────────────
                     Box(
                         modifier = Modifier
                             .fillMaxWidth()
                             .background(
                                 Brush.horizontalGradient(listOf(AzulOscuro, AzulMedio))
                             )
-                            .padding(horizontal = 24.dp, vertical = 28.dp)
+                            .padding(horizontal = 24.dp, vertical = 36.dp)
                     ) {
-                        Text(
-                            text = "Iniciar Sesión",
-                            color = Blanco,
-                            fontSize = 26.sp,
-                            fontWeight = FontWeight.Bold
-                        )
+                        Column {
+                            Text(
+                                text = "EPS Programa",
+                                color = Color(0xFF90CAF9),
+                                fontSize = 12.sp,
+                                fontWeight = FontWeight.Medium,
+                                letterSpacing = 2.sp
+                            )
+                            Spacer(modifier = Modifier.height(4.dp))
+                            Text(
+                                text = "Iniciar\nSesión",
+                                color = Blanco,
+                                fontSize = 28.sp,
+                                fontWeight = FontWeight.Bold,
+                                lineHeight = 34.sp
+                            )
+                        }
                     }
 
-                    // Campos
+                    // ── Formulario ───────────────────────────────────────────
                     Column(
                         modifier = Modifier
                             .fillMaxWidth()
                             .padding(16.dp),
                         verticalArrangement = Arrangement.spacedBy(14.dp)
                     ) {
-
                         Card(
                             modifier = Modifier.fillMaxWidth(),
                             shape = RoundedCornerShape(16.dp),
@@ -121,27 +131,59 @@ class MainActivity : ComponentActivity() {
                                     modifier = Modifier.fillMaxWidth()
                                 )
 
+                                // Mensaje de error
+                                if (error.isNotEmpty()) {
+                                    Text(
+                                        text = error,
+                                        color = Color(0xFFD32F2F),
+                                        fontSize = 13.sp
+                                    )
+                                }
+
                                 Button(
                                     onClick = {
+                                        error = ""
+                                        cargando = true
                                         coroutineScope.launch {
                                             try {
-                                                // Llamada al backend
                                                 val usuarioDesdeApi = RetrofitClient.api.login(usuario, contrasena)
+                                                Log.d("LOGIN_DEBUG", "status=${usuarioDesdeApi.status}")
+                                                Log.d("LOGIN_DEBUG", "data=${usuarioDesdeApi.data}")
+                                                Log.d("LOGIN_DEBUG", "message=${usuarioDesdeApi.message}")
+                                                if (usuarioDesdeApi.status == 200 && usuarioDesdeApi.data != null) {
+                                                    usuarioDao.eliminarTodos()
+                                                    usuarioDao.insertUsuario(usuarioDesdeApi.data)
 
-                                                usuarioDao.eliminarTodos()
+                                                    val rol = usuarioDesdeApi.data.cargo_usuario
+                                                    val nombreCompleto = usuarioDesdeApi.data.nombre_completo
 
-                                                usuarioDao.insertUsuario(usuarioDesdeApi.data)
+                                                    Log.d("DEBUG_ROL", "usuario='$usuario' rol='$rol'")
 
-                                                // Aquí podrías navegar a otra pantalla si todo salió bien
-                                                val i = Intent(context, PaginaFicha::class.java)
-                                                i.putExtra("N_predio", N_predio)
-                                                context.startActivity(i)
+                                                    val i = when (rol) {
+                                                        "verificador" -> Intent(context, MenuVerificador::class.java).apply {
+                                                            putExtra("rol", rol)
+                                                            putExtra("nombre_usuario", nombreCompleto)
+                                                        }
+                                                        else -> Intent(context, MenuFiche::class.java).apply {
+                                                            putExtra("rol", "inspector")
+                                                            putExtra("nombre_usuario", nombreCompleto)
+                                                        }
+                                                    }
+                                                    i.putExtra("N_predio", N_predio)
+                                                    context.startActivity(i)
+                                                } else {
+                                                    error = "Usuario o contraseña incorrectos"
+                                                }
 
                                             } catch (e: Exception) {
-                                                Log.e("Error", "No se pudo traer el usuario: ${e.message}")
+                                                Log.e("LOGIN_ERROR", "Error al iniciar sesión: ${e.message}")
+                                                error = "Usuario o contraseña incorrectos"
+                                            } finally {
+                                                cargando = false
                                             }
                                         }
                                     },
+                                    enabled = !cargando,
                                     shape = RoundedCornerShape(8.dp),
                                     colors = ButtonDefaults.buttonColors(
                                         containerColor = AzulMedio,
@@ -149,7 +191,15 @@ class MainActivity : ComponentActivity() {
                                     ),
                                     modifier = Modifier.fillMaxWidth()
                                 ) {
-                                    Text("Ingresar")
+                                    if (cargando) {
+                                        CircularProgressIndicator(
+                                            color = Blanco,
+                                            strokeWidth = 2.dp,
+                                            modifier = Modifier.size(20.dp)
+                                        )
+                                    } else {
+                                        Text("Ingresar", fontSize = 16.sp)
+                                    }
                                 }
                             }
                         }

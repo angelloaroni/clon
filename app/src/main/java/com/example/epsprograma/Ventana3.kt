@@ -91,7 +91,6 @@ class Ventana3 : ComponentActivity() {
                         verticalArrangement = Arrangement.spacedBy(14.dp)
                     ) {
 
-                        // Tarjeta 1: Calificación estado caja y marco/tapa
                         TarjetaSeccion(numero = "01", titulo = "Estado de caja, marco y tapa") {
                             Row(
                                 modifier = Modifier.fillMaxWidth(),
@@ -106,7 +105,6 @@ class Ventana3 : ComponentActivity() {
                             }
                         }
 
-                        // Tarjeta 2: Ubicación conexión
                         TarjetaSeccion(numero = "02", titulo = "Ubicación de la conexión") {
                             Checklist("Seleccionar ubicación", items = ubicacionConexion)
                         }

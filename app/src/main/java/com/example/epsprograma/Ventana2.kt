@@ -29,7 +29,6 @@ private val GrisFondo  = Color(0xFFF7FAFC)
 private val Blanco     = Color(0xFFFFFFFF)
 private val Divisor    = Color(0xFFE2E8F0)
 
-// ── Componente: tarjeta de sección ── FUERA de la clase ───────────
 @Composable
 fun TarjetaSeccion(
     numero: String,
@@ -77,7 +76,6 @@ fun TarjetaSeccion(
     }
 }
 
-// ── Componente: etiqueta de evidencia ── FUERA de la clase ─────────
 @Composable
 fun EvidenciaLabel() {
     Row(
@@ -101,7 +99,6 @@ fun EvidenciaLabel() {
     }
 }
 
-// ── Activity ───────────────────────────────────────────────────────
 class Ventana2 : ComponentActivity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -156,7 +153,6 @@ class Ventana2 : ComponentActivity() {
                         .fillMaxSize()
                         .verticalScroll(rememberScrollState())
                 ) {
-                    // Banner superior
                     Box(
                         modifier = Modifier
                             .fillMaxWidth()
@@ -184,7 +180,6 @@ class Ventana2 : ComponentActivity() {
                         }
                     }
 
-                    // Tarjetas
                     Column(
                         modifier = Modifier.padding(16.dp),
                         verticalArrangement = Arrangement.spacedBy(14.dp)
