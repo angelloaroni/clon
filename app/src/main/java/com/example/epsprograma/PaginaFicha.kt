@@ -2,6 +2,7 @@ package com.example.epsprograma
 
 import android.content.Intent
 import android.os.Bundle
+import android.util.Log
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.compose.foundation.background
@@ -20,8 +21,12 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.lifecycle.lifecycleScope
 import com.example.epsprograma.data.api.RetrofitClient
+import com.example.epsprograma.data.local.Usuario
+import com.example.epsprograma.data.local.UsuarioDao
 import com.example.epsprograma.data.model.AppDatabase
+import kotlinx.coroutines.launch
 
 private val AzulOscuro = Color(0xFF0D3B66)
 private val AzulMedio  = Color(0xFF1A6BAA)
@@ -33,8 +38,20 @@ private val Divisor    = Color(0xFFE2E8F0)
 private val colorRojo = Color(0xFFFF0000)
 class PaginaFicha : ComponentActivity() {
 
+    private lateinit var usuarioDao: UsuarioDao
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+
+        val db = AppDatabase.getInstance(this)
+        usuarioDao = db.usuarioDao()
+
+        var usuarioGlobal: Usuario? = null
+
+        lifecycleScope.launch {
+            usuarioGlobal = usuarioDao.getUsuarios().firstOrNull()
+            Log.d("unaPolla", "${usuarioGlobal?.nombre_completo}")
+        }
+
 
         setContent {
             val context = LocalContext.current
@@ -93,7 +110,7 @@ class PaginaFicha : ComponentActivity() {
                         )
                         Spacer(modifier = Modifier.height(2.dp))
                         Text(
-                            text = "me la pela tu opinion",
+                            text = "${usuarioGlobal?.nombre_completo}",
                             fontSize = 13.sp,
                             color = GrisTexto
                         )

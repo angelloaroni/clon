@@ -12,7 +12,7 @@ interface UsuarioDao{
     suspend fun insertUsuario(Usuario: Usuario): Long
 
     @Query("SELECT * FROM usuario")
-    fun getUsuario(): Usuario
+    suspend fun getUsuarios(): List<Usuario>
 
     @Query("DELETE FROM usuario") // elimina todos los registros
     suspend fun eliminarTodos()

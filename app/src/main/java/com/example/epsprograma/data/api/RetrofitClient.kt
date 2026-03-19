@@ -23,6 +23,7 @@ object RetrofitClient {
             context.applicationContext,
             AppDatabase::class.java,
             "EPS"
-        ).build()
+        ).fallbackToDestructiveMigration()
+            .build()
     }
 }

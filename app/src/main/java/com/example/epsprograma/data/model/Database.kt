@@ -46,26 +46,22 @@ import com.example.epsprograma.data.local.UsuarioDao
     GeoreferenciaDesague::class,
     UsoDesague::class,
     InspeccionDesague::class,
-    Verificado::class], version = 1, exportSchema = false)
+    Verificado::class], version = 2, exportSchema = false)
 abstract class AppDatabase : RoomDatabase() {
     abstract fun fichaDao(): FichaDao
     abstract fun usuarioDao(): UsuarioDao
 
     companion object {
-        // 3️⃣ Instancia única de la DB
         @Volatile
         private var INSTANCE: AppDatabase? = null
 
-        // 4️⃣ Método para obtener la instancia
         fun getInstance(context: Context): AppDatabase {
             return INSTANCE ?: synchronized(this) {
-                val instance = Room.databaseBuilder(
+                INSTANCE ?: Room.databaseBuilder(
                     context.applicationContext,
                     AppDatabase::class.java,
-                    "EPS"  // Nombre de la base de datos
-                ).build()
-                INSTANCE = instance
-                instance
+                    "EPS"
+                ).build().also { INSTANCE = it }
             }
         }
     }

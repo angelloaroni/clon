@@ -7,7 +7,9 @@ import retrofit2.http.*
 import com.example.epsprograma.data.model.AppDatabase
 
 data class usuarioPE (
-    val usuarioPE : Usuario
+    val status : String,
+    val message : String,
+    val data : Usuario
 )
 
 

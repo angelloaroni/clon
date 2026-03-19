@@ -23,6 +23,8 @@ import androidx.lifecycle.lifecycleScope
 import com.example.epsprograma.data.api.RetrofitClient
 import kotlinx.coroutines.launch
 import com.example.epsprograma.data.model.AppDatabase
+import kotlin.math.log
+
 private val AzulOscuro = Color(0xFF0D3B66)
 private val AzulMedio  = Color(0xFF1A6BAA)
 private val AzulClaro  = Color(0xFFE8F4FD)
@@ -36,14 +38,13 @@ class MainActivity : ComponentActivity() {
         super.onCreate(savedInstanceState)
 
         val db = RetrofitClient.getDatabase(this)
-        val usuarioDao = db.usuarioDao()
-
         setContent {
             val coroutineScope = rememberCoroutineScope()
             val N_predio = intent.getIntExtra("N_predio", 0)
             val context = LocalContext.current
             var usuario by remember { mutableStateOf("") }
             var contrasena by remember { mutableStateOf("") }
+            val usuarioDao = db.usuarioDao()
 
             Box(
                 modifier = Modifier
@@ -129,7 +130,7 @@ class MainActivity : ComponentActivity() {
 
                                                 usuarioDao.eliminarTodos()
 
-                                                usuarioDao.insertUsuario(usuarioDesdeApi.usuarioPE)
+                                                usuarioDao.insertUsuario(usuarioDesdeApi.data)
 
                                                 // Aquí podrías navegar a otra pantalla si todo salió bien
                                                 val i = Intent(context, PaginaFicha::class.java)

@@ -7,10 +7,10 @@ import androidx.room.*
 ========================= */
 @Entity(
     tableName = "usuario",
+    primaryKeys = ["id_usuario"]
 )
 data class Usuario(
-    @PrimaryKey(autoGenerate = true)
-    val id_usuario: Int = 0,
+    val id_usuario: Int,
     val codigo_usuario: String?,
     val dni_usuario: String?,
     val nombre_completo: String?,
