@@ -28,7 +28,6 @@
         <activity android:name=".Ventana3"/>
         <activity android:name=".Ventana4"/>
         <activity android:name=".MenuVerificador" />
-
         <activity android:name=".PaginaFicha"/>
         <activity android:name=".FormularioEnviado" />
         <activity android:name=".MenuFiche"/>
