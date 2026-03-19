@@ -19,6 +19,12 @@ data class Usuario(
     val firma: String?
 )
 
+data class usuarioPE(
+    val status: Int,
+    val message: String,
+    val data: Usuario?
+)
+
 @Entity(
     tableName = "ficha",
 )
