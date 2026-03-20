@@ -4,6 +4,7 @@ import android.content.Intent
 import android.os.Bundle
 import android.util.Log
 import androidx.activity.ComponentActivity
+import androidx.activity.OnBackPressedCallback
 import androidx.activity.compose.setContent
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.*
@@ -18,12 +19,12 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.lifecycle.lifecycleScope
 import com.example.epsprograma.data.api.RetrofitClient
 import kotlinx.coroutines.launch
-import kotlin.jvm.java
+
 private val AzulOscuro = Color(0xFF0D3B66)
 private val AzulMedio  = Color(0xFF1A6BAA)
-private val AzulClaro  = Color(0xFFE8F4FD)
 private val GrisTexto  = Color(0xFF4A5568)
 private val GrisFondo  = Color(0xFFF7FAFC)
 private val Blanco     = Color(0xFFFFFFFF)
@@ -33,19 +34,49 @@ class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
 
-        val db = RetrofitClient.getDatabase(this)
+        onBackPressedDispatcher.addCallback(this, object : OnBackPressedCallback(true) {
+            override fun handleOnBackPressed() { /* sin acción */ }
+        })
 
+        val db        = RetrofitClient.getDatabase(this)
+        val usuarioDao = db.usuarioDao()
+
+
+        lifecycleScope.launch {
+            //hola:v
+            val sesionActiva = usuarioDao.getUsuarios().firstOrNull()
+
+            if (sesionActiva != null) {
+                Log.d("MainActivity", "Sesión activa: ${sesionActiva.nombre_completo}")
+                val destino = when (sesionActiva.cargo_usuario) {
+                    "verificador" -> Intent(this@MainActivity, MenuVerificador::class.java).apply {
+                        putExtra("rol", "verificador")
+                        putExtra("nombre_usuario", sesionActiva.nombre_completo ?: "")
+                    }
+                    else -> Intent(this@MainActivity, MenuFiche::class.java).apply {
+                        putExtra("rol", "inspector")
+                        putExtra("nombre_usuario", sesionActiva.nombre_completo ?: "")
+                    }
+                }
+                destino.flags = Intent.FLAG_ACTIVITY_CLEAR_TOP or Intent.FLAG_ACTIVITY_SINGLE_TOP
+                startActivity(destino)
+                finish()
+                return@launch
+            }
+
+            mostrarLogin(usuarioDao)
+        }
+    }
+
+    private fun mostrarLogin(usuarioDao: com.example.epsprograma.data.local.UsuarioDao) {
         setContent {
             val coroutineScope = rememberCoroutineScope()
-            val N_predio = intent.getIntExtra("N_predio", 0)
-            val context = LocalContext.current
+            val context        = LocalContext.current
 
             var usuario    by remember { mutableStateOf("") }
             var contrasena by remember { mutableStateOf("") }
             var cargando   by remember { mutableStateOf(false) }
             var error      by remember { mutableStateOf("") }
-
-            val usuarioDao = db.usuarioDao()
 
             Box(
                 modifier = Modifier
@@ -54,18 +85,16 @@ class MainActivity : ComponentActivity() {
             ) {
                 Column(modifier = Modifier.fillMaxSize()) {
 
-                    // ── Banner superior ──────────────────────────────────────
+                    // ── Banner ───────────────────────────────────────────────
                     Box(
                         modifier = Modifier
                             .fillMaxWidth()
-                            .background(
-                                Brush.horizontalGradient(listOf(AzulOscuro, AzulMedio))
-                            )
+                            .background(Brush.horizontalGradient(listOf(AzulOscuro, AzulMedio)))
                             .padding(horizontal = 24.dp, vertical = 36.dp)
                     ) {
                         Column {
                             Text(
-                                text = "EPS Programa",
+                                text = "EPS Programa ACTUALIZADO",
                                 color = Color(0xFF90CAF9),
                                 fontSize = 12.sp,
                                 fontWeight = FontWeight.Medium,
@@ -82,7 +111,6 @@ class MainActivity : ComponentActivity() {
                         }
                     }
 
-                    // ── Formulario ───────────────────────────────────────────
                     Column(
                         modifier = Modifier
                             .fillMaxWidth()
@@ -99,7 +127,6 @@ class MainActivity : ComponentActivity() {
                                 modifier = Modifier.padding(16.dp),
                                 verticalArrangement = Arrangement.spacedBy(12.dp)
                             ) {
-
                                 OutlinedTextField(
                                     value = usuario,
                                     onValueChange = { usuario = it },
@@ -131,7 +158,6 @@ class MainActivity : ComponentActivity() {
                                     modifier = Modifier.fillMaxWidth()
                                 )
 
-                                // Mensaje de error
                                 if (error.isNotEmpty()) {
                                     Text(
                                         text = error,
@@ -139,27 +165,26 @@ class MainActivity : ComponentActivity() {
                                         fontSize = 13.sp
                                     )
                                 }
-
+//use este comando en el backend
+//npx prisma migrate dev --name add_contrasena, porque cambiaron DNI a contraseña asi q no funcionaba
                                 Button(
                                     onClick = {
-                                        error = ""
+                                        error    = ""
                                         cargando = true
                                         coroutineScope.launch {
                                             try {
-                                                val usuarioDesdeApi = RetrofitClient.api.login(usuario, contrasena)
-                                                Log.d("LOGIN_DEBUG", "status=${usuarioDesdeApi.status}")
-                                                Log.d("LOGIN_DEBUG", "data=${usuarioDesdeApi.data}")
-                                                Log.d("LOGIN_DEBUG", "message=${usuarioDesdeApi.message}")
-                                                if (usuarioDesdeApi.status == 200 && usuarioDesdeApi.data != null) {
+                                                val respuesta = RetrofitClient.api.login(usuario, contrasena)
+                                                Log.d("LOGIN", "status=${respuesta.status}")
+
+                                                if (respuesta.status == 200 && respuesta.data != null) {
+                                                    // Guardar usuario en Room → sesión persistente
                                                     usuarioDao.eliminarTodos()
-                                                    usuarioDao.insertUsuario(usuarioDesdeApi.data)
+                                                    usuarioDao.insertUsuario(respuesta.data)
 
-                                                    val rol = usuarioDesdeApi.data.cargo_usuario
-                                                    val nombreCompleto = usuarioDesdeApi.data.nombre_completo
+                                                    val rol            = respuesta.data.cargo_usuario
+                                                    val nombreCompleto = respuesta.data.nombre_completo ?: ""
 
-                                                    Log.d("DEBUG_ROL", "usuario='$usuario' rol='$rol'")
-
-                                                    val i = when (rol) {
+                                                    val destino = when (rol) {
                                                         "verificador" -> Intent(context, MenuVerificador::class.java).apply {
                                                             putExtra("rol", rol)
                                                             putExtra("nombre_usuario", nombreCompleto)
@@ -169,33 +194,36 @@ class MainActivity : ComponentActivity() {
                                                             putExtra("nombre_usuario", nombreCompleto)
                                                         }
                                                     }
-                                                    i.putExtra("N_predio", N_predio)
-                                                    context.startActivity(i)
+                                                    destino.flags = Intent.FLAG_ACTIVITY_CLEAR_TOP or
+                                                            Intent.FLAG_ACTIVITY_SINGLE_TOP
+                                                    context.startActivity(destino)
+                                                    finish()
+
                                                 } else {
                                                     error = "Usuario o contraseña incorrectos"
                                                 }
 
                                             } catch (e: Exception) {
-                                                Log.e("LOGIN_ERROR", "Error al iniciar sesión: ${e.message}")
-                                                error = "Usuario o contraseña incorrectos"
+                                                Log.e("LOGIN", "Error: ${e.message}")
+                                                error = "Sin conexión o error del servidor"
                                             } finally {
                                                 cargando = false
                                             }
                                         }
                                     },
-                                    enabled = !cargando,
-                                    shape = RoundedCornerShape(8.dp),
-                                    colors = ButtonDefaults.buttonColors(
+                                    enabled  = !cargando,
+                                    shape    = RoundedCornerShape(8.dp),
+                                    colors   = ButtonDefaults.buttonColors(
                                         containerColor = AzulMedio,
-                                        contentColor = Blanco
+                                        contentColor   = Blanco
                                     ),
                                     modifier = Modifier.fillMaxWidth()
                                 ) {
                                     if (cargando) {
                                         CircularProgressIndicator(
-                                            color = Blanco,
+                                            color       = Blanco,
                                             strokeWidth = 2.dp,
-                                            modifier = Modifier.size(20.dp)
+                                            modifier    = Modifier.size(20.dp)
                                         )
                                     } else {
                                         Text("Ingresar", fontSize = 16.sp)

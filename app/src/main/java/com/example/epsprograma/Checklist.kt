@@ -21,21 +21,23 @@ data class ItemChecklist(
 @Composable
 fun Checklist(
     titulo: String,
-    items: List<ItemChecklist>
+    items: List<ItemChecklist>,
+    // valor actual desde el singleton (para restaurar al volver)
+    seleccionadoExterno: Int? = null,
+    onSeleccionado: ((Int) -> Unit)? = null
 ) {
-
     var expandido by remember { mutableStateOf(false) }
-    var seleccionado by remember { mutableStateOf<Int?>(null) }
+    // Inicializar con el valor externo para que no se pierda al navegar
+    var seleccionado by remember(seleccionadoExterno) { mutableStateOf(seleccionadoExterno) }
 
     Column(
         modifier = Modifier
             .fillMaxWidth()
             .padding(10.dp)
     ) {
-
         Button(
             onClick = { expandido = !expandido },
-            shape = RoundedCornerShape(8.dp), // menos curvo
+            shape = RoundedCornerShape(8.dp),
             colors = ButtonDefaults.buttonColors(
                 containerColor = if (expandido) AzulOscuro else AzulMedio,
                 contentColor = Color.White
@@ -44,22 +46,32 @@ fun Checklist(
             Text(titulo)
         }
 
-        if (expandido) {
+        // Mostrar selección actual aunque esté colapsado
+        if (seleccionado != null && !expandido) {
+            val nombreSeleccionado = items.find { it.id == seleccionado }?.nombre ?: ""
+            if (nombreSeleccionado.isNotEmpty()) {
+                Text(
+                    text = "✔ $nombreSeleccionado",
+                    color = AzulMedio,
+                    fontSize = 12.sp,
+                    modifier = Modifier.padding(start = 10.dp, top = 4.dp)
+                )
+            }
+        }
 
+        if (expandido) {
             Column(
                 verticalArrangement = Arrangement.spacedBy(8.dp),
                 modifier = Modifier.padding(10.dp)
             ) {
-
                 items.forEach { item ->
-
-                    Row(
-                        verticalAlignment = Alignment.CenterVertically
-                    ) {
-
+                    Row(verticalAlignment = Alignment.CenterVertically) {
                         RadioButton(
                             selected = seleccionado == item.id,
-                            onClick = { seleccionado = item.id },
+                            onClick = {
+                                seleccionado = item.id
+                                onSeleccionado?.invoke(item.id)
+                            },
                             colors = RadioButtonDefaults.colors(
                                 selectedColor = AzulMedio,
                                 unselectedColor = Color(0xFF90A4AE)

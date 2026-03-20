@@ -2,6 +2,7 @@ package com.example.epsprograma.data.api
 
 import android.R
 import com.example.epsprograma.data.local.Ficha
+import com.example.epsprograma.data.local.InfoPE
 import com.example.epsprograma.data.local.Usuario
 import retrofit2.http.*
 import com.example.epsprograma.data.model.AppDatabase
@@ -21,7 +22,7 @@ interface ApiService {
     @GET("informacionFicha")
     suspend fun getInformacion(
         @Query("id_eps") idEps: Int
-    ): Map<String, Any>
+    ): InfoPE
 
     // 📤 CREAR FICHA (EL MÁS IMPORTANTE 🔥)
     @POST("api/fichas")

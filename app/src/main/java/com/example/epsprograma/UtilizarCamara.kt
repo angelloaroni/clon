@@ -8,7 +8,6 @@ import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
@@ -21,18 +20,22 @@ private val AzulOscuro = Color(0xFF0D3B66)
 private val AzulMedio  = Color(0xFF1A6BAA)
 
 @Composable
-fun UtilizarCamara(texto: String) {
-
+fun UtilizarCamara(
+    texto: String,
+    // Si ya se tomó la foto en una sesión anterior, restaurar el estado
+    fotoTomadaExterna: Boolean = false,
+    onFotoTomada: (() -> Unit)? = null
+) {
     val context = LocalContext.current
-    var imageUri by remember { mutableStateOf<Uri?>(null) }
-    var fotoTomada by remember { mutableStateOf(false) }
+    var imageUri  by remember { mutableStateOf<Uri?>(null) }
+    var fotoTomada by remember(fotoTomadaExterna) { mutableStateOf(fotoTomadaExterna) }
 
     val launcher = rememberLauncherForActivityResult(
         contract = ActivityResultContracts.TakePicture()
     ) { success ->
         if (success) {
             fotoTomada = true
-            println("Foto guardada en: $imageUri")
+            onFotoTomada?.invoke()
         }
     }
 

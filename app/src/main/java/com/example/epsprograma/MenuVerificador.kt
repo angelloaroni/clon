@@ -3,7 +3,11 @@ package com.example.epsprograma
 import android.content.Intent
 import android.os.Bundle
 import androidx.activity.ComponentActivity
+import androidx.activity.OnBackPressedCallback
 import androidx.activity.compose.setContent
+import androidx.lifecycle.lifecycleScope
+import com.example.epsprograma.data.api.RetrofitClient
+import kotlinx.coroutines.launch
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -37,6 +41,11 @@ class MenuVerificador : ComponentActivity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+
+        // Botón físico de retroceso no hace nada desde el menú principal
+        onBackPressedDispatcher.addCallback(this, object : OnBackPressedCallback(true) {
+            override fun handleOnBackPressed() { /* sin acción */ }
+        })
 
         setContent {
             val context = LocalContext.current
@@ -210,9 +219,13 @@ class MenuVerificador : ComponentActivity() {
                         // Botón cerrar sesión
                         Button(
                             onClick = {
-                                val i = Intent(context, MainActivity::class.java)
-                                i.flags = Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TASK
-                                context.startActivity(i)
+                                lifecycleScope.launch {
+                                    RetrofitClient.getDatabase(this@MenuVerificador)
+                                        .usuarioDao().eliminarTodos()
+                                    val i = Intent(context, MainActivity::class.java)
+                                    i.flags = Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TASK
+                                    context.startActivity(i)
+                                }
                             },
                             shape = RoundedCornerShape(8.dp),
                             colors = ButtonDefaults.buttonColors(

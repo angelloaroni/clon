@@ -3,7 +3,11 @@ package com.example.epsprograma
 import android.content.Intent
 import android.os.Bundle
 import androidx.activity.ComponentActivity
+import androidx.activity.OnBackPressedCallback
 import androidx.activity.compose.setContent
+import androidx.lifecycle.lifecycleScope
+import com.example.epsprograma.data.api.RetrofitClient
+import kotlinx.coroutines.launch
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -22,14 +26,18 @@ private val GrisFondo  = Color(0xFFF7FAFC)
 private val Blanco     = Color(0xFFFFFFFF)
 private val ColorRojo  = Color(0xFFD32F2F)
 
-/**
- * MenuFiche — visible SOLO para usuarios con rol "inspector".
- * Permite iniciar una ficha nueva o continuar una existente.
- */
 class MenuFiche : ComponentActivity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+
+        // El botón físico de retroceso desde el menú NO debe ir a login:
+        // simplemente no hace nada (el usuario está en el menú principal de inspector).
+        onBackPressedDispatcher.addCallback(this, object : OnBackPressedCallback(true) {
+            override fun handleOnBackPressed() {
+                // No hacer nada — solo "Cerrar sesión" puede salir a login
+            }
+        })
 
         setContent {
             val nombreUsuario = intent.getStringExtra("nombre_usuario") ?: ""
@@ -77,6 +85,8 @@ class MenuFiche : ComponentActivity() {
 
                         Button(
                             onClick = {
+                                // Resetear estado del formulario al iniciar ficha nueva
+                                FormularioEstado.reset()
                                 val i = Intent(this@MenuFiche, PaginaFicha::class.java)
                                 i.putExtra("rol", rol)
                                 i.putExtra("nombre_usuario", nombreUsuario)
@@ -95,6 +105,7 @@ class MenuFiche : ComponentActivity() {
 
                         Button(
                             onClick = {
+                                // Continuar ficha existente — no se resetea el estado
                                 val i = Intent(this@MenuFiche, PaginaFicha::class.java)
                                 i.putExtra("rol", rol)
                                 i.putExtra("nombre_usuario", nombreUsuario)
@@ -114,9 +125,14 @@ class MenuFiche : ComponentActivity() {
 
                         Button(
                             onClick = {
-                                val i = Intent(this@MenuFiche, MainActivity::class.java)
-                                i.flags = Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TASK
-                                startActivity(i)
+                                lifecycleScope.launch {
+                                    // Borrar sesión de Room antes de ir al login
+                                    RetrofitClient.getDatabase(this@MenuFiche)
+                                        .usuarioDao().eliminarTodos()
+                                    val i = Intent(this@MenuFiche, MainActivity::class.java)
+                                    i.flags = Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TASK
+                                    startActivity(i)
+                                }
                             },
                             shape = RoundedCornerShape(8.dp),
                             colors = ButtonDefaults.buttonColors(

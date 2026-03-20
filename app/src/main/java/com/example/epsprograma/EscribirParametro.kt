@@ -10,20 +10,22 @@ import androidx.compose.ui.unit.dp
 
 private val AzulOscuro = Color(0xFF0D3B66)
 private val AzulMedio  = Color(0xFF1A6BAA)
-private val AzulClaro  = Color(0xFFE8F4FD)
 private val GrisTexto  = Color(0xFF4A5568)
 
 @Composable
-fun EscribirParametro() {
-
-    var parametro by remember { mutableStateOf("") }
-    var resultado by remember { mutableStateOf("") }
+fun EscribirParametro(
+    // Valor guardado en el singleton para restaurar al volver
+    valorExterno: String = "",
+    onGuardado: ((String) -> Unit)? = null
+) {
+    // Inicializar con el valor externo
+    var parametro by remember(valorExterno) { mutableStateOf(valorExterno) }
+    var guardado  by remember(valorExterno) { mutableStateOf(valorExterno.isNotBlank()) }
 
     Column(
         modifier = Modifier.padding(horizontal = 10.dp),
         verticalArrangement = Arrangement.spacedBy(8.dp)
     ) {
-
         OutlinedTextField(
             value = parametro,
             onValueChange = { parametro = it },
@@ -40,7 +42,12 @@ fun EscribirParametro() {
         )
 
         Button(
-            onClick = { resultado = parametro },
+            onClick = {
+                if (parametro.isNotBlank()) {
+                    guardado = true
+                    onGuardado?.invoke(parametro)
+                }
+            },
             shape = RoundedCornerShape(8.dp),
             colors = ButtonDefaults.buttonColors(
                 containerColor = AzulMedio,
@@ -50,11 +57,8 @@ fun EscribirParametro() {
             Text("Guardar")
         }
 
-        if (resultado.isNotEmpty()) {
-            Text(
-                text = "✔ $resultado",
-                color = AzulOscuro
-            )
+        if (guardado && parametro.isNotBlank()) {
+            Text(text = "✔ $parametro", color = AzulOscuro)
         }
     }
 }

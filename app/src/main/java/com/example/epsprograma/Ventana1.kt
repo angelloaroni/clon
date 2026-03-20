@@ -2,6 +2,7 @@ package com.example.epsprograma
 
 import android.os.Bundle
 import androidx.activity.ComponentActivity
+import androidx.activity.OnBackPressedCallback
 import androidx.activity.compose.setContent
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.*
@@ -33,6 +34,10 @@ class Ventana1 : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
 
+        onBackPressedDispatcher.addCallback(this, object : OnBackPressedCallback(true) {
+            override fun handleOnBackPressed() { finish() }
+        })
+
         setContent {
             val N_predio = intent.getIntExtra("N_predio", 0)
 
@@ -44,22 +49,16 @@ class Ventana1 : ComponentActivity() {
             )
 
             Box(
-                modifier = Modifier
-                    .fillMaxSize()
-                    .background(GrisFondo1)
+                modifier = Modifier.fillMaxSize().background(GrisFondo1)
             ) {
                 Column(
-                    modifier = Modifier
-                        .fillMaxSize()
-                        .verticalScroll(rememberScrollState())
+                    modifier = Modifier.fillMaxSize().verticalScroll(rememberScrollState())
                 ) {
-                    // Banner superior
+                    // ── Banner ───────────────────────────────────────────────
                     Box(
                         modifier = Modifier
                             .fillMaxWidth()
-                            .background(
-                                Brush.horizontalGradient(listOf(AzulOscuro1, AzulMedio1))
-                            )
+                            .background(Brush.horizontalGradient(listOf(AzulOscuro1, AzulMedio1)))
                             .padding(horizontal = 24.dp, vertical = 28.dp)
                     ) {
                         Column {
@@ -79,6 +78,24 @@ class Ventana1 : ComponentActivity() {
                                 lineHeight = 32.sp
                             )
                         }
+
+                        // Botón volver — más grande
+                        Button(
+                            onClick = { finish() },
+                            modifier = Modifier.align(Alignment.TopEnd),
+                            shape = RoundedCornerShape(10.dp),
+                            colors = ButtonDefaults.buttonColors(
+                                containerColor = Color(0x33FFFFFF),
+                                contentColor = Blanco1
+                            ),
+                            contentPadding = PaddingValues(horizontal = 16.dp, vertical = 10.dp)
+                        ) {
+                            Text(
+                                text = "← Volver",
+                                fontSize = 15.sp,
+                                fontWeight = FontWeight.SemiBold
+                            )
+                        }
                     }
 
                     Column(
@@ -87,27 +104,56 @@ class Ventana1 : ComponentActivity() {
                     ) {
 
                         TarjetaSeccion1(numero = "01", titulo = "Tipo de predio") {
-                            Checklist("Seleccionar tipo", items = tiposPredio)
+                            Checklist(
+                                titulo = "Seleccionar tipo",
+                                items = tiposPredio,
+                                seleccionadoExterno = FormularioEstado.v1_tipoPredio,
+                                onSeleccionado = { id -> FormularioEstado.v1_tipoPredio = id }
+                            )
                         }
 
                         TarjetaSeccion1(numero = "02", titulo = "Predio habitado") {
-                            ValorTrueOFalse()
+                            ValorTrueOFalse(
+                                valorExterno = FormularioEstado.v1_predioHabitado,
+                                onSeleccionado = { v -> FormularioEstado.v1_predioHabitado = v }
+                            )
                         }
 
                         TarjetaSeccion1(numero = "03", titulo = "Actividad en cualquier piso") {
-                            EscribirParametro()
+                            EscribirParametro(
+                                valorExterno = FormularioEstado.v1_actividad,
+                                onGuardado = { txt -> FormularioEstado.v1_actividad = txt }
+                            )
                             Spacer(modifier = Modifier.height(8.dp))
                             EvidenciaLabel1()
-                            UtilizarCamara("Evidencia_predio$N_predio")
+                            UtilizarCamara(
+                                texto = "Evidencia_predio$N_predio",
+                                fotoTomadaExterna = FormularioEstado.v1_actividadFoto,
+                                onFotoTomada = { FormularioEstado.v1_actividadFoto = true }
+                            )
                         }
 
                         TarjetaSeccion1(numero = "04", titulo = "Datos de medidor de energía") {
-                            CampoMedidor(label = "Número") { EscribirParametro() }
+                            CampoMedidor(label = "Número") {
+                                EscribirParametro(
+                                    valorExterno = FormularioEstado.v1_medidorNumero,
+                                    onGuardado = { txt -> FormularioEstado.v1_medidorNumero = txt }
+                                )
+                            }
                             Spacer(modifier = Modifier.height(8.dp))
-                            CampoMedidor(label = "Lectura actual") { EscribirParametro() }
+                            CampoMedidor(label = "Lectura actual") {
+                                EscribirParametro(
+                                    valorExterno = FormularioEstado.v1_medidorLectura,
+                                    onGuardado = { txt -> FormularioEstado.v1_medidorLectura = txt }
+                                )
+                            }
                             Spacer(modifier = Modifier.height(8.dp))
                             EvidenciaLabel1()
-                            UtilizarCamara("Evidencia_medidor$N_predio")
+                            UtilizarCamara(
+                                texto = "Evidencia_medidor$N_predio",
+                                fotoTomadaExterna = FormularioEstado.v1_medidorFoto,
+                                onFotoTomada = { FormularioEstado.v1_medidorFoto = true }
+                            )
                         }
 
                         Spacer(modifier = Modifier.height(24.dp))

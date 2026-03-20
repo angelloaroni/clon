@@ -1,5 +1,9 @@
 package com.example.epsprograma.data.model
 
+// ✅ ACTUALIZADO — FIX: se añadió fallbackToDestructiveMigration() al singleton
+// para que al hacer build con cambios en la base de datos no crashee la app.
+// También se unificó aquí el único punto de creación de la instancia.
+
 import android.content.Context
 import androidx.room.Database
 import androidx.room.Room
@@ -26,27 +30,35 @@ import com.example.epsprograma.data.local.Usuario
 import com.example.epsprograma.data.local.Verificado
 import com.example.epsprograma.data.local.FichaDao
 import com.example.epsprograma.data.local.UsuarioDao
+import com.example.epsprograma.data.local.evidencia
 
-@Database(entities = [Usuario::class,
-    Ficha::class,
-    TipoPredio::class,
-    ActividadPredio::class,
-    GeoPredio::class,
-    CondicionPredio::class,
-    MedidorPredio::class,
-    UbicacionConexion::class,
-    GeoreferenciaConexion::class,
-    SituacionConexion::class,
-    EstadoCaja::class,
-    LugarConexion::class,
-    DatosConexionImpedimentos::class,
-    ConexionAguaPredio::class,
-    EstadoCajaDesague::class,
-    UbicacionConexionDesague::class,
-    GeoreferenciaDesague::class,
-    UsoDesague::class,
-    InspeccionDesague::class,
-    Verificado::class], version = 2, exportSchema = false)
+@Database(
+    entities = [
+        Usuario::class,
+        Ficha::class,
+        TipoPredio::class,
+        ActividadPredio::class,
+        GeoPredio::class,
+        CondicionPredio::class,
+        MedidorPredio::class,
+        UbicacionConexion::class,
+        GeoreferenciaConexion::class,
+        SituacionConexion::class,
+        EstadoCaja::class,
+        LugarConexion::class,
+        DatosConexionImpedimentos::class,
+        ConexionAguaPredio::class,
+        EstadoCajaDesague::class,
+        UbicacionConexionDesague::class,
+        GeoreferenciaDesague::class,
+        UsoDesague::class,
+        InspeccionDesague::class,
+        Verificado::class,
+        evidencia::class
+    ],
+    version = 3,
+    exportSchema = false
+)
 abstract class AppDatabase : RoomDatabase() {
     abstract fun fichaDao(): FichaDao
     abstract fun usuarioDao(): UsuarioDao
@@ -55,13 +67,18 @@ abstract class AppDatabase : RoomDatabase() {
         @Volatile
         private var INSTANCE: AppDatabase? = null
 
+        //y ya ahora sew crea aca, se explica en datos
         fun getInstance(context: Context): AppDatabase {
             return INSTANCE ?: synchronized(this) {
                 INSTANCE ?: Room.databaseBuilder(
                     context.applicationContext,
                     AppDatabase::class.java,
                     "EPS"
-                ).build().also { INSTANCE = it }
+                )
+
+                    .fallbackToDestructiveMigration()
+                    .build()
+                    .also { INSTANCE = it }
             }
         }
     }
