@@ -1,8 +1,6 @@
 package com.example.epsprograma
 
-// ✅ ACTUALIZADO — restaurados los parámetros seleccionadoExterno y onSeleccionado
-// para que el valor seleccionado se guarde en FormularioEstado y no se pierda
-// al navegar entre ventanas.
+
 
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -25,7 +23,7 @@ data class ItemChecklist(
 @Composable
 fun Checklist(
     titulo: String,
-    items: List<ItemChecklist>,
+    items: Map<Int, String>,
     seleccionadoExterno: Int? = null,
     onSeleccionado: ((Int) -> Unit)? = null
 ) {
@@ -49,7 +47,7 @@ fun Checklist(
         }
 
         if (seleccionado != null && !expandido) {
-            val nombreSeleccionado = items.find { it.id == seleccionado }?.nombre ?: ""
+            val nombreSeleccionado = items[seleccionado]?: ""
             if (nombreSeleccionado.isNotEmpty()) {
                 Text(
                     text = "✔ $nombreSeleccionado",
@@ -65,13 +63,13 @@ fun Checklist(
                 verticalArrangement = Arrangement.spacedBy(8.dp),
                 modifier = Modifier.padding(10.dp)
             ) {
-                items.forEach { item ->
+                items.forEach { (id, nombre) ->
                     Row(verticalAlignment = Alignment.CenterVertically) {
                         RadioButton(
-                            selected = seleccionado == item.id,
+                            selected = seleccionado == id,
                             onClick = {
-                                seleccionado = item.id
-                                onSeleccionado?.invoke(item.id)
+                                seleccionado = id
+                                onSeleccionado?.invoke(id)
                             },
                             colors = RadioButtonDefaults.colors(
                                 selectedColor = AzulMedio,
@@ -79,14 +77,14 @@ fun Checklist(
                             )
                         )
 
-                        if (item.id == seleccionado && item.nombre == "Otro") {
+                        if (id == seleccionado && nombre == "Otro") {
                             Column {
                                 Text(text = "Ingresar otro:", fontSize = 20.sp)
                                 EscribirParametro()
                             }
                         }
 
-                        Text(item.nombre)
+                        Text(nombre)
                     }
                 }
             }

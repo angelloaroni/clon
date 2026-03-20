@@ -46,11 +46,11 @@ class Ventana1 : ComponentActivity() {
         setContent {
             val N_predio = intent.getIntExtra("N_predio", 0)
 
-            val tiposPredio = listOf(
-                ItemChecklist(1, "Casa"),
-                ItemChecklist(2, "Departamento"),
-                ItemChecklist(3, "Local Comercial"),
-                ItemChecklist(4, "Otro")
+            val tiposPredio = mapOf(
+                1 to "Casa",
+                2 to "Departamento",
+                3 to "Local Comercial",
+                4 to "Otros"
             )
 
             Box(modifier = Modifier.fillMaxSize().background(GrisFondo1)) {
@@ -100,7 +100,6 @@ class Ventana1 : ComponentActivity() {
                     ) {
 
                         TarjetaSeccion1(numero = "01", titulo = "Tipo de predio") {
-                            // ✅ Conectado a FormularioEstado para persistir selección
                             Checklist(
                                 titulo = "Seleccionar tipo",
                                 items = tiposPredio,
@@ -110,7 +109,6 @@ class Ventana1 : ComponentActivity() {
                         }
 
                         TarjetaSeccion1(numero = "02", titulo = "Predio habitado") {
-                            // ✅ Conectado a FormularioEstado
                             ValorTrueOFalse(
                                 valorExterno = FormularioEstado.v1_predioHabitado,
                                 onSeleccionado = { v -> FormularioEstado.v1_predioHabitado = v }
