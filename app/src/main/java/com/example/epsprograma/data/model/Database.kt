@@ -1,8 +1,6 @@
 package com.example.epsprograma.data.model
 
-// ✅ ACTUALIZADO — FIX: se añadió fallbackToDestructiveMigration() al singleton
-// para que al hacer build con cambios en la base de datos no crashee la app.
-// También se unificó aquí el único punto de creación de la instancia.
+
 
 import android.content.Context
 import androidx.room.Database
@@ -67,7 +65,7 @@ abstract class AppDatabase : RoomDatabase() {
         @Volatile
         private var INSTANCE: AppDatabase? = null
 
-        //y ya ahora sew crea aca, se explica en datos
+
         fun getInstance(context: Context): AppDatabase {
             return INSTANCE ?: synchronized(this) {
                 INSTANCE ?: Room.databaseBuilder(

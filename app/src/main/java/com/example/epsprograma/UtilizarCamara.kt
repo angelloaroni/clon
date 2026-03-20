@@ -1,5 +1,6 @@
 package com.example.epsprograma
 
+
 import android.content.Context
 import android.net.Uri
 import androidx.activity.compose.rememberLauncherForActivityResult
@@ -22,12 +23,11 @@ private val AzulMedio  = Color(0xFF1A6BAA)
 @Composable
 fun UtilizarCamara(
     texto: String,
-    // Si ya se tomó la foto en una sesión anterior, restaurar el estado
     fotoTomadaExterna: Boolean = false,
     onFotoTomada: (() -> Unit)? = null
 ) {
-    val context = LocalContext.current
-    var imageUri  by remember { mutableStateOf<Uri?>(null) }
+    val context    = LocalContext.current
+    var imageUri   by remember { mutableStateOf<Uri?>(null) }
     var fotoTomada by remember(fotoTomadaExterna) { mutableStateOf(fotoTomadaExterna) }
 
     val launcher = rememberLauncherForActivityResult(

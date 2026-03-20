@@ -2,7 +2,6 @@ package com.example.epsprograma
 
 import android.os.Bundle
 import androidx.activity.ComponentActivity
-import androidx.activity.OnBackPressedCallback
 import androidx.activity.compose.setContent
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.*
@@ -20,6 +19,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 
+// ── Paleta de colores ──────────────────────────────────────────────
 private val AzulOscuro = Color(0xFF0D3B66)
 private val AzulMedio  = Color(0xFF1A6BAA)
 private val AzulClaro  = Color(0xFFE8F4FD)
@@ -103,11 +103,6 @@ class Ventana2 : ComponentActivity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-
-        onBackPressedDispatcher.addCallback(this, object : OnBackPressedCallback(true) {
-            override fun handleOnBackPressed() { finish() }
-        })
-
         val N_predio = intent.getIntExtra("N_predio", 0)
 
         setContent {
@@ -126,6 +121,10 @@ class Ventana2 : ComponentActivity() {
                 ItemChecklist(6, "Servicio activo en caja"),
                 ItemChecklist(7, "Otro")
             )
+            val estadoCaja = listOf(
+                ItemChecklist(1, "Caja"),
+                ItemChecklist(2, "Marco y Tapa")
+            )
             val calificacionEstadoCaja = listOf(
                 ItemChecklist(1, "B"),
                 ItemChecklist(2, "R"),
@@ -143,37 +142,23 @@ class Ventana2 : ComponentActivity() {
                 ItemChecklist(3, "Empedrado"),
                 ItemChecklist(4, "Otro")
             )
-            val materialVereda = listOf(
-                ItemChecklist(1, "Concreto"),
-                ItemChecklist(2, "Tierra"),
-                ItemChecklist(3, "Empedrado"),
-                ItemChecklist(4, "Otro")
-            )
-            val impedimentos = listOf(
-                ItemChecklist(1, "Conexión sin medidor"),
-                ItemChecklist(2, "Medidor manipulado"),
-                ItemChecklist(3, "Caja en el interior con reja sin acceso"),
-                ItemChecklist(4, "Caja sellada con concreto"),
-                ItemChecklist(5, "Caja profunda"),
-                ItemChecklist(6, "Caja inundada"),
-                ItemChecklist(7, "Conexión en Edificio sin Acceso"),
-                ItemChecklist(8, "Una Conexión para varios"),
-                ItemChecklist(9, "Dos o más conexiones"),
-                ItemChecklist(10, "Una Conexión para varios"),
-                ItemChecklist(11, "Conexión en pasaje estrecho (< 2mt)"),
-                ItemChecklist(12, "Conexión en pasaje ancho (> 2mt)"),
-                ItemChecklist(13, "Objeto pesado sobre conexión"),
-                ItemChecklist(14, "Otro impedimento")
-            )
 
-            Box(modifier = Modifier.fillMaxSize().background(GrisFondo)) {
-                Column(modifier = Modifier.fillMaxSize().verticalScroll(rememberScrollState())) {
-
-                    // ── Banner ───────────────────────────────────────────────
+            Box(
+                modifier = Modifier
+                    .fillMaxSize()
+                    .background(GrisFondo)
+            ) {
+                Column(
+                    modifier = Modifier
+                        .fillMaxSize()
+                        .verticalScroll(rememberScrollState())
+                ) {
                     Box(
                         modifier = Modifier
                             .fillMaxWidth()
-                            .background(Brush.horizontalGradient(listOf(AzulOscuro, AzulMedio)))
+                            .background(
+                                Brush.horizontalGradient(listOf(AzulOscuro, AzulMedio))
+                            )
                             .padding(horizontal = 24.dp, vertical = 28.dp)
                     ) {
                         Column {
@@ -193,54 +178,23 @@ class Ventana2 : ComponentActivity() {
                                 lineHeight = 32.sp
                             )
                         }
-
-                        Button(
-                            onClick = { finish() },
-                            modifier = Modifier.align(Alignment.TopEnd),
-                            shape = RoundedCornerShape(10.dp),
-                            colors = ButtonDefaults.buttonColors(
-                                containerColor = Color(0x33FFFFFF),
-                                contentColor = Blanco
-                            ),
-                            contentPadding = PaddingValues(horizontal = 16.dp, vertical = 10.dp)
-                        ) {
-                            Text(
-                                text = "← Volver",
-                                fontSize = 15.sp,
-                                fontWeight = FontWeight.SemiBold
-                            )
-                        }
                     }
 
                     Column(
                         modifier = Modifier.padding(16.dp),
                         verticalArrangement = Arrangement.spacedBy(14.dp)
                     ) {
-
                         TarjetaSeccion(numero = "01", titulo = "Ubicación de la conexión") {
-                            Checklist(
-                                titulo = "Seleccionar ubicación",
-                                items = existeConexion,
-                                seleccionadoExterno = FormularioEstado.v2_ubicacion,
-                                onSeleccionado = { id -> FormularioEstado.v2_ubicacion = id }
-                            )
+                            Checklist("Seleccionar ubicación", items = existeConexion)
                         }
 
                         TarjetaSeccion(numero = "02", titulo = "Situación de la conexión de agua") {
-                            Checklist(
-                                titulo = "Seleccionar situación",
-                                items = situacionConexion,
-                                seleccionadoExterno = FormularioEstado.v2_situacion,
-                                onSeleccionado = { id -> FormularioEstado.v2_situacion = id }
-                            )
+                            Checklist("Seleccionar situación", items = situacionConexion)
                             Spacer(modifier = Modifier.height(8.dp))
                             EvidenciaLabel()
-                            UtilizarCamara(
-                                texto = "Evidencia situación conexión $N_predio",
-                                fotoTomadaExterna = FormularioEstado.v2_situacionFoto,
-                                onFotoTomada = { FormularioEstado.v2_situacionFoto = true }
-                            )
+                            UtilizarCamara("Evidencia situación conexión $N_predio")
                         }
+
 
                         TarjetaSeccion(numero = "03", titulo = "Calificación del estado") {
                             Row(
@@ -248,59 +202,52 @@ class Ventana2 : ComponentActivity() {
                                 horizontalArrangement = Arrangement.spacedBy(10.dp)
                             ) {
                                 Column(modifier = Modifier.weight(1f)) {
-                                    Checklist(
-                                        titulo = "Estado de caja",
-                                        items = calificacionEstadoCaja,
-                                        seleccionadoExterno = FormularioEstado.v2_calificacionCaja,
-                                        onSeleccionado = { id -> FormularioEstado.v2_calificacionCaja = id }
-                                    )
+                                    Checklist("Estado de caja", items = calificacionEstadoCaja)
                                 }
                                 Column(modifier = Modifier.weight(1f)) {
-                                    Checklist(
-                                        titulo = "Estado de marco y tapa",
-                                        items = calificacionEstadoCaja,
-                                        seleccionadoExterno = FormularioEstado.v2_calificacionMarco,
-                                        onSeleccionado = { id -> FormularioEstado.v2_calificacionMarco = id }
-                                    )
+                                    Checklist("Estado de marco y tapa", items = calificacionEstadoCaja)
                                 }
                             }
                         }
 
                         TarjetaSeccion(numero = "04", titulo = "Ubicación de la conexión del desagüe") {
-                            Checklist(
-                                titulo = "Seleccionar ubicación",
-                                items = ubicacionConexionDesague,
-                                seleccionadoExterno = FormularioEstado.v2_ubicacionDesague,
-                                onSeleccionado = { id -> FormularioEstado.v2_ubicacionDesague = id }
-                            )
+                            Checklist("Seleccionar ubicación", items = ubicacionConexionDesague)
                         }
 
                         TarjetaSeccion(numero = "05", titulo = "Material de la pista frente al predio") {
-                            Checklist(
-                                titulo = "Seleccionar material",
-                                items = materialFrentePedrio,
-                                seleccionadoExterno = FormularioEstado.v2_materialPista,
-                                onSeleccionado = { id -> FormularioEstado.v2_materialPista = id }
-                            )
+                            Checklist("Seleccionar material", items = materialFrentePedrio)
                             Spacer(modifier = Modifier.height(8.dp))
                             EvidenciaLabel()
-                            UtilizarCamara(
-                                texto = "Evidencia material pista $N_predio",
-                                fotoTomadaExterna = FormularioEstado.v2_materialPistaFoto,
-                                onFotoTomada = { FormularioEstado.v2_materialPistaFoto = true }
-                            )
+                            UtilizarCamara("Evidencia material pista $N_predio")
                         }
-
                         TarjetaSeccion(numero = "06", titulo = "Material de vereda del predio") {
-                            Checklist(
-                                titulo = "Seleccionar material",
-                                items = materialVereda,
-                                seleccionadoExterno = FormularioEstado.v2_materialVereda,
-                                onSeleccionado = { id -> FormularioEstado.v2_materialVereda = id }
+                            val materialVereda = listOf(
+                                ItemChecklist(1, "Concreto"),
+                                ItemChecklist(2, "Tierra"),
+                                ItemChecklist(3, "Empedrado"),
+                                ItemChecklist(4, "Otro")
                             )
+                            Checklist("Seleccionar material", items = materialVereda)
                         }
 
                         TarjetaSeccion(numero = "07", titulo = "Datos de conexión, medidor e impedimentos") {
+                            val impedimentos = listOf(
+                                ItemChecklist(1, "Conexión sin medidor"),
+                                ItemChecklist(2, "Medidor manipulado"),
+                                ItemChecklist(3, "Caja en el interior con reja sin acceso"),
+                                ItemChecklist(4, "Caja sellada con concreto"),
+                                ItemChecklist(5, "Caja profunda"),
+                                ItemChecklist(6, "Caja inundada"),
+                                ItemChecklist(7, "Conexión en Edificio sin Acceso"),
+                                ItemChecklist(8, "Una Conexión para varios"),
+                                ItemChecklist(9, "Dos o más conexiones"),
+                                ItemChecklist(10, "Una Conexión para varios"),
+                                ItemChecklist(11, "Conexión en pasaje estrecho (< 2mt)"),
+                                ItemChecklist(12, "Conexión en pasaje ancho (> 2mt)"),
+                                ItemChecklist(13, "Objeto pesado sobre conexión"),
+                                ItemChecklist(14, "Otro impedimento")
+                            )
+
                             Text(
                                 text = "Medidor con libre acceso",
                                 fontSize = 13.sp,
@@ -310,40 +257,20 @@ class Ventana2 : ComponentActivity() {
                             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                                 Column(modifier = Modifier.weight(1f)) {
                                     Text("Número", fontSize = 12.sp, color = GrisTexto)
-                                    EscribirParametro(
-                                        valorExterno = FormularioEstado.v2_medidorNumero,
-                                        onGuardado = { txt -> FormularioEstado.v2_medidorNumero = txt }
-                                    )
+                                    EscribirParametro()
                                 }
                                 Column(modifier = Modifier.weight(1f)) {
                                     Text("Lectura", fontSize = 12.sp, color = GrisTexto)
-                                    EscribirParametro(
-                                        valorExterno = FormularioEstado.v2_medidorLectura,
-                                        onGuardado = { txt -> FormularioEstado.v2_medidorLectura = txt }
-                                    )
+                                    EscribirParametro()
                                 }
                             }
-                            UtilizarCamara(
-                                texto = "Evidencia medidor libre acceso $N_predio",
-                                fotoTomadaExterna = FormularioEstado.v2_medidorFoto,
-                                onFotoTomada = { FormularioEstado.v2_medidorFoto = true }
-                            )
+                            UtilizarCamara("Evidencia medidor libre acceso $N_predio")
                             Spacer(modifier = Modifier.height(8.dp))
-                            Checklist(
-                                titulo = "Seleccionar impedimentos",
-                                items = impedimentos,
-                                seleccionadoExterno = FormularioEstado.v2_impedimentos,
-                                onSeleccionado = { id -> FormularioEstado.v2_impedimentos = id }
-                            )
+                            Checklist("Seleccionar impedimentos", items = impedimentos)
                             Spacer(modifier = Modifier.height(8.dp))
                             EvidenciaLabel()
-                            UtilizarCamara(
-                                texto = "Evidencia impedimentos $N_predio",
-                                fotoTomadaExterna = FormularioEstado.v2_impedimentosFoto,
-                                onFotoTomada = { FormularioEstado.v2_impedimentosFoto = true }
-                            )
+                            UtilizarCamara("Evidencia impedimentos $N_predio")
                         }
-
                         Spacer(modifier = Modifier.height(24.dp))
                     }
                 }

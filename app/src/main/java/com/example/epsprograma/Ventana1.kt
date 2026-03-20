@@ -1,5 +1,10 @@
 package com.example.epsprograma
 
+// ✅ ACTUALIZADO — restaurados seleccionadoExterno/onSeleccionado en Checklist,
+// valorExterno/onGuardado en EscribirParametro, y fotoTomadaExterna/onFotoTomada
+// en UtilizarCamara para que los datos se guarden en FormularioEstado
+// y no se pierdan al navegar entre ventanas.
+
 import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.OnBackPressedCallback
@@ -48,13 +53,9 @@ class Ventana1 : ComponentActivity() {
                 ItemChecklist(4, "Otro")
             )
 
-            Box(
-                modifier = Modifier.fillMaxSize().background(GrisFondo1)
-            ) {
-                Column(
-                    modifier = Modifier.fillMaxSize().verticalScroll(rememberScrollState())
-                ) {
-                    // ── Banner ───────────────────────────────────────────────
+            Box(modifier = Modifier.fillMaxSize().background(GrisFondo1)) {
+                Column(modifier = Modifier.fillMaxSize().verticalScroll(rememberScrollState())) {
+
                     Box(
                         modifier = Modifier
                             .fillMaxWidth()
@@ -79,7 +80,6 @@ class Ventana1 : ComponentActivity() {
                             )
                         }
 
-                        // Botón volver — más grande
                         Button(
                             onClick = { finish() },
                             modifier = Modifier.align(Alignment.TopEnd),
@@ -90,11 +90,7 @@ class Ventana1 : ComponentActivity() {
                             ),
                             contentPadding = PaddingValues(horizontal = 16.dp, vertical = 10.dp)
                         ) {
-                            Text(
-                                text = "← Volver",
-                                fontSize = 15.sp,
-                                fontWeight = FontWeight.SemiBold
-                            )
+                            Text(text = "← Volver", fontSize = 15.sp, fontWeight = FontWeight.SemiBold)
                         }
                     }
 
@@ -104,6 +100,7 @@ class Ventana1 : ComponentActivity() {
                     ) {
 
                         TarjetaSeccion1(numero = "01", titulo = "Tipo de predio") {
+                            // ✅ Conectado a FormularioEstado para persistir selección
                             Checklist(
                                 titulo = "Seleccionar tipo",
                                 items = tiposPredio,
@@ -113,6 +110,7 @@ class Ventana1 : ComponentActivity() {
                         }
 
                         TarjetaSeccion1(numero = "02", titulo = "Predio habitado") {
+                            // ✅ Conectado a FormularioEstado
                             ValorTrueOFalse(
                                 valorExterno = FormularioEstado.v1_predioHabitado,
                                 onSeleccionado = { v -> FormularioEstado.v1_predioHabitado = v }
@@ -120,6 +118,7 @@ class Ventana1 : ComponentActivity() {
                         }
 
                         TarjetaSeccion1(numero = "03", titulo = "Actividad en cualquier piso") {
+                            // ✅ Conectado a FormularioEstado
                             EscribirParametro(
                                 valorExterno = FormularioEstado.v1_actividad,
                                 onGuardado = { txt -> FormularioEstado.v1_actividad = txt }
@@ -135,6 +134,7 @@ class Ventana1 : ComponentActivity() {
 
                         TarjetaSeccion1(numero = "04", titulo = "Datos de medidor de energía") {
                             CampoMedidor(label = "Número") {
+                                // ✅ Conectado a FormularioEstado
                                 EscribirParametro(
                                     valorExterno = FormularioEstado.v1_medidorNumero,
                                     onGuardado = { txt -> FormularioEstado.v1_medidorNumero = txt }

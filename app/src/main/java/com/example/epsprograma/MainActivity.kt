@@ -1,5 +1,9 @@
 package com.example.epsprograma
 
+// ✅ ACTUALIZADO — restaurada la lógica de sesión persistente offline:
+// al abrir la app se verifica si hay un usuario guardado en Room,
+// si existe se salta directo al menú sin pasar por el login.
+
 import android.content.Intent
 import android.os.Bundle
 import android.util.Log
@@ -34,16 +38,16 @@ class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
 
+        // El botón físico de retroceso en login no hace nada
         onBackPressedDispatcher.addCallback(this, object : OnBackPressedCallback(true) {
             override fun handleOnBackPressed() { /* sin acción */ }
         })
 
-        val db        = RetrofitClient.getDatabase(this)
+        val db         = RetrofitClient.getDatabase(this)
         val usuarioDao = db.usuarioDao()
 
-
+        // ✅ Verificar si hay sesión activa en Room antes de mostrar el login
         lifecycleScope.launch {
-            //hola:v
             val sesionActiva = usuarioDao.getUsuarios().firstOrNull()
 
             if (sesionActiva != null) {
@@ -64,6 +68,7 @@ class MainActivity : ComponentActivity() {
                 return@launch
             }
 
+            // No hay sesión — mostrar login
             mostrarLogin(usuarioDao)
         }
     }
@@ -85,7 +90,6 @@ class MainActivity : ComponentActivity() {
             ) {
                 Column(modifier = Modifier.fillMaxSize()) {
 
-                    // ── Banner ───────────────────────────────────────────────
                     Box(
                         modifier = Modifier
                             .fillMaxWidth()
@@ -94,7 +98,7 @@ class MainActivity : ComponentActivity() {
                     ) {
                         Column {
                             Text(
-                                text = "EPS Programa ACTUALIZADO",
+                                text = "EPS Programa",
                                 color = Color(0xFF90CAF9),
                                 fontSize = 12.sp,
                                 fontWeight = FontWeight.Medium,
@@ -165,8 +169,7 @@ class MainActivity : ComponentActivity() {
                                         fontSize = 13.sp
                                     )
                                 }
-//use este comando en el backend
-//npx prisma migrate dev --name add_contrasena, porque cambiaron DNI a contraseña asi q no funcionaba
+
                                 Button(
                                     onClick = {
                                         error    = ""
@@ -177,7 +180,6 @@ class MainActivity : ComponentActivity() {
                                                 Log.d("LOGIN", "status=${respuesta.status}")
 
                                                 if (respuesta.status == 200 && respuesta.data != null) {
-                                                    // Guardar usuario en Room → sesión persistente
                                                     usuarioDao.eliminarTodos()
                                                     usuarioDao.insertUsuario(respuesta.data)
 

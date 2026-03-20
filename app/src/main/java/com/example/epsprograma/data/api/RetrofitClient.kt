@@ -1,8 +1,5 @@
 package com.example.epsprograma.data.api
 
-//cambie cosasss
-//cambie como se crea la base de datos, porq los cambios q estaban en github hacian
-//q no se pudiera abrir la interfa
 import android.content.Context
 import retrofit2.Retrofit
 import retrofit2.converter.gson.GsonConverterFactory
@@ -19,6 +16,7 @@ object RetrofitClient {
             .build()
             .create(ApiService::class.java)
     }
+
     fun getDatabase(context: Context): AppDatabase {
         return AppDatabase.getInstance(context)
     }

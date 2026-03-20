@@ -1,5 +1,9 @@
 package com.example.epsprograma
 
+// ✅ ACTUALIZADO — restaurados los parámetros seleccionadoExterno y onSeleccionado
+// para que el valor seleccionado se guarde en FormularioEstado y no se pierda
+// al navegar entre ventanas.
+
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.*
@@ -22,12 +26,10 @@ data class ItemChecklist(
 fun Checklist(
     titulo: String,
     items: List<ItemChecklist>,
-    // valor actual desde el singleton (para restaurar al volver)
     seleccionadoExterno: Int? = null,
     onSeleccionado: ((Int) -> Unit)? = null
 ) {
-    var expandido by remember { mutableStateOf(false) }
-    // Inicializar con el valor externo para que no se pierda al navegar
+    var expandido   by remember { mutableStateOf(false) }
     var seleccionado by remember(seleccionadoExterno) { mutableStateOf(seleccionadoExterno) }
 
     Column(
@@ -46,7 +48,6 @@ fun Checklist(
             Text(titulo)
         }
 
-        // Mostrar selección actual aunque esté colapsado
         if (seleccionado != null && !expandido) {
             val nombreSeleccionado = items.find { it.id == seleccionado }?.nombre ?: ""
             if (nombreSeleccionado.isNotEmpty()) {

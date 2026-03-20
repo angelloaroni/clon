@@ -1,5 +1,9 @@
 package com.example.epsprograma
 
+// ✅ ACTUALIZADO — restaurados los parámetros valorExterno y onGuardado
+// para que el texto escrito se guarde en FormularioEstado y no se pierda
+// al navegar entre ventanas.
+
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.*
@@ -14,11 +18,9 @@ private val GrisTexto  = Color(0xFF4A5568)
 
 @Composable
 fun EscribirParametro(
-    // Valor guardado en el singleton para restaurar al volver
     valorExterno: String = "",
     onGuardado: ((String) -> Unit)? = null
 ) {
-    // Inicializar con el valor externo
     var parametro by remember(valorExterno) { mutableStateOf(valorExterno) }
     var guardado  by remember(valorExterno) { mutableStateOf(valorExterno.isNotBlank()) }
 

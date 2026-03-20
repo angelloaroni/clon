@@ -2,7 +2,6 @@ package com.example.epsprograma
 
 import android.os.Bundle
 import androidx.activity.ComponentActivity
-import androidx.activity.OnBackPressedCallback
 import androidx.activity.compose.setContent
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.*
@@ -10,8 +9,10 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.*
+import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
@@ -20,17 +21,16 @@ import androidx.compose.ui.unit.sp
 
 private val AzulOscuro = Color(0xFF0D3B66)
 private val AzulMedio  = Color(0xFF1A6BAA)
+private val AzulClaro  = Color(0xFFE8F4FD)
+private val GrisTexto  = Color(0xFF4A5568)
 private val GrisFondo  = Color(0xFFF7FAFC)
 private val Blanco     = Color(0xFFFFFFFF)
+private val Divisor    = Color(0xFFE2E8F0)
 
 class Ventana3 : ComponentActivity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-
-        onBackPressedDispatcher.addCallback(this, object : OnBackPressedCallback(true) {
-            override fun handleOnBackPressed() { finish() }
-        })
 
         setContent {
             val N_predio = intent.getIntExtra("N_predio", 0)
@@ -41,20 +41,30 @@ class Ventana3 : ComponentActivity() {
                 ItemChecklist(3, "M"),
                 ItemChecklist(4, "NT")
             )
+
             val ubicacionConexion = listOf(
                 ItemChecklist(1, "Vereda"),
                 ItemChecklist(2, "Tierra"),
                 ItemChecklist(3, "Otro")
             )
 
-            Box(modifier = Modifier.fillMaxSize().background(GrisFondo)) {
-                Column(modifier = Modifier.fillMaxSize().verticalScroll(rememberScrollState())) {
+            Box(
+                modifier = Modifier
+                    .fillMaxSize()
+                    .background(GrisFondo)
+            ) {
+                Column(
+                    modifier = Modifier
+                        .fillMaxSize()
+                        .verticalScroll(rememberScrollState())
+                ) {
 
-                    // ── Banner ───────────────────────────────────────────────
                     Box(
                         modifier = Modifier
                             .fillMaxWidth()
-                            .background(Brush.horizontalGradient(listOf(AzulOscuro, AzulMedio)))
+                            .background(
+                                Brush.horizontalGradient(listOf(AzulOscuro, AzulMedio))
+                            )
                             .padding(horizontal = 24.dp, vertical = 28.dp)
                     ) {
                         Column {
@@ -74,23 +84,6 @@ class Ventana3 : ComponentActivity() {
                                 lineHeight = 32.sp
                             )
                         }
-
-                        Button(
-                            onClick = { finish() },
-                            modifier = Modifier.align(Alignment.TopEnd),
-                            shape = RoundedCornerShape(10.dp),
-                            colors = ButtonDefaults.buttonColors(
-                                containerColor = Color(0x33FFFFFF),
-                                contentColor = Blanco
-                            ),
-                            contentPadding = PaddingValues(horizontal = 16.dp, vertical = 10.dp)
-                        ) {
-                            Text(
-                                text = "← Volver",
-                                fontSize = 15.sp,
-                                fontWeight = FontWeight.SemiBold
-                            )
-                        }
                     }
 
                     Column(
@@ -104,31 +97,16 @@ class Ventana3 : ComponentActivity() {
                                 horizontalArrangement = Arrangement.spacedBy(10.dp)
                             ) {
                                 Column(modifier = Modifier.weight(1f)) {
-                                    Checklist(
-                                        titulo = "Estado de caja",
-                                        items = calificacionCaja,
-                                        seleccionadoExterno = FormularioEstado.v3_estadoCaja,
-                                        onSeleccionado = { id -> FormularioEstado.v3_estadoCaja = id }
-                                    )
+                                    Checklist("Estado de caja", items = calificacionCaja)
                                 }
                                 Column(modifier = Modifier.weight(1f)) {
-                                    Checklist(
-                                        titulo = "Estado marco y tapa",
-                                        items = calificacionCaja,
-                                        seleccionadoExterno = FormularioEstado.v3_estadoMarco,
-                                        onSeleccionado = { id -> FormularioEstado.v3_estadoMarco = id }
-                                    )
+                                    Checklist("Estado marco y tapa", items = calificacionCaja)
                                 }
                             }
                         }
 
                         TarjetaSeccion(numero = "02", titulo = "Ubicación de la conexión") {
-                            Checklist(
-                                titulo = "Seleccionar ubicación",
-                                items = ubicacionConexion,
-                                seleccionadoExterno = FormularioEstado.v3_ubicacion,
-                                onSeleccionado = { id -> FormularioEstado.v3_ubicacion = id }
-                            )
+                            Checklist("Seleccionar ubicación", items = ubicacionConexion)
                         }
 
                         Spacer(modifier = Modifier.height(24.dp))
