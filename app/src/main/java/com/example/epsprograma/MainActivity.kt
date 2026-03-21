@@ -38,7 +38,6 @@ class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
 
-        // El botón físico de retroceso en login no hace nada
         onBackPressedDispatcher.addCallback(this, object : OnBackPressedCallback(true) {
             override fun handleOnBackPressed() { /* sin acción */ }
         })
@@ -46,7 +45,6 @@ class MainActivity : ComponentActivity() {
         val db         = RetrofitClient.getDatabase(this)
         val usuarioDao = db.usuarioDao()
 
-        // ✅ Verificar si hay sesión activa en Room antes de mostrar el login
         lifecycleScope.launch {
             val sesionActiva = usuarioDao.getUsuarios().firstOrNull()
 

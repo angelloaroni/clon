@@ -31,11 +31,8 @@ class MenuFiche : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
 
-        // El botón físico de retroceso desde el menú NO debe ir a login:
-        // simplemente no hace nada (el usuario está en el menú principal de inspector).
         onBackPressedDispatcher.addCallback(this, object : OnBackPressedCallback(true) {
             override fun handleOnBackPressed() {
-                // No hacer nada — solo "Cerrar sesión" puede salir a login
             }
         })
 

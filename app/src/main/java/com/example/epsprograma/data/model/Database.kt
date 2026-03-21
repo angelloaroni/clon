@@ -1,6 +1,7 @@
 package com.example.epsprograma.data.model
 
-
+// ✅ ACTUALIZADO — versión incrementada a 4 para corregir el crash de Room
+// "cannot verify data integrity" que ocurría al cambiar el schema
 
 import android.content.Context
 import androidx.room.Database
@@ -54,7 +55,7 @@ import com.example.epsprograma.data.local.evidencia
         Verificado::class,
         evidencia::class
     ],
-    version = 3,
+    version = 4,
     exportSchema = false
 )
 abstract class AppDatabase : RoomDatabase() {
@@ -65,7 +66,6 @@ abstract class AppDatabase : RoomDatabase() {
         @Volatile
         private var INSTANCE: AppDatabase? = null
 
-
         fun getInstance(context: Context): AppDatabase {
             return INSTANCE ?: synchronized(this) {
                 INSTANCE ?: Room.databaseBuilder(
@@ -73,7 +73,6 @@ abstract class AppDatabase : RoomDatabase() {
                     AppDatabase::class.java,
                     "EPS"
                 )
-
                     .fallbackToDestructiveMigration()
                     .build()
                     .also { INSTANCE = it }

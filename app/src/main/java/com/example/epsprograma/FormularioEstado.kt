@@ -4,16 +4,12 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 
-/**
- * Singleton que guarda TANTO los valores seleccionados COMO el estado de
- * completitud. Al navegar entre ventanas los datos NO se pierden.
- */
 object FormularioEstado {
 
     // ── Ventana 1 ─────────────────────────────────────────────────────────────
     var v1_tipoPredio      by mutableStateOf<Int?>(null)
     var v1_predioHabitado  by mutableStateOf<Boolean?>(null)
-    var v1_actividad       by mutableStateOf("")
+    var v1_actividad       by mutableStateOf<Int?>(null)
     var v1_actividadFoto   by mutableStateOf(false)
     var v1_medidorNumero   by mutableStateOf("")
     var v1_medidorLectura  by mutableStateOf("")
@@ -22,7 +18,7 @@ object FormularioEstado {
     val ventana1Completa: Boolean
         get() = v1_tipoPredio != null &&
                 v1_predioHabitado != null &&
-                v1_actividad.isNotBlank() &&
+                v1_actividad != null &&
                 v1_actividadFoto &&
                 v1_medidorNumero.isNotBlank() &&
                 v1_medidorLectura.isNotBlank() &&
@@ -73,7 +69,7 @@ object FormularioEstado {
     }
 
     fun reset() {
-        v1_tipoPredio = null; v1_predioHabitado = null; v1_actividad = ""
+        v1_tipoPredio = null; v1_predioHabitado = null; v1_actividad = null
         v1_actividadFoto = false; v1_medidorNumero = ""; v1_medidorLectura = ""; v1_medidorFoto = false
 
         v2_ubicacion = null; v2_situacion = null; v2_situacionFoto = false

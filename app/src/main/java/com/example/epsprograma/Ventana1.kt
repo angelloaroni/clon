@@ -1,10 +1,5 @@
 package com.example.epsprograma
 
-// ✅ ACTUALIZADO — restaurados seleccionadoExterno/onSeleccionado en Checklist,
-// valorExterno/onGuardado en EscribirParametro, y fotoTomadaExterna/onFotoTomada
-// en UtilizarCamara para que los datos se guarden en FormularioEstado
-// y no se pierdan al navegar entre ventanas.
-
 import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.OnBackPressedCallback
@@ -51,6 +46,15 @@ class Ventana1 : ComponentActivity() {
                 2 to "Departamento",
                 3 to "Local Comercial",
                 4 to "Otros"
+            )
+
+            val actividadPredio = mapOf(
+                1 to "Todo Vivienda",
+                2 to "Restaurant.",
+                3 to "Hospedaje",
+                4 to "Lavadero de autos",
+                5 to "Alquila",
+                6 to "Otros"
             )
 
             Box(modifier = Modifier.fillMaxSize().background(GrisFondo1)) {
@@ -116,10 +120,11 @@ class Ventana1 : ComponentActivity() {
                         }
 
                         TarjetaSeccion1(numero = "03", titulo = "Actividad en cualquier piso") {
-                            // ✅ Conectado a FormularioEstado
-                            EscribirParametro(
-                                valorExterno = FormularioEstado.v1_actividad,
-                                onGuardado = { txt -> FormularioEstado.v1_actividad = txt }
+                            Checklist(
+                                titulo = "Seleccionar actividad",
+                                items = actividadPredio,
+                                seleccionadoExterno = FormularioEstado.v1_actividad,
+                                onSeleccionado = { id -> FormularioEstado.v1_actividad = id }
                             )
                             Spacer(modifier = Modifier.height(8.dp))
                             EvidenciaLabel1()
@@ -132,7 +137,6 @@ class Ventana1 : ComponentActivity() {
 
                         TarjetaSeccion1(numero = "04", titulo = "Datos de medidor de energía") {
                             CampoMedidor(label = "Número") {
-                                // ✅ Conectado a FormularioEstado
                                 EscribirParametro(
                                     valorExterno = FormularioEstado.v1_medidorNumero,
                                     onGuardado = { txt -> FormularioEstado.v1_medidorNumero = txt }

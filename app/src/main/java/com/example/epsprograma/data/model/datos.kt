@@ -52,9 +52,9 @@ data class Ficha(
     val id_inspector: Int?,
     val DNI_inspector: String?,
     val firma_inspector: String?,
-    val id_eps: Int
+    val id_eps: Int,
+    val estaAcabado: Boolean
 )
-
 @Entity(tableName = "tipo_predio",
     primaryKeys = ["id_tPredio"]
 )
