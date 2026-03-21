@@ -53,6 +53,7 @@ data class Ficha(
     val DNI_inspector: String?,
     val firma_inspector: String?,
     val id_eps: Int,
+    val id_suministro: Int,
     val estaAcabado: Boolean
 )
 
