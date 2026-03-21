@@ -28,6 +28,7 @@ import com.example.epsprograma.data.local.UsoDesague
 import com.example.epsprograma.data.local.Usuario
 import com.example.epsprograma.data.local.Verificado
 import com.example.epsprograma.data.local.FichaDao
+import com.example.epsprograma.data.local.Suministro
 import com.example.epsprograma.data.local.UsuarioDao
 import com.example.epsprograma.data.local.evidencia
 
@@ -53,9 +54,10 @@ import com.example.epsprograma.data.local.evidencia
         UsoDesague::class,
         InspeccionDesague::class,
         Verificado::class,
-        evidencia::class
+        evidencia::class,
+        Suministro::class
     ],
-    version = 4,
+    version = 5,
     exportSchema = false
 )
 abstract class AppDatabase : RoomDatabase() {

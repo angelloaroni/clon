@@ -44,7 +44,10 @@ data class InfoPredioData(
 
 @Entity(
     tableName = "ficha",
-)
+    foreignKeys = [ForeignKey(entity = Suministro::class,
+        parentColumns = ["id_suministro"],
+        childColumns = ["id_suministro"],
+        onDelete = ForeignKey.CASCADE) ])
 data class Ficha(
     @PrimaryKey(autoGenerate = true)
     val id_ficha: Int = 0,

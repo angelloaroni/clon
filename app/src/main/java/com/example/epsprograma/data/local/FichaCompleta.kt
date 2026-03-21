@@ -33,6 +33,11 @@ data class FichaCompleta(
         entityColumn = "id_ficha"
     )
     val verificado: Verificado?,
+
+    @Relation(
+        parentColumn = "id_suministro",
+        entityColumn = "id_suministro"
+    ) val suministro: Suministro?
 )
 
 data class CondicionPredioCompleta(
