@@ -55,6 +55,21 @@ data class Ficha(
     val id_eps: Int,
     val estaAcabado: Boolean
 )
+
+data class Suministro(
+    @PrimaryKey (autoGenerate = true)
+    val id_suministro: Int = 0,
+    val id_ruta: Int?,
+    val codigo_usuario: String?,
+    val nombre_completo: String?,
+    val direccion: String?,
+    val referencia_direccion: String?,
+    val latitud_predio: Double?,
+    val longitud_predio: Double?,
+
+    //va suminitrro, ruta, codigo_usuario, nombre, direccion, referencia_direccion, lat y lon,
+
+)
 @Entity(tableName = "tipo_predio",
     primaryKeys = ["id_tPredio"]
 )
