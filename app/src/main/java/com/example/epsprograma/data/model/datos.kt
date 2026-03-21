@@ -25,6 +25,23 @@ data class usuarioPE(
     val data: Usuario?
 )
 
+data class InfoPE(
+    val status: Int,
+    val message: String?,
+    val data :InfoPredioData?,
+)
+
+data class InfoPredioData(
+    val condicionPredio: String,
+    val actividadPredio: String,
+    val ubicacionConexionAgua: String,
+    val situacionConexionAgua: String,
+    val lugarConexion: String,
+    val datosConexionImpedimentos: String,
+    val ubicacionConexionDesague: String,
+    val usoDesague: String
+)
+
 @Entity(
     tableName = "ficha",
 )
@@ -35,23 +52,38 @@ data class Ficha(
     val id_inspector: Int?,
     val DNI_inspector: String?,
     val firma_inspector: String?,
-    val id_eps: Int
+    val id_eps: Int,
+    val estaAcabado: Boolean
 )
 
-@Entity(tableName = "tipo_predio")
+data class Suministro(
+    @PrimaryKey (autoGenerate = true)
+    val id_suministro: Int = 0,
+    val id_ruta: Int?,
+    val codigo_usuario: String?,
+    val nombre_completo: String?,
+    val direccion: String?,
+    val referencia_direccion: String?,
+    val latitud_predio: Double?,
+    val longitud_predio: Double?,
+
+    //va suminitrro, ruta, codigo_usuario, nombre, direccion, referencia_direccion, lat y lon,
+
+)
+@Entity(tableName = "tipo_predio",
+    primaryKeys = ["id_tPredio"]
+)
 data class TipoPredio(
-    @PrimaryKey(autoGenerate = true)
-    val id_tPredio: Int = 0,
+    val id_tPredio: Int,
     val nombre_tPredio: String?,
-    val id_eps: Int
 )
 
-@Entity(tableName = "actividad_del_predio")
+@Entity(tableName = "actividad_del_predio",
+    primaryKeys = ["id_acPredio"]
+)
 data class ActividadPredio(
-    @PrimaryKey(autoGenerate = true)
-    val id_acPredio: Int = 0,
-    val nombre_acPredio: String?,
-    val id_eps: Int
+    val id_acPredio: Int,
+    val nombre_acPredio: String?
 )
 
 @Entity(tableName = "georeferencia_predio")
@@ -115,7 +147,6 @@ data class CondicionPredio(
     val id_tPredio: Int?,
     val predio_habitado: Boolean,
     val id_acPredio: Int?,
-    val evidencia_predio: String?,
     val id_geoPredio: Int?,
 
     // 🔐 multi EPS
@@ -140,18 +171,16 @@ data class MedidorPredio(
     val id_ficha: Int,
     val numero_medidor: String?,
     val lectura_medidor: Double?,
-    val evidencia_medidor: String?,
     val id_eps: Int
 )
 
 @Entity(
     tableName = "ubicacion_conexion",
+    primaryKeys = ["id_Uconexion"]
 )
 data class UbicacionConexion(
-    @PrimaryKey(autoGenerate = true)
-    val id_Uconexion: Int = 0,
+    val id_Uconexion: Int,
     val nombre_Uconexion: String?,
-    val id_eps: Int
 )
 
 @Entity(
@@ -167,47 +196,40 @@ data class GeoreferenciaConexion(
 
 @Entity(
     tableName = "situacion_conexion",
+    primaryKeys = ["id_Sconexion"]
 )
 data class SituacionConexion(
-    @PrimaryKey(autoGenerate = true)
-    val id_Sconexion: Int = 0,
-    val nombre_Sconexion: String?,
-    val evidencia_Sconexion: String?,
-    val id_eps: Int
+    val id_Sconexion: Int,
+    val nombre_Sconexion: String?
 )
 
 @Entity(
     tableName = "estado_caja",
+    primaryKeys = ["id_estado_caja"]
 )
 data class EstadoCaja(
-    @PrimaryKey(autoGenerate = true)
     val id_estado_caja: Int = 0,
     val caja: String?,
-    val marco_tapa: String?,
-    val id_eps: Int
+    val marco_tapa: String?
 )
 
 
 @Entity(
     tableName = "lugar_conexion",
+    primaryKeys = ["id_Lconexion"]
 )
 data class LugarConexion(
-    @PrimaryKey(autoGenerate = true)
-    val id_Lconexion: Int = 0,
-    val nombre_Lconexion: String?,
-    val evidencia_Lconexion: String?,
-    val id_eps: Int
+    val id_Lconexion: Int,
+    val nombre_Lconexion: String?
 )
 
 @Entity(
     tableName = "datos_conexion_impedimentos",
+    primaryKeys = ["id_Dconexion"]
 )
 data class DatosConexionImpedimentos(
-    @PrimaryKey(autoGenerate = true)
-    val id_Dconexion: Int = 0,
-    val nombre_Dconexion: String?,
-    val evidencia_Dconexion: String?,
-    val id_eps: Int
+    val id_Dconexion: Int,
+    val nombre_Dconexion: String?
 )
 
 @Entity(
@@ -272,13 +294,10 @@ data class ConexionAguaPredio(
     val id_Dconexion: Int?,
 
     // 📸 datos propios
-    val evidencia_conexion: String?,
 
     val material_pista: String?,
-    val evidencia_material_pista: String?,
 
     val material_vereda: String?,
-    val evidencia_material_vereda: String?,
 
     // 🔐 multi EPS
     val id_eps: Int
@@ -286,24 +305,20 @@ data class ConexionAguaPredio(
 
 @Entity(
     tableName = "estado_caja_desague",
+    primaryKeys = ["id_Cdesague"]
 )
 data class EstadoCajaDesague(
-    @PrimaryKey(autoGenerate = true)
-    val id_Cdesague: Int = 0,
-    val nombre_Cdesague: String?,
-    val evidencia_Cdesague: String?,
-    val id_eps: Int
+    val id_Cdesague: Int,
+    val nombre_Cdesague: String?
 )
 
 @Entity(
     tableName = "ubicacion_conexion_desague",
+    primaryKeys = ["id_UCdesague"]
 )
 data class UbicacionConexionDesague(
-    @PrimaryKey(autoGenerate = true)
-    val id_UCdesague: Int = 0,
-    val nombre_UCdesague: String?,
-    val evidencia_UCdesague: String?,
-    val id_eps: Int
+    val id_UCdesague: Int,
+    val nombre_UCdesague: String?
 )
 
 @Entity(
@@ -319,13 +334,11 @@ data class GeoreferenciaDesague(
 
 @Entity(
     tableName = "uso_desague",
+    primaryKeys = ["id_Udesague"]
 )
 data class UsoDesague(
-    @PrimaryKey(autoGenerate = true)
-    val id_Udesague: Int = 0,
-    val nombre_Udesague: String?,
-    val evidencia_Udesague: String?,
-    val id_eps: Int
+    val id_Udesague: Int,
+    val nombre_Udesague: String?
 )
 
 @Entity(
@@ -434,4 +447,26 @@ data class Verificado(
 
     // 📝 info adicional
     val informacion: String?
+)
+
+@Entity(
+    tableName = "evidencia",
+    foreignKeys = [ForeignKey(
+        entity = Ficha::class,
+        parentColumns = ["id_ficha"],
+        childColumns = ["id_ficha"],
+        onDelete = ForeignKey.CASCADE
+    )]
+)
+data class evidencia(
+    @PrimaryKey(autoGenerate = true)
+    val id_evidencia: Int = 0,
+    val tipo_evidencia: String?,
+    val ruta_evidencia: String?,
+    val url_archivo: String?,
+    val peso_archivo_kb: Int?,
+    val hash_integridad: String?,
+    val fecha_registo: String?,
+    val id_ficha: Int
+
 )

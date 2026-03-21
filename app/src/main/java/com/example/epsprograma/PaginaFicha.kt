@@ -4,6 +4,7 @@ import android.content.Intent
 import android.os.Bundle
 import android.util.Log
 import androidx.activity.ComponentActivity
+import androidx.activity.OnBackPressedCallback
 import androidx.activity.compose.setContent
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.*
@@ -36,6 +37,7 @@ private val Blanco     = Color(0xFFFFFFFF)
 private val Divisor    = Color(0xFFE2E8F0)
 private val ColorRojo  = Color(0xFFD32F2F)
 private val ColorVerde = Color(0xFF2E7D32)
+private val RojoSuave  = Color(0xFFFFEBEE)
 
 class PaginaFicha : ComponentActivity() {
 
@@ -47,12 +49,26 @@ class PaginaFicha : ComponentActivity() {
         val db = AppDatabase.getInstance(this)
         usuarioDao = db.usuarioDao()
 
-        // Rol e intent extras
         val rol = intent.getStringExtra("rol") ?: "inspector"
         val esVerificador = rol == "verificador"
         val nombreUsuario = intent.getStringExtra("nombre_usuario") ?: ""
 
-        // Cargar usuario desde Room
+        // ── Bloquar retroceso físico para que no salte a login ───────────────
+        // PaginaFicha vuelve al menú (MenuFiche / MenuVerificador) — no a login.
+        onBackPressedDispatcher.addCallback(this, object : OnBackPressedCallback(true) {
+            override fun handleOnBackPressed() {
+                val destino = if (esVerificador)
+                    Intent(this@PaginaFicha, MenuVerificador::class.java)
+                else
+                    Intent(this@PaginaFicha, MenuFiche::class.java)
+                destino.putExtra("rol", rol)
+                destino.putExtra("nombre_usuario", nombreUsuario)
+                destino.flags = Intent.FLAG_ACTIVITY_CLEAR_TOP or Intent.FLAG_ACTIVITY_SINGLE_TOP
+                startActivity(destino)
+                finish()
+            }
+        })
+
         var usuarioGlobal: Usuario? = null
         lifecycleScope.launch {
             usuarioGlobal = usuarioDao.getUsuarios().firstOrNull()
@@ -62,6 +78,50 @@ class PaginaFicha : ComponentActivity() {
         setContent {
             val context = LocalContext.current
             val N_predio = intent.getIntExtra("N_predio", 0)
+
+            // Estado para mostrar el diálogo de validación
+            var mostrarDialogoValidacion by remember { mutableStateOf(false) }
+            var seccionesFaltantes by remember { mutableStateOf<List<String>>(emptyList()) }
+
+            // Diálogo de secciones incompletas
+            if (mostrarDialogoValidacion) {
+                AlertDialog(
+                    onDismissRequest = { mostrarDialogoValidacion = false },
+                    title = {
+                        Text(
+                            text = "Formulario incompleto",
+                            fontWeight = FontWeight.Bold,
+                            color = AzulOscuro
+                        )
+                    },
+                    text = {
+                        Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                            Text(
+                                text = "Debes completar todos los campos antes de enviar. Revisa las siguientes secciones:",
+                                fontSize = 13.sp,
+                                color = GrisTexto
+                            )
+                            Spacer(modifier = Modifier.height(4.dp))
+                            seccionesFaltantes.forEach { seccion ->
+                                Row(
+                                    horizontalArrangement = Arrangement.spacedBy(6.dp),
+                                    verticalAlignment = Alignment.Top
+                                ) {
+                                    Text("•", color = ColorRojo, fontWeight = FontWeight.Bold)
+                                    Text(seccion, fontSize = 13.sp, color = ColorRojo)
+                                }
+                            }
+                        }
+                    },
+                    confirmButton = {
+                        TextButton(onClick = { mostrarDialogoValidacion = false }) {
+                            Text("Entendido", color = AzulMedio, fontWeight = FontWeight.SemiBold)
+                        }
+                    },
+                    shape = RoundedCornerShape(16.dp),
+                    containerColor = Blanco
+                )
+            }
 
             Box(
                 modifier = Modifier
@@ -104,7 +164,6 @@ class PaginaFicha : ComponentActivity() {
                                 )
                             }
 
-                            // Badge de verificador (solo visible si aplica)
                             if (esVerificador) {
                                 Surface(
                                     shape = RoundedCornerShape(20.dp),
@@ -123,7 +182,6 @@ class PaginaFicha : ComponentActivity() {
                         }
                     }
 
-                    // ── Subtítulo con nombre y texto según rol ───────────────
                     Column(modifier = Modifier.padding(horizontal = 16.dp, vertical = 20.dp)) {
                         Text(
                             text = "SECCIONES",
@@ -133,7 +191,6 @@ class PaginaFicha : ComponentActivity() {
                             letterSpacing = 2.sp
                         )
                         Spacer(modifier = Modifier.height(2.dp))
-                        // Nombre desde Room (si ya cargó) o desde Intent como fallback
                         val nombreMostrado = usuarioGlobal?.nombre_completo
                             ?.takeIf { it.isNotBlank() } ?: nombreUsuario
                         if (nombreMostrado.isNotBlank()) {
@@ -160,10 +217,16 @@ class PaginaFicha : ComponentActivity() {
                         modifier = Modifier.padding(horizontal = 16.dp),
                         verticalArrangement = Arrangement.spacedBy(10.dp)
                     ) {
+                        // Indicadores de completitud (solo inspector)
+                        val v1ok = FormularioEstado.ventana1Completa
+                        val v2ok = FormularioEstado.ventana2Completa
+                        val v3ok = FormularioEstado.ventana3Completa
+
                         BotonSeccion(
                             numero = "01",
                             titulo = "Condición del predio",
-                            subtitulo = "Tipo, habitabilidad y medidor"
+                            subtitulo = "Tipo, habitabilidad y medidor",
+                            completado = if (!esVerificador) v1ok else null
                         ) {
                             val i = Intent(context, Ventana1::class.java).apply {
                                 putExtra("N_predio", N_predio)
@@ -175,7 +238,8 @@ class PaginaFicha : ComponentActivity() {
                         BotonSeccion(
                             numero = "02",
                             titulo = "Inspección conexión de agua",
-                            subtitulo = "Ubicación, situación y estado"
+                            subtitulo = "Ubicación, situación y estado",
+                            completado = if (!esVerificador) v2ok else null
                         ) {
                             val i = Intent(context, Ventana2::class.java).apply {
                                 putExtra("N_predio", N_predio)
@@ -187,7 +251,8 @@ class PaginaFicha : ComponentActivity() {
                         BotonSeccion(
                             numero = "03",
                             titulo = "Inspección conexión desagüe",
-                            subtitulo = "Ubicación y material"
+                            subtitulo = "Ubicación y material",
+                            completado = if (!esVerificador) v3ok else null
                         ) {
                             val i = Intent(context, Ventana3::class.java).apply {
                                 putExtra("N_predio", N_predio)
@@ -196,7 +261,6 @@ class PaginaFicha : ComponentActivity() {
                             context.startActivity(i)
                         }
 
-                        // Sección 04: solo para verificador
                         if (esVerificador) {
                             BotonSeccion(
                                 numero = "04",
@@ -215,13 +279,19 @@ class PaginaFicha : ComponentActivity() {
 
                         Spacer(modifier = Modifier.height(8.dp))
 
-                        // Botón enviar: solo para inspector
+                        // ── Botón enviar: solo inspector ─────────────────────
                         if (!esVerificador) {
                             Button(
                                 onClick = {
-                                    val i = Intent(context, FormularioEnviado::class.java)
-                                    i.putExtra("N_predio", N_predio)
-                                    context.startActivity(i)
+                                    val faltantes = FormularioEstado.camposIncompletos()
+                                    if (faltantes.isEmpty()) {
+                                        val i = Intent(context, FormularioEnviado::class.java)
+                                        i.putExtra("N_predio", N_predio)
+                                        context.startActivity(i)
+                                    } else {
+                                        seccionesFaltantes = faltantes
+                                        mostrarDialogoValidacion = true
+                                    }
                                 },
                                 shape = RoundedCornerShape(8.dp),
                                 colors = ButtonDefaults.buttonColors(
@@ -236,11 +306,15 @@ class PaginaFicha : ComponentActivity() {
 
                         Spacer(modifier = Modifier.height(8.dp))
 
+                        // ── Cerrar sesión ────────────────────────────────────
                         Button(
                             onClick = {
-                                val i = Intent(context, MainActivity::class.java)
-                                i.flags = Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TASK
-                                context.startActivity(i)
+                                lifecycleScope.launch {
+                                    usuarioDao.eliminarTodos()
+                                    val i = Intent(context, MainActivity::class.java)
+                                    i.flags = Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TASK
+                                    context.startActivity(i)
+                                }
                             },
                             shape = RoundedCornerShape(8.dp),
                             colors = ButtonDefaults.buttonColors(
@@ -265,6 +339,7 @@ class PaginaFicha : ComponentActivity() {
         titulo: String,
         subtitulo: String,
         colorAcento: Color = AzulMedio,
+        completado: Boolean? = null,   // null = no mostrar indicador
         onClick: () -> Unit
     ) {
         Card(
@@ -306,6 +381,13 @@ class PaginaFicha : ComponentActivity() {
                         text = subtitulo,
                         fontSize = 12.sp,
                         color = GrisTexto
+                    )
+                }
+                // Indicador de completitud
+                if (completado != null) {
+                    Text(
+                        text = if (completado) "✅" else "⬜",
+                        fontSize = 16.sp
                     )
                 }
                 Text(text = "›", fontSize = 22.sp, color = colorAcento, fontWeight = FontWeight.Light)

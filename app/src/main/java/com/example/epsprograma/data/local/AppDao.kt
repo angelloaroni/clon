@@ -44,7 +44,7 @@ interface FichaDao {
     @Insert(onConflict = OnConflictStrategy.REPLACE)
     suspend fun insertGeoDesague(geo: GeoreferenciaDesague): Long
 
-
+    @Query("SELECT * FROM condicion_del_predio WHERE ")
     // =========================
     // GUARDADO COMPLETO
     // =========================

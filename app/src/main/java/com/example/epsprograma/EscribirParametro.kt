@@ -1,5 +1,9 @@
 package com.example.epsprograma
 
+// ✅ ACTUALIZADO — restaurados los parámetros valorExterno y onGuardado
+// para que el texto escrito se guarde en FormularioEstado y no se pierda
+// al navegar entre ventanas.
+
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.*
@@ -10,20 +14,20 @@ import androidx.compose.ui.unit.dp
 
 private val AzulOscuro = Color(0xFF0D3B66)
 private val AzulMedio  = Color(0xFF1A6BAA)
-private val AzulClaro  = Color(0xFFE8F4FD)
 private val GrisTexto  = Color(0xFF4A5568)
 
 @Composable
-fun EscribirParametro() {
-
-    var parametro by remember { mutableStateOf("") }
-    var resultado by remember { mutableStateOf("") }
+fun EscribirParametro(
+    valorExterno: String = "",
+    onGuardado: ((String) -> Unit)? = null
+) {
+    var parametro by remember(valorExterno) { mutableStateOf(valorExterno) }
+    var guardado  by remember(valorExterno) { mutableStateOf(valorExterno.isNotBlank()) }
 
     Column(
         modifier = Modifier.padding(horizontal = 10.dp),
         verticalArrangement = Arrangement.spacedBy(8.dp)
     ) {
-
         OutlinedTextField(
             value = parametro,
             onValueChange = { parametro = it },
@@ -40,7 +44,12 @@ fun EscribirParametro() {
         )
 
         Button(
-            onClick = { resultado = parametro },
+            onClick = {
+                if (parametro.isNotBlank()) {
+                    guardado = true
+                    onGuardado?.invoke(parametro)
+                }
+            },
             shape = RoundedCornerShape(8.dp),
             colors = ButtonDefaults.buttonColors(
                 containerColor = AzulMedio,
@@ -50,11 +59,8 @@ fun EscribirParametro() {
             Text("Guardar")
         }
 
-        if (resultado.isNotEmpty()) {
-            Text(
-                text = "✔ $resultado",
-                color = AzulOscuro
-            )
+        if (guardado && parametro.isNotBlank()) {
+            Text(text = "✔ $parametro", color = AzulOscuro)
         }
     }
 }

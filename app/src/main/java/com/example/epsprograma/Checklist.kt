@@ -1,5 +1,7 @@
 package com.example.epsprograma
 
+
+
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.*
@@ -21,21 +23,21 @@ data class ItemChecklist(
 @Composable
 fun Checklist(
     titulo: String,
-    items: List<ItemChecklist>
+    items: Map<Int, String>,
+    seleccionadoExterno: Int? = null,
+    onSeleccionado: ((Int) -> Unit)? = null
 ) {
-
-    var expandido by remember { mutableStateOf(false) }
-    var seleccionado by remember { mutableStateOf<Int?>(null) }
+    var expandido   by remember { mutableStateOf(false) }
+    var seleccionado by remember(seleccionadoExterno) { mutableStateOf(seleccionadoExterno) }
 
     Column(
         modifier = Modifier
             .fillMaxWidth()
             .padding(10.dp)
     ) {
-
         Button(
             onClick = { expandido = !expandido },
-            shape = RoundedCornerShape(8.dp), // menos curvo
+            shape = RoundedCornerShape(8.dp),
             colors = ButtonDefaults.buttonColors(
                 containerColor = if (expandido) AzulOscuro else AzulMedio,
                 contentColor = Color.White
@@ -44,36 +46,45 @@ fun Checklist(
             Text(titulo)
         }
 
-        if (expandido) {
+        if (seleccionado != null && !expandido) {
+            val nombreSeleccionado = items[seleccionado]?: ""
+            if (nombreSeleccionado.isNotEmpty()) {
+                Text(
+                    text = "✔ $nombreSeleccionado",
+                    color = AzulMedio,
+                    fontSize = 12.sp,
+                    modifier = Modifier.padding(start = 10.dp, top = 4.dp)
+                )
+            }
+        }
 
+        if (expandido) {
             Column(
                 verticalArrangement = Arrangement.spacedBy(8.dp),
                 modifier = Modifier.padding(10.dp)
             ) {
-
-                items.forEach { item ->
-
-                    Row(
-                        verticalAlignment = Alignment.CenterVertically
-                    ) {
-
+                items.forEach { (id, nombre) ->
+                    Row(verticalAlignment = Alignment.CenterVertically) {
                         RadioButton(
-                            selected = seleccionado == item.id,
-                            onClick = { seleccionado = item.id },
+                            selected = seleccionado == id,
+                            onClick = {
+                                seleccionado = id
+                                onSeleccionado?.invoke(id)
+                            },
                             colors = RadioButtonDefaults.colors(
                                 selectedColor = AzulMedio,
                                 unselectedColor = Color(0xFF90A4AE)
                             )
                         )
 
-                        if (item.id == seleccionado && item.nombre == "Otro") {
+                        if (id == seleccionado && nombre == "Otro") {
                             Column {
                                 Text(text = "Ingresar otro:", fontSize = 20.sp)
                                 EscribirParametro()
                             }
                         }
 
-                        Text(item.nombre)
+                        Text(nombre)
                     }
                 }
             }

@@ -32,7 +32,7 @@ data class FichaCompleta(
         parentColumn = "id_ficha",
         entityColumn = "id_ficha"
     )
-    val verificado: Verificado?
+    val verificado: Verificado?,
 )
 
 data class CondicionPredioCompleta(

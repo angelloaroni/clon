@@ -1,15 +1,14 @@
 package com.example.epsprograma.data.api
 
-import android.R
+
+
 import com.example.epsprograma.data.local.Ficha
-import com.example.epsprograma.data.local.Usuario
-import retrofit2.http.*
-import com.example.epsprograma.data.model.AppDatabase
+import com.example.epsprograma.data.local.InfoPE
 import com.example.epsprograma.data.local.usuarioPE
-
-
+import retrofit2.http.*
 
 interface ApiService {
+
     // 🔐 LOGIN
     @GET("api/login")
     suspend fun login(
@@ -18,12 +17,12 @@ interface ApiService {
     ): usuarioPE
 
     // 📥 INFORMACION FICHA
-    @GET("informacionFicha")
+    @GET("api/informacionFicha")
     suspend fun getInformacion(
         @Query("id_eps") idEps: Int
-    ): Map<String, Any>
+    ): InfoPE
 
-    // 📤 CREAR FICHA (EL MÁS IMPORTANTE 🔥)
+    // 📤 CREAR FICHA
     @POST("api/fichas")
     suspend fun crearFicha(
         @Body ficha: Ficha

@@ -19,7 +19,6 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 
-// ── Paleta de colores ──────────────────────────────────────────────
 private val AzulOscuro = Color(0xFF0D3B66)
 private val AzulMedio  = Color(0xFF1A6BAA)
 private val AzulClaro  = Color(0xFFE8F4FD)
@@ -106,41 +105,59 @@ class Ventana2 : ComponentActivity() {
         val N_predio = intent.getIntExtra("N_predio", 0)
 
         setContent {
-            val existeConexion = listOf(
-                ItemChecklist(1, "No se ubica conexión"),
-                ItemChecklist(2, "Se ubica conexión"),
-                ItemChecklist(3, "Se ubica conexión, pero NO frente al predio"),
-                ItemChecklist(4, "Otro")
+            val existeConexion = mapOf(
+                1 to "No se ubica conexión",
+                2 to "Se ubica conexión",
+                3 to "Se ubica conexión, pero NO frente al predio",
+                4 to "Otro"
             )
-            val situacionConexion = listOf(
-                ItemChecklist(1, "Tubo cortado en caja"),
-                ItemChecklist(2, "Llave cerrada"),
-                ItemChecklist(3, "Cortado con cono u otro en válvula con medidor paralizado"),
-                ItemChecklist(4, "By-pass con manguera o similar"),
-                ItemChecklist(5, "Conexión paralela visible"),
-                ItemChecklist(6, "Servicio activo en caja"),
-                ItemChecklist(7, "Otro")
+            val situacionConexion = mapOf(
+                1 to "Tubo cortado en caja",
+                2 to "Llave cerrada",
+                3 to "Cortado con cono u otro en válvula con medidor paralizado",
+                4 to "Bypass con manguera o similar",
+                5 to "Conexión paralela visible",
+                6 to "Servicio activo en caja",
+                7 to "Otro"
             )
-            val estadoCaja = listOf(
-                ItemChecklist(1, "Caja"),
-                ItemChecklist(2, "Marco y Tapa")
+            val calificacionEstadoCaja = mapOf(
+                1 to "B",
+                2 to "R",
+                3 to "M",
+                4 to "NT"
             )
-            val calificacionEstadoCaja = listOf(
-                ItemChecklist(1, "B"),
-                ItemChecklist(2, "R"),
-                ItemChecklist(3, "M"),
-                ItemChecklist(4, "NT")
+            val ubicacionConexionDesague = mapOf(
+                1 to "Vereda",
+                2 to "Tierra",
+                3 to "Otro"
             )
-            val ubicacionConexionDesague = listOf(
-                ItemChecklist(1, "Vereda"),
-                ItemChecklist(2, "Tierra"),
-                ItemChecklist(3, "Otro")
+            val materialFrentePredio = mapOf(
+                1 to "Concreto",
+                2 to "Tierra",
+                3 to "Empedrado",
+                4 to "Otro"
             )
-            val materialFrentePedrio = listOf(
-                ItemChecklist(1, "Concreto"),
-                ItemChecklist(2, "Tierra"),
-                ItemChecklist(3, "Empedrado"),
-                ItemChecklist(4, "Otro")
+            val materialVereda = mapOf(
+                1 to "Concreto",
+                2 to "Tierra",
+                3 to "Empedrado",
+                4 to "Otro"
+            )
+            val impedimentos = mapOf(
+                1 to "Conexión sin medidor",
+                2 to "Medidor manipulado",
+                3 to "Caja en el interior con reja sin acceso",
+                4 to "Caja sellada con concreto",
+                5 to "Caja profunda",
+                6 to "Caja inundada",
+                7 to "Conexión en Edificio sin Acceso",
+                8 to "Una Conexión para varios",
+                9 to "Dos o más conexiones",
+                10 to "Una Conexión para varios",
+                11 to "Conexión en pasaje estrecho (< 2mt)",
+                12 to "Conexión en pasaje ancho (> 2mt)",
+                13 to "Objeto pesado sobre conexión",
+                14 to "Otro impedimento"
             )
 
             Box(
@@ -156,9 +173,7 @@ class Ventana2 : ComponentActivity() {
                     Box(
                         modifier = Modifier
                             .fillMaxWidth()
-                            .background(
-                                Brush.horizontalGradient(listOf(AzulOscuro, AzulMedio))
-                            )
+                            .background(Brush.horizontalGradient(listOf(AzulOscuro, AzulMedio)))
                             .padding(horizontal = 24.dp, vertical = 28.dp)
                     ) {
                         Column {
@@ -195,7 +210,6 @@ class Ventana2 : ComponentActivity() {
                             UtilizarCamara("Evidencia situación conexión $N_predio")
                         }
 
-
                         TarjetaSeccion(numero = "03", titulo = "Calificación del estado") {
                             Row(
                                 modifier = Modifier.fillMaxWidth(),
@@ -215,39 +229,17 @@ class Ventana2 : ComponentActivity() {
                         }
 
                         TarjetaSeccion(numero = "05", titulo = "Material de la pista frente al predio") {
-                            Checklist("Seleccionar material", items = materialFrentePedrio)
+                            Checklist("Seleccionar material", items = materialFrentePredio)
                             Spacer(modifier = Modifier.height(8.dp))
                             EvidenciaLabel()
                             UtilizarCamara("Evidencia material pista $N_predio")
                         }
+
                         TarjetaSeccion(numero = "06", titulo = "Material de vereda del predio") {
-                            val materialVereda = listOf(
-                                ItemChecklist(1, "Concreto"),
-                                ItemChecklist(2, "Tierra"),
-                                ItemChecklist(3, "Empedrado"),
-                                ItemChecklist(4, "Otro")
-                            )
                             Checklist("Seleccionar material", items = materialVereda)
                         }
 
                         TarjetaSeccion(numero = "07", titulo = "Datos de conexión, medidor e impedimentos") {
-                            val impedimentos = listOf(
-                                ItemChecklist(1, "Conexión sin medidor"),
-                                ItemChecklist(2, "Medidor manipulado"),
-                                ItemChecklist(3, "Caja en el interior con reja sin acceso"),
-                                ItemChecklist(4, "Caja sellada con concreto"),
-                                ItemChecklist(5, "Caja profunda"),
-                                ItemChecklist(6, "Caja inundada"),
-                                ItemChecklist(7, "Conexión en Edificio sin Acceso"),
-                                ItemChecklist(8, "Una Conexión para varios"),
-                                ItemChecklist(9, "Dos o más conexiones"),
-                                ItemChecklist(10, "Una Conexión para varios"),
-                                ItemChecklist(11, "Conexión en pasaje estrecho (< 2mt)"),
-                                ItemChecklist(12, "Conexión en pasaje ancho (> 2mt)"),
-                                ItemChecklist(13, "Objeto pesado sobre conexión"),
-                                ItemChecklist(14, "Otro impedimento")
-                            )
-
                             Text(
                                 text = "Medidor con libre acceso",
                                 fontSize = 13.sp,
@@ -271,6 +263,7 @@ class Ventana2 : ComponentActivity() {
                             EvidenciaLabel()
                             UtilizarCamara("Evidencia impedimentos $N_predio")
                         }
+
                         Spacer(modifier = Modifier.height(24.dp))
                     }
                 }

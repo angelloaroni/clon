@@ -1,5 +1,6 @@
 package com.example.epsprograma
 
+
 import android.content.Context
 import android.net.Uri
 import androidx.activity.compose.rememberLauncherForActivityResult
@@ -8,7 +9,6 @@ import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
@@ -21,18 +21,21 @@ private val AzulOscuro = Color(0xFF0D3B66)
 private val AzulMedio  = Color(0xFF1A6BAA)
 
 @Composable
-fun UtilizarCamara(texto: String) {
-
-    val context = LocalContext.current
-    var imageUri by remember { mutableStateOf<Uri?>(null) }
-    var fotoTomada by remember { mutableStateOf(false) }
+fun UtilizarCamara(
+    texto: String,
+    fotoTomadaExterna: Boolean = false,
+    onFotoTomada: (() -> Unit)? = null
+) {
+    val context    = LocalContext.current
+    var imageUri   by remember { mutableStateOf<Uri?>(null) }
+    var fotoTomada by remember(fotoTomadaExterna) { mutableStateOf(fotoTomadaExterna) }
 
     val launcher = rememberLauncherForActivityResult(
         contract = ActivityResultContracts.TakePicture()
     ) { success ->
         if (success) {
             fotoTomada = true
-            println("Foto guardada en: $imageUri")
+            onFotoTomada?.invoke()
         }
     }
 
