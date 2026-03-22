@@ -140,15 +140,13 @@ class Ventana1 : ComponentActivity() {
                             Checklist(
                                 titulo = "Seleccionar tipo",
                                 items = tiposPredio2,
-                                seleccionadoExterno = FormularioEstado.v1_tipoPredio,
-                                onSeleccionado = { id -> FormularioEstado.v1_tipoPredio = id }
+
                             )
                         }
 
                         TarjetaSeccion1(numero = "02", titulo = "Predio habitado") {
                             ValorTrueOFalse(
-                                valorExterno = FormularioEstado.v1_predioHabitado,
-                                onSeleccionado = { v -> FormularioEstado.v1_predioHabitado = v }
+
                             )
                         }
 
@@ -165,31 +163,27 @@ class Ventana1 : ComponentActivity() {
                             EvidenciaLabel1()
                             UtilizarCamara(
                                 texto = "Evidencia_predio$N_predio",
-                                fotoTomadaExterna = FormularioEstado.v1_actividadFoto,
-                                onFotoTomada = { FormularioEstado.v1_actividadFoto = true }
+
                             )
                         }
 
                         TarjetaSeccion1(numero = "04", titulo = "Datos de medidor de energía") {
                             CampoMedidor(label = "Número") {
                                 EscribirParametro(
-                                    valorExterno = FormularioEstado.v1_medidorNumero,
-                                    onGuardado = { txt -> FormularioEstado.v1_medidorNumero = txt }
+
                                 )
                             }
                             Spacer(modifier = Modifier.height(8.dp))
                             CampoMedidor(label = "Lectura actual") {
                                 EscribirParametro(
-                                    valorExterno = FormularioEstado.v1_medidorLectura,
-                                    onGuardado = { txt -> FormularioEstado.v1_medidorLectura = txt }
+
                                 )
                             }
                             Spacer(modifier = Modifier.height(8.dp))
                             EvidenciaLabel1()
                             UtilizarCamara(
                                 texto = "Evidencia_medidor$N_predio",
-                                fotoTomadaExterna = FormularioEstado.v1_medidorFoto,
-                                onFotoTomada = { FormularioEstado.v1_medidorFoto = true }
+
                             )
                         }
 

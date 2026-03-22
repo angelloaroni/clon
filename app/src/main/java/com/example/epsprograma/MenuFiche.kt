@@ -165,7 +165,6 @@ class MenuFiche : ComponentActivity() {
                         Button(
                             onClick = {
                                 // Resetear estado del formulario al iniciar ficha nueva
-                                FormularioEstado.reset()
                                 val i = Intent(this@MenuFiche, PaginaFicha::class.java)
                                 i.putExtra("rol", rol)
                                 i.putExtra("nombre_usuario", nombreUsuario)
@@ -185,7 +184,6 @@ class MenuFiche : ComponentActivity() {
 
                         Button(
                             onClick = {
-                                // Continuar ficha existente — no se resetea el estado
                                 val i = Intent(this@MenuFiche, PaginaFicha::class.java)
                                 i.putExtra("rol", rol)
                                 i.putExtra("nombre_usuario", nombreUsuario)

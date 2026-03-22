@@ -220,16 +220,12 @@ class PaginaFicha : ComponentActivity() {
                         modifier = Modifier.padding(horizontal = 16.dp),
                         verticalArrangement = Arrangement.spacedBy(10.dp)
                     ) {
-                        // Indicadores de completitud (solo inspector)
-                        val v1ok = FormularioEstado.ventana1Completa
-                        val v2ok = FormularioEstado.ventana2Completa
-                        val v3ok = FormularioEstado.ventana3Completa
+
 
                         BotonSeccion(
                             numero = "01",
                             titulo = "Condición del predio",
                             subtitulo = "Tipo, habitabilidad y medidor",
-                            completado = if (!esVerificador) v1ok else null
                         ) {
                             val i = Intent(context, Ventana1::class.java).apply {
                                 putExtra("N_predio", N_predio)
@@ -244,7 +240,6 @@ class PaginaFicha : ComponentActivity() {
                             numero = "02",
                             titulo = "Inspección conexión de agua",
                             subtitulo = "Ubicación, situación y estado",
-                            completado = if (!esVerificador) v2ok else null
                         ) {
                             val i = Intent(context, Ventana2::class.java).apply {
                                 putExtra("N_predio", N_predio)
@@ -257,7 +252,6 @@ class PaginaFicha : ComponentActivity() {
                             numero = "03",
                             titulo = "Inspección conexión desagüe",
                             subtitulo = "Ubicación y material",
-                            completado = if (!esVerificador) v3ok else null
                         ) {
                             val i = Intent(context, Ventana3::class.java).apply {
                                 putExtra("N_predio", N_predio)
@@ -284,19 +278,12 @@ class PaginaFicha : ComponentActivity() {
 
                         Spacer(modifier = Modifier.height(8.dp))
 
-                        // ── Botón enviar: solo inspector ─────────────────────
                         if (!esVerificador) {
                             Button(
                                 onClick = {
-                                    val faltantes = FormularioEstado.camposIncompletos()
-                                    if (faltantes.isEmpty()) {
-                                        val i = Intent(context, FormularioEnviado::class.java)
-                                        i.putExtra("N_predio", N_predio)
-                                        context.startActivity(i)
-                                    } else {
-                                        seccionesFaltantes = faltantes
-                                        mostrarDialogoValidacion = true
-                                    }
+                                    val i = Intent(context, FormularioEnviado::class.java)
+                                    i.putExtra("N_predio", N_predio)
+                                    context.startActivity(i)
                                 },
                                 shape = RoundedCornerShape(8.dp),
                                 colors = ButtonDefaults.buttonColors(

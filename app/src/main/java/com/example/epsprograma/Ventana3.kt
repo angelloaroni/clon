@@ -130,16 +130,14 @@ class Ventana3 : ComponentActivity() {
                                     Checklist(
                                         titulo = "Estado de caja",
                                         items = calificacionCaja,
-                                        seleccionadoExterno = FormularioEstado.v3_estadoCaja,
-                                        onSeleccionado = { id -> FormularioEstado.v3_estadoCaja = id }
+
                                     )
                                 }
                                 Column(modifier = Modifier.weight(1f)) {
                                     Checklist(
                                         titulo = "Estado marco y tapa",
                                         items = calificacionCaja,
-                                        seleccionadoExterno = FormularioEstado.v3_estadoMarco,
-                                        onSeleccionado = { id -> FormularioEstado.v3_estadoMarco = id }
+
                                     )
                                 }
                             }
@@ -149,8 +147,7 @@ class Ventana3 : ComponentActivity() {
                             Checklist(
                                 titulo = "Seleccionar ubicación",
                                 items = ubicacionConexion,
-                                seleccionadoExterno = FormularioEstado.v3_ubicacion,
-                                onSeleccionado = { id -> FormularioEstado.v3_ubicacion = id }
+
                             )
                         }
 
