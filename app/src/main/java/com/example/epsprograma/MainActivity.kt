@@ -66,13 +66,10 @@ class MainActivity : ComponentActivity() {
                 finish()
                 return@launch
             }
-
-            // No hay sesión — mostrar login
-            mostrarLogin(usuarioDao)
         }
     }
 
-    private fun mostrarLogin(usuarioDao: com.example.epsprograma.data.local.UsuarioDao) {
+    private fun mostrarLogin(usuarioDao: com.example.epsprograma.data.local.UsuarioDao, infoDao: com.example.epsprograma.data.local.InfoFichaDao) {
         setContent {
             val coroutineScope = rememberCoroutineScope()
             val context        = LocalContext.current
@@ -185,6 +182,7 @@ class MainActivity : ComponentActivity() {
                                                     )
                                                     usuarioDao.eliminarTodos()
                                                     usuarioDao.insertUsuario(respuesta.data)
+                                                    infoDao.borrarTodoMiCausa()
 
                                                     val rol            = respuesta.data.cargo_usuario
                                                     val nombreCompleto = respuesta.data.nombre_completo ?: ""

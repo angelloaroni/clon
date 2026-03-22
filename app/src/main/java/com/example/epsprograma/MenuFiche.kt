@@ -57,30 +57,53 @@ class MenuFiche : ComponentActivity() {
                 val db = AppDatabase.getInstance(context)
                 val InfoFichaDao = db.InfoFichaDao()
 
-                if(infoData?.data != null && InfoFichaDao.getTodoMiCausa()!=null){
-                    for(i in infoData.data.condicionPredio){
-                        InfoFichaDao.InstertarTiposPredio(i.id_tPredio, i.nombre_tPredio ?: "")
+                if (InfoFichaDao.SacarTiposPredio() == null && infoData?.data != null) {
+
+                    infoData.data.condicionPredio?.forEach {
+                        InfoFichaDao.InstertarTiposPredio(it.id_tPredio, it.nombre_tPredio ?: "")
                     }
-                    for(i in infoData.data.actividadPredio){
-                        InfoFichaDao.InsertarActividadPredio(i.id_acPredio, i.nombre_acPredio ?: "")
+
+                    infoData.data.actividadPredio?.forEach {
+                        InfoFichaDao.InsertarActividadPredio(
+                            it.id_acPredio,
+                            it.nombre_acPredio ?: ""
+                        )
                     }
-                    for(i in infoData.data.ubicacionConexionAgua){
-                        InfoFichaDao.InsertarUbicacionConexionAgua(i.id_Uconexion, i.nombre_Uconexion ?: "")
+
+                    infoData.data.ubicacionConexionAgua?.forEach {
+                        InfoFichaDao.InsertarUbicacionConexionAgua(
+                            it.id_Uconexion,
+                            it.nombre_Uconexion ?: ""
+                        )
                     }
-                    for(i in infoData.data.situacionConexionAgua){
-                        InfoFichaDao.InsertarSituacionConexion(i.id_Sconexion, i.nombre_Sconexion ?: "")
+
+                    infoData.data.situacionConexionAgua?.forEach {
+                        InfoFichaDao.InsertarSituacionConexion(
+                            it.id_Sconexion,
+                            it.nombre_Sconexion ?: ""
+                        )
                     }
-                    for(i in infoData.data.lugarConexion){
-                        InfoFichaDao.InsertarLugarConexion(i.id_Lconexion, i.nombre_Lconexion ?: "")
+
+                    infoData.data.lugarConexion?.forEach {
+                        InfoFichaDao.InsertarLugarConexion(
+                            it.id_Lconexion,
+                            it.nombre_Lconexion ?: ""
+                        )
                     }
-                    for(i in infoData.data.ubicacionConexionDesague){
-                        InfoFichaDao.InsertarUbicacionDesague(i.id_UCdesague, i.nombre_UCdesague ?: "")
+
+                    infoData.data.ubicacionConexionDesague?.forEach {
+                        InfoFichaDao.InsertarUbicacionDesague(
+                            it.id_UCdesague,
+                            it.nombre_UCdesague ?: ""
+                        )
                     }
-                    for(i in infoData.data.usoDesague){
-                        InfoFichaDao.InsertarUsoDesague(i.id_Udesague, i.nombre_Udesague ?: "")
+
+                    infoData.data.usoDesague?.forEach {
+                        InfoFichaDao.InsertarUsoDesague(it.id_Udesague, it.nombre_Udesague ?: "")
                     }
                 }
-                Log.d("People",InfoFichaDao.getTodoMiCausa().toString())
+
+                Log.d("People", InfoFichaDao.getTodoMiCausa().toString())
             }
 
             val nombreUsuario = intent.getStringExtra("nombre_usuario") ?: ""
@@ -176,7 +199,6 @@ class MenuFiche : ComponentActivity() {
                                     // Borrar sesión de Room antes de ir al login
                                     val p = RetrofitClient.getDatabase(this@MenuFiche)
                                     p.usuarioDao().eliminarTodos()
-                                    p.InfoFichaDao().borrarTodoMiCausa()
                                     val i = Intent(this@MenuFiche, MainActivity::class.java)
                                     i.flags = Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TASK
                                     startActivity(i)
