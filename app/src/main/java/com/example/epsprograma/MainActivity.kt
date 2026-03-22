@@ -199,6 +199,9 @@ class MainActivity : ComponentActivity() {
                                                         else -> Intent(context, MenuFiche::class.java).apply {
                                                             putExtra("rol", "inspector")
                                                             putExtra("nombre_usuario", nombreCompleto)
+                                                            val json = Gson().toJson(infoChecklist)
+                                                            intent.putExtra("infoChecklist", json)
+
                                                         }
                                                     }
                                                     destino.flags = Intent.FLAG_ACTIVITY_CLEAR_TOP or

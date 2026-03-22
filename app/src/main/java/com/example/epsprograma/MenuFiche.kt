@@ -108,6 +108,7 @@ class MenuFiche : ComponentActivity() {
                                 val i = Intent(this@MenuFiche, PaginaFicha::class.java)
                                 i.putExtra("rol", rol)
                                 i.putExtra("nombre_usuario", nombreUsuario)
+                                i.putExtra("infoChecklist", json)
                                 startActivity(i)
                             },
                             shape = RoundedCornerShape(8.dp),
