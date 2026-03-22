@@ -16,6 +16,7 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -29,9 +30,11 @@ import com.example.epsprograma.data.local.InfoPredioData
 import kotlin.collections.emptyMap
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.platform.LocalContext
+import com.example.epsprograma.data.local.CondicionPredio
 import com.example.epsprograma.data.local.InfoPE
 import com.example.epsprograma.data.model.AppDatabase
 import com.google.gson.Gson
+import kotlinx.coroutines.launch
 
 private val AzulOscuro1 = Color(0xFF0D3B66)
 private val AzulMedio1  = Color(0xFF1A6BAA)
@@ -58,11 +61,19 @@ class Ventana1 : ComponentActivity() {
 
 
         setContent {
+            val scope = rememberCoroutineScope()
+            var idFicha = intent.getIntExtra("id_ficha",0)
+            var tipoSeleccionado by remember {mutableStateOf<Int?>(null)}
+            var actividadPredioId by remember {mutableStateOf<Int?>(null)}
+            var tipoPredioId by remember { mutableStateOf<Int?>(null) }
             var json2 by remember { mutableStateOf<InfoPredioData?>(null) }
+            var predioHabitado by remember {mutableStateOf<Boolean?>(null)}
+
 
             LaunchedEffect(Unit) {
                 val db = AppDatabase.getInstance(context)
                 val InfoFichaDao = db.InfoFichaDao()
+
                 json2 = InfoFichaDao.getTodoMiCausa()
 
                 Log.d("PeoplePCausa",json2.toString())
@@ -140,24 +151,76 @@ class Ventana1 : ComponentActivity() {
                             Checklist(
                                 titulo = "Seleccionar tipo",
                                 items = tiposPredio2,
+                                seleccionadoExterno = tipoPredioId,
+                                onSeleccionado = { it ->
+                                    tipoPredioId = it
 
+                                    scope.launch {
+                                        val db = AppDatabase.getInstance(context)
+                                        val dao = db.condicionPredioDao()
+                                        val condicion = CondicionPredio(
+                                            id_ficha = idFicha,
+                                            id_tPredio = it,
+                                            predio_habitado = predioHabitado ?: false,
+                                            id_acPredio = actividadPredioId,
+                                            id_geoPredio = null,
+                                            id_eps = 1
+                                        )
+                                        dao.upsert(condicion)
+                                    }
+                                }
                             )
                         }
 
                         TarjetaSeccion1(numero = "02", titulo = "Predio habitado") {
                             ValorTrueOFalse(
+                                valorExterno = predioHabitado,
+                                onSeleccionado = {it ->
+                                    predioHabitado = it
+                                    scope.launch {
+                                val db = AppDatabase.getInstance(context)
+                                val dao = db.condicionPredioDao()
 
+                                    val condicion = CondicionPredio(
+                                        id_ficha = idFicha,
+                                        id_tPredio = tipoPredioId,
+                                        predio_habitado = it,
+                                        id_acPredio = actividadPredioId,
+                                        id_geoPredio = null,
+                                        id_eps = 1
+                                    )
+                                        dao.upsert(condicion)
+
+                                    }
+                                }
                             )
                         }
 
                         TarjetaSeccion1(numero = "03", titulo = "Actividad en cualquier piso") {
-                            var tipoSeleccionado by remember { mutableStateOf<Int?>(null) }
 
                             Checklist(
                                 titulo = "Tipo Predio",
                                 items = actividadPredio2,
                                 seleccionadoExterno = tipoSeleccionado,
-                                onSeleccionado = { tipoSeleccionado = it }
+                                onSeleccionado = { it ->
+                                    actividadPredioId = it
+                                    scope.launch {
+                                        val db = AppDatabase.getInstance(context)
+                                        val dao = db.condicionPredioDao()
+
+                                        val condicion = CondicionPredio(
+                                            id_ficha = idFicha,
+                                            id_tPredio = tipoPredioId,
+                                            predio_habitado = predioHabitado ?: false,
+                                            id_acPredio = it,
+                                            id_geoPredio = null,
+                                            id_eps = 1
+                                        )
+                                        dao.upsert(condicion)
+
+                                    }
+                                }
+
                             )
                             Spacer(modifier = Modifier.height(8.dp))
                             EvidenciaLabel1()

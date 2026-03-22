@@ -9,6 +9,7 @@ import androidx.room.Room
 import androidx.room.RoomDatabase
 import com.example.epsprograma.data.local.ActividadPredio
 import com.example.epsprograma.data.local.CondicionPredio
+import com.example.epsprograma.data.local.CondicionPredioDAO
 import com.example.epsprograma.data.local.ConexionAguaPredio
 import com.example.epsprograma.data.local.DatosConexionImpedimentos
 import com.example.epsprograma.data.local.EstadoCaja
@@ -66,6 +67,8 @@ abstract class AppDatabase : RoomDatabase() {
     abstract fun usuarioDao(): UsuarioDao
 
     abstract fun InfoFichaDao(): InfoFichaDao
+
+    abstract fun condicionPredioDao(): CondicionPredioDAO
     companion object {
         @Volatile
         private var INSTANCE: AppDatabase? = null
