@@ -60,6 +60,9 @@ data class Ficha(
     val estaAcabado: Boolean
 )
 
+@Entity(
+    tableName = "Suministro",
+)
 data class Suministro(
     @PrimaryKey (autoGenerate = true)
     val id_suministro: Int = 0,
