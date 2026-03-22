@@ -37,6 +37,7 @@ class MenuFiche : ComponentActivity() {
         })
 
         setContent {
+            val json = intent.getStringExtra("infoChecklist")
             val nombreUsuario = intent.getStringExtra("nombre_usuario") ?: ""
             val rol = intent.getStringExtra("rol") ?: "inspector"
 
@@ -88,6 +89,7 @@ class MenuFiche : ComponentActivity() {
                                 i.putExtra("rol", rol)
                                 i.putExtra("nombre_usuario", nombreUsuario)
                                 i.putExtra("N_predio", 0)
+                                i.putExtra("infoChecklist", json)
                                 startActivity(i)
                             },
                             shape = RoundedCornerShape(8.dp),
