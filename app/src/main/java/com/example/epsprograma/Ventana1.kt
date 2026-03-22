@@ -28,6 +28,7 @@ import com.example.epsprograma.data.api.RetrofitClient
 import com.example.epsprograma.data.local.InfoPredioData
 import kotlin.collections.emptyMap
 import androidx.compose.runtime.setValue
+import com.example.epsprograma.data.local.InfoPE
 import com.google.gson.Gson
 
 private val AzulOscuro1 = Color(0xFF0D3B66)
@@ -49,27 +50,30 @@ class Ventana1 : ComponentActivity() {
                 finish()
             }
         })
+        val json = intent.getStringExtra("infoChecklist")
+        Log.d("Ventana1", "JSON recibido: $json")
 
         setContent {
 
-            val json = intent.getStringExtra("infoChecklist")
+
+
 
             val infoData = remember {
                 json?.let {
-                    Gson().fromJson(it, InfoPredioData::class.java)
+                    Gson().fromJson(it, InfoPE::class.java)
                 }
             }
 
             val N_predio = intent.getIntExtra("N_predio", 0)
 
             val tiposPredio = remember(infoData) {
-                infoData?.condicionPredio
+                infoData?.data?.condicionPredio
                     ?.associate { it.id_tPredio to (it.nombre_tPredio ?: "") }
                     ?: emptyMap()
             }
 
             val actividadPredio = remember(infoData) {
-                infoData?.actividadPredio
+                infoData?.data?.actividadPredio
                     ?.associate { it.id_acPredio to (it.nombre_acPredio ?: "") }
                     ?: emptyMap()
             }

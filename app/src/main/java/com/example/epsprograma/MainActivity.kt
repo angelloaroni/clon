@@ -194,13 +194,13 @@ class MainActivity : ComponentActivity() {
                                                             putExtra("rol", rol)
                                                             putExtra("nombre_usuario", nombreCompleto)
                                                             val json = Gson().toJson(infoChecklist)
-                                                            intent.putExtra("infoChecklist", json)
+                                                            putExtra("infoChecklist", json)
                                                         }
                                                         else -> Intent(context, MenuFiche::class.java).apply {
                                                             putExtra("rol", "inspector")
                                                             putExtra("nombre_usuario", nombreCompleto)
                                                             val json = Gson().toJson(infoChecklist)
-                                                            intent.putExtra("infoChecklist", json)
+                                                            putExtra("infoChecklist", json)
 
                                                         }
                                                     }

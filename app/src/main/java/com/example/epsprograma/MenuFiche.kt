@@ -2,6 +2,7 @@ package com.example.epsprograma
 
 import android.content.Intent
 import android.os.Bundle
+import android.util.Log
 import androidx.activity.ComponentActivity
 import androidx.activity.OnBackPressedCallback
 import androidx.activity.compose.setContent
@@ -40,6 +41,8 @@ class MenuFiche : ComponentActivity() {
             val json = intent.getStringExtra("infoChecklist")
             val nombreUsuario = intent.getStringExtra("nombre_usuario") ?: ""
             val rol = intent.getStringExtra("rol") ?: "inspector"
+            Log.d("MenuFiche", "JSON recibido: $json")
+
 
             Box(
                 modifier = Modifier

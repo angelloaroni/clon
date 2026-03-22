@@ -45,7 +45,7 @@ class PaginaFicha : ComponentActivity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-        val json = intent.getStringExtra("infoChecklist")
+
 
         val db = AppDatabase.getInstance(this)
         usuarioDao = db.usuarioDao()
@@ -77,6 +77,8 @@ class PaginaFicha : ComponentActivity() {
         }
 
         setContent {
+            val json = intent.getStringExtra("infoChecklist")
+            Log.d("PaginaFicha", "JSON recibido: $json")
             val context = LocalContext.current
             val N_predio = intent.getIntExtra("N_predio", 0)
 
@@ -233,6 +235,7 @@ class PaginaFicha : ComponentActivity() {
                                 putExtra("N_predio", N_predio)
                                 putExtra("rol", rol)
                                 putExtra("infoChecklist", json)
+                                Log.d("PaginaFicha", "JSON recibido: $json")
                             }
                             context.startActivity(i)
                         }
