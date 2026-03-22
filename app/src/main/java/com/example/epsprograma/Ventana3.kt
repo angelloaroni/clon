@@ -1,6 +1,7 @@
 package com.example.epsprograma
 
 import android.os.Bundle
+import android.util.Log
 import androidx.activity.ComponentActivity
 import androidx.activity.OnBackPressedCallback
 import androidx.activity.compose.setContent
@@ -10,6 +11,11 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.*
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Brush
@@ -17,6 +23,8 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.example.epsprograma.data.local.InfoPredioData
+import com.example.epsprograma.data.model.AppDatabase
 
 private val AzulOscuro = Color(0xFF0D3B66)
 private val AzulMedio  = Color(0xFF1A6BAA)
@@ -34,6 +42,15 @@ class Ventana3 : ComponentActivity() {
 
         setContent {
             val N_predio = intent.getIntExtra("N_predio", 0)
+            val context = this
+
+            var json2 by remember { mutableStateOf<InfoPredioData?>(null) }
+            LaunchedEffect(Unit) {
+                val db = AppDatabase.getInstance(context)
+                val InfoFichaDao = db.InfoFichaDao()
+                json2 = InfoFichaDao.getTodoMiCausa()
+                Log.d("PeoplePCausa",json2.toString())
+            }
 
             val calificacionCaja = mapOf(
                 1 to "B",
@@ -41,6 +58,17 @@ class Ventana3 : ComponentActivity() {
                 3 to "M",
                 4 to "NT"
             )
+            val ubicacionConexionDesague = remember (json2){
+                json2?.ubicacionConexionDesague
+                    ?.associate {it.id_UCdesague to (it.nombre_UCdesague ?: "")}
+                    ?: emptyMap()
+            }
+
+            val usoDesague = remember (json2){
+                json2?.usoDesague
+                    ?.associate { it.id_Udesague to(it.nombre_Udesague ?:"") }
+                    ?:emptyMap()
+            }
             val ubicacionConexion = mapOf(
                 1 to "Vereda",
                 2 to "Tierra",

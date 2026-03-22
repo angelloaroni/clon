@@ -25,6 +25,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.lifecycle.lifecycleScope
 import com.example.epsprograma.data.api.RetrofitClient
+import com.example.epsprograma.data.local.Usuario
 import kotlinx.coroutines.launch
 import com.google.gson.Gson
 
@@ -66,10 +67,11 @@ class MainActivity : ComponentActivity() {
                 finish()
                 return@launch
             }
+            mostrarLogin(usuarioDao)
         }
     }
 
-    private fun mostrarLogin(usuarioDao: com.example.epsprograma.data.local.UsuarioDao, infoDao: com.example.epsprograma.data.local.InfoFichaDao) {
+    private fun mostrarLogin(usuarioDao: com.example.epsprograma.data.local.UsuarioDao) {
         setContent {
             val coroutineScope = rememberCoroutineScope()
             val context        = LocalContext.current
@@ -182,7 +184,6 @@ class MainActivity : ComponentActivity() {
                                                     )
                                                     usuarioDao.eliminarTodos()
                                                     usuarioDao.insertUsuario(respuesta.data)
-                                                    infoDao.borrarTodoMiCausa()
 
                                                     val rol            = respuesta.data.cargo_usuario
                                                     val nombreCompleto = respuesta.data.nombre_completo ?: ""
@@ -199,7 +200,7 @@ class MainActivity : ComponentActivity() {
                                                             putExtra("nombre_usuario", nombreCompleto)
                                                             val json = Gson().toJson(infoChecklist)
                                                             putExtra("infoChecklist", json)
-
+                                                            Log.d("MainActivity", "infoChecklist: $json")
                                                         }
                                                     }
                                                     destino.flags = Intent.FLAG_ACTIVITY_CLEAR_TOP or

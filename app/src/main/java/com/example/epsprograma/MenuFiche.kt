@@ -56,8 +56,9 @@ class MenuFiche : ComponentActivity() {
             LaunchedEffect(Unit) {
                 val db = AppDatabase.getInstance(context)
                 val InfoFichaDao = db.InfoFichaDao()
+                Log.d("Oeeeeeeeee", infoData?.data?.datosConexionImpedimentos.toString())
 
-                if (InfoFichaDao.SacarTiposPredio() == null && infoData?.data != null) {
+                if (infoData?.data != null) {
 
                     infoData.data.condicionPredio?.forEach {
                         InfoFichaDao.InstertarTiposPredio(it.id_tPredio, it.nombre_tPredio ?: "")
@@ -91,6 +92,13 @@ class MenuFiche : ComponentActivity() {
                         )
                     }
 
+                    infoData.data.datosConexionImpedimentos.forEach {
+                        InfoFichaDao.InsertarDatosConexion(
+                            it.id_Dconexion,
+                            it.nombre_Dconexion ?: ""
+                        )
+                    }
+
                     infoData.data.ubicacionConexionDesague?.forEach {
                         InfoFichaDao.InsertarUbicacionDesague(
                             it.id_UCdesague,
@@ -104,6 +112,9 @@ class MenuFiche : ComponentActivity() {
                 }
 
                 Log.d("People", InfoFichaDao.getTodoMiCausa().toString())
+                Log.d("OEEEEEEEEE",InfoFichaDao.SacarTiposPredio().toString())
+                Log.d("OEEEEEEEEE",InfoFichaDao.SacarDatosConexion().toString())
+                Log.d("OEEEEEEEEE",InfoFichaDao.getTodoMiCausa().toString())
             }
 
             val nombreUsuario = intent.getStringExtra("nombre_usuario") ?: ""
@@ -199,6 +210,7 @@ class MenuFiche : ComponentActivity() {
                                     // Borrar sesión de Room antes de ir al login
                                     val p = RetrofitClient.getDatabase(this@MenuFiche)
                                     p.usuarioDao().eliminarTodos()
+                                    p.InfoFichaDao().borrarTodoMiCausa()
                                     val i = Intent(this@MenuFiche, MainActivity::class.java)
                                     i.flags = Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TASK
                                     startActivity(i)

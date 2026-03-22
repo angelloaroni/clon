@@ -1,6 +1,7 @@
 package com.example.epsprograma
 
 import android.os.Bundle
+import android.util.Log
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.compose.foundation.background
@@ -10,6 +11,11 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.*
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -18,6 +24,8 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.example.epsprograma.data.local.InfoPredioData
+import com.example.epsprograma.data.model.AppDatabase
 
 private val AzulOscuro = Color(0xFF0D3B66)
 private val AzulMedio  = Color(0xFF1A6BAA)
@@ -104,22 +112,44 @@ class Ventana2 : ComponentActivity() {
         super.onCreate(savedInstanceState)
         val N_predio = intent.getIntExtra("N_predio", 0)
 
+
         setContent {
-            val existeConexion = mapOf(
-                1 to "No se ubica conexión",
-                2 to "Se ubica conexión",
-                3 to "Se ubica conexión, pero NO frente al predio",
-                4 to "Otro"
-            )
-            val situacionConexion = mapOf(
-                1 to "Tubo cortado en caja",
-                2 to "Llave cerrada",
-                3 to "Cortado con cono u otro en válvula con medidor paralizado",
-                4 to "Bypass con manguera o similar",
-                5 to "Conexión paralela visible",
-                6 to "Servicio activo en caja",
-                7 to "Otro"
-            )
+            val context = this
+            var json2 by remember { mutableStateOf<InfoPredioData?>(null) }
+            LaunchedEffect(Unit) {
+                val db = AppDatabase.getInstance(context)
+                val infoFichaDao = db.InfoFichaDao()
+                json2 = infoFichaDao.getTodoMiCausa()
+                Log.d("Ventana2", "json2: $json2")
+            }
+
+            val existeConexion = remember(json2) {
+                json2?.ubicacionConexionAgua
+                    ?.associate { it.id_Uconexion to (it.nombre_Uconexion ?: "") }
+                    ?: emptyMap()
+            }
+
+            val situacionConexion = remember (json2){
+                json2?.situacionConexionAgua
+                    ?.associate {it.id_Sconexion to(it.nombre_Sconexion ?: "") }
+                    ?: emptyMap()
+            }
+
+            val lugarConexion = remember (json2){
+                json2?.lugarConexion
+                    ?.associate{ it.id_Lconexion to (it.nombre_Lconexion ?:"")}
+                    ?: emptyMap()
+            }
+
+            val impedimentos =  remember (json2){
+                json2?.datosConexionImpedimentos
+                    ?.associate {it.id_Dconexion to(it.nombre_Dconexion ?: "")  }
+                    ?:emptyMap()
+            }
+
+            Log.d("Ventana2", "json2: ${json2?.datosConexionImpedimentos.toString()}")
+
+
             val calificacionEstadoCaja = mapOf(
                 1 to "B",
                 2 to "R",
@@ -142,22 +172,6 @@ class Ventana2 : ComponentActivity() {
                 2 to "Tierra",
                 3 to "Empedrado",
                 4 to "Otro"
-            )
-            val impedimentos = mapOf(
-                1 to "Conexión sin medidor",
-                2 to "Medidor manipulado",
-                3 to "Caja en el interior con reja sin acceso",
-                4 to "Caja sellada con concreto",
-                5 to "Caja profunda",
-                6 to "Caja inundada",
-                7 to "Conexión en Edificio sin Acceso",
-                8 to "Una Conexión para varios",
-                9 to "Dos o más conexiones",
-                10 to "Una Conexión para varios",
-                11 to "Conexión en pasaje estrecho (< 2mt)",
-                12 to "Conexión en pasaje ancho (> 2mt)",
-                13 to "Objeto pesado sobre conexión",
-                14 to "Otro impedimento"
             )
 
             Box(

@@ -10,6 +10,14 @@ import com.example.epsprograma.data.model.AppDatabase
 
 @Dao
 interface InfoFichaDao {
+
+    @Query("INSERT INTO datos_conexion_impedimentos (id_Dconexion, nombre_Dconexion) VALUES (:id, :nombre)")
+    suspend fun InsertarDatosConexion(id: Int, nombre: String): Unit
+
+    @Query("SELECT * FROM datos_conexion_impedimentos")
+    suspend fun SacarDatosConexion(): List<DatosConexionImpedimentos>
+
+
     @Query("INSERT INTO tipo_predio (id_tPredio, nombre_tPredio) VALUES (:id, :nombre)")
     suspend fun InstertarTiposPredio(id: Int, nombre: String): Unit
 
@@ -106,6 +114,9 @@ interface InfoFichaDao {
     @Query("DELETE FROM uso_desague")
     suspend fun deleteUsoDesague()
 
+    @Query("DELETE FROM datos_conexion_impedimentos")
+    suspend fun deleteDatosConexion()
+
     suspend fun borrarTodoMiCausa() {
         deleteTipoPredio()
         deleteActividadPredio()
@@ -115,6 +126,7 @@ interface InfoFichaDao {
         deleteUbicacionConexionDesague()
         deleteEstadoCajaDesague()
         deleteUsoDesague()
+        deleteDatosConexion()
     }
 
     @Transaction
@@ -124,7 +136,7 @@ interface InfoFichaDao {
             actividadPredio = getActividad(),
             ubicacionConexionAgua = getUbicacion(),
             situacionConexionAgua = getSituacion(),
-            datosConexionImpedimentos = listOf(),
+            datosConexionImpedimentos = SacarDatosConexion(),
             lugarConexion = getLugar(),
             ubicacionConexionDesague = getUbicacionDesague(),
             usoDesague = getUsoDesague()
