@@ -45,6 +45,7 @@ class PaginaFicha : ComponentActivity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        val json = intent.getStringExtra("infoChecklist")
 
         val db = AppDatabase.getInstance(this)
         usuarioDao = db.usuarioDao()
@@ -231,6 +232,7 @@ class PaginaFicha : ComponentActivity() {
                             val i = Intent(context, Ventana1::class.java).apply {
                                 putExtra("N_predio", N_predio)
                                 putExtra("rol", rol)
+                                putExtra("infoChecklist", json)
                             }
                             context.startActivity(i)
                         }
