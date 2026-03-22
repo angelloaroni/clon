@@ -3,6 +3,7 @@ package com.example.epsprograma
 import android.os.Bundle
 import android.util.Log
 import androidx.activity.ComponentActivity
+import androidx.activity.OnBackPressedCallback
 import androidx.activity.compose.setContent
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.*
@@ -10,22 +11,20 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.*
-import androidx.compose.runtime.Composable
-import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.remember
-import androidx.compose.runtime.setValue
+import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.example.epsprograma.data.local.ConexionAguaPredio
 import com.example.epsprograma.data.local.InfoPredioData
 import com.example.epsprograma.data.model.AppDatabase
+import kotlinx.coroutines.launch
 
 private val AzulOscuro = Color(0xFF0D3B66)
 private val AzulMedio  = Color(0xFF1A6BAA)
@@ -36,91 +35,75 @@ private val GrisFondo  = Color(0xFFF7FAFC)
 private val Blanco     = Color(0xFFFFFFFF)
 private val Divisor    = Color(0xFFE2E8F0)
 
-@Composable
-fun TarjetaSeccion(
-    numero: String,
-    titulo: String,
-    contenido: @Composable ColumnScope.() -> Unit
-) {
-    Card(
-        modifier = Modifier.fillMaxWidth(),
-        shape = RoundedCornerShape(16.dp),
-        colors = CardDefaults.cardColors(containerColor = Blanco),
-        elevation = CardDefaults.cardElevation(defaultElevation = 2.dp)
-    ) {
-        Column(modifier = Modifier.padding(16.dp)) {
-            Row(
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(10.dp)
-            ) {
-                Box(
-                    modifier = Modifier
-                        .size(32.dp)
-                        .clip(RoundedCornerShape(8.dp))
-                        .background(AzulClaro),
-                    contentAlignment = Alignment.Center
-                ) {
-                    Text(
-                        text = numero,
-                        color = AzulMedio,
-                        fontSize = 11.sp,
-                        fontWeight = FontWeight.Bold,
-                        letterSpacing = 0.5.sp
-                    )
-                }
-                Text(
-                    text = titulo,
-                    fontSize = 16.sp,
-                    fontWeight = FontWeight.SemiBold,
-                    color = AzulOscuro
-                )
-            }
-            Spacer(modifier = Modifier.height(12.dp))
-            HorizontalDivider(color = Divisor, thickness = 1.dp)
-            Spacer(modifier = Modifier.height(12.dp))
-            contenido()
-        }
-    }
-}
-
-@Composable
-fun EvidenciaLabel() {
-    Row(
-        verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(6.dp),
-        modifier = Modifier.padding(bottom = 6.dp)
-    ) {
-        Box(
-            modifier = Modifier
-                .width(3.dp)
-                .height(16.dp)
-                .clip(RoundedCornerShape(2.dp))
-                .background(AzulAccent)
-        )
-        Text(
-            text = "Evidencia fotográfica",
-            fontSize = 13.sp,
-            fontWeight = FontWeight.Medium,
-            color = GrisTexto
-        )
-    }
-}
-
 class Ventana2 : ComponentActivity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-        val N_predio = intent.getIntExtra("N_predio", 0)
 
+        onBackPressedDispatcher.addCallback(this, object : OnBackPressedCallback(true) {
+            override fun handleOnBackPressed() { finish() }
+        })
+
+        val context = this
 
         setContent {
-            val context = this
+            val scope    = rememberCoroutineScope()
+            val N_predio = intent.getIntExtra("N_predio", 0)
+            // FIX: recibir id_ficha desde el Intent
+            val idFicha  = intent.getIntExtra("id_ficha", 0)
+
             var json2 by remember { mutableStateOf<InfoPredioData?>(null) }
+
+            // FIX: estado local para todos los campos — se persiste en Room en cada cambio
+            var ubicacionSeleccionada   by remember { mutableStateOf<Int?>(null) }
+            var situacionSeleccionada   by remember { mutableStateOf<Int?>(null) }
+            var estadoCajaSeleccionado  by remember { mutableStateOf<Int?>(null) }
+            var marcoTapaSeleccionado   by remember { mutableStateOf<Int?>(null) }
+            var ubicacionDesague        by remember { mutableStateOf<Int?>(null) }
+            var materialPista           by remember { mutableStateOf("") }
+            var materialVereda          by remember { mutableStateOf<Int?>(null) }
+            var impedimentoSeleccionado by remember { mutableStateOf<Int?>(null) }
+            var numeroMedidor           by remember { mutableStateOf("") }
+            var lecturaMedidor          by remember { mutableStateOf("") }
+
             LaunchedEffect(Unit) {
-                val db = AppDatabase.getInstance(context)
+                val db           = AppDatabase.getInstance(context)
                 val infoFichaDao = db.InfoFichaDao()
                 json2 = infoFichaDao.getTodoMiCausa()
                 Log.d("Ventana2", "json2: $json2")
+
+                // FIX: restaurar datos guardados previamente
+                val guardado = db.fichaDao().obtenerConexionAgua(idFicha)
+                guardado?.let {
+                    ubicacionSeleccionada   = it.id_Uconexion
+                    situacionSeleccionada   = it.id_Sconexion
+                    estadoCajaSeleccionado  = it.id_estado_caja
+                    ubicacionDesague        = it.id_UCdesague_agua
+                    impedimentoSeleccionado = it.id_Dconexion
+                    materialPista           = it.material_pista ?: ""
+                }
+            }
+
+            // Helper para guardar el estado completo en Room
+            fun guardarConexion() {
+                scope.launch {
+                    val dao = AppDatabase.getInstance(context).fichaDao()
+                    dao.insertConexionAgua(
+                        ConexionAguaPredio(
+                            id_ficha        = idFicha,
+                            id_Uconexion    = ubicacionSeleccionada,
+                            id_geoConexion  = null,
+                            id_Sconexion    = situacionSeleccionada,
+                            id_estado_caja  = estadoCajaSeleccionado,
+                            id_Lconexion    = null,
+                            id_Dconexion    = impedimentoSeleccionado,
+                            id_UCdesague_agua = ubicacionDesague,
+                            material_pista  = materialPista,
+                            material_vereda = marcoTapaSeleccionado?.toString(),
+                            id_eps          = 1
+                        )
+                    )
+                }
             }
 
             val existeConexion = remember(json2) {
@@ -129,26 +112,25 @@ class Ventana2 : ComponentActivity() {
                     ?: emptyMap()
             }
 
-            val situacionConexion = remember (json2){
+            val situacionConexion = remember(json2) {
                 json2?.situacionConexionAgua
-                    ?.associate {it.id_Sconexion to(it.nombre_Sconexion ?: "") }
+                    ?.associate { it.id_Sconexion to (it.nombre_Sconexion ?: "") }
                     ?: emptyMap()
             }
 
-            val lugarConexion = remember (json2){
+            val lugarConexion = remember(json2) {
                 json2?.lugarConexion
-                    ?.associate{ it.id_Lconexion to (it.nombre_Lconexion ?:"")}
+                    ?.associate { it.id_Lconexion to (it.nombre_Lconexion ?: "") }
                     ?: emptyMap()
             }
 
-            val impedimentos =  remember (json2){
+            val impedimentos = remember(json2) {
                 json2?.datosConexionImpedimentos
-                    ?.associate {it.id_Dconexion to(it.nombre_Dconexion ?: "")  }
-                    ?:emptyMap()
+                    ?.associate { it.id_Dconexion to (it.nombre_Dconexion ?: "") }
+                    ?: emptyMap()
             }
 
-            Log.d("Ventana2", "json2: ${json2?.datosConexionImpedimentos.toString()}")
-
+            Log.d("Ventana2", "impedimentos: ${json2?.datosConexionImpedimentos.toString()}")
 
             val calificacionEstadoCaja = mapOf(
                 1 to "B",
@@ -167,7 +149,7 @@ class Ventana2 : ComponentActivity() {
                 3 to "Empedrado",
                 4 to "Otro"
             )
-            val materialVereda = mapOf(
+            val materialVeredaMap = mapOf(
                 1 to "Concreto",
                 2 to "Tierra",
                 3 to "Empedrado",
@@ -207,6 +189,19 @@ class Ventana2 : ComponentActivity() {
                                 lineHeight = 32.sp
                             )
                         }
+
+                        Button(
+                            onClick = { finish() },
+                            modifier = Modifier.align(Alignment.TopEnd),
+                            shape = RoundedCornerShape(10.dp),
+                            colors = ButtonDefaults.buttonColors(
+                                containerColor = Color(0x33FFFFFF),
+                                contentColor = Blanco
+                            ),
+                            contentPadding = PaddingValues(horizontal = 16.dp, vertical = 10.dp)
+                        ) {
+                            Text(text = "← Volver", fontSize = 15.sp, fontWeight = FontWeight.SemiBold)
+                        }
                     }
 
                     Column(
@@ -214,11 +209,28 @@ class Ventana2 : ComponentActivity() {
                         verticalArrangement = Arrangement.spacedBy(14.dp)
                     ) {
                         TarjetaSeccion(numero = "01", titulo = "Ubicación de la conexión") {
-                            Checklist("Seleccionar ubicación", items = existeConexion)
+                            // FIX: onSeleccionado guarda en Room
+                            Checklist(
+                                titulo = "Seleccionar ubicación",
+                                items = existeConexion,
+                                seleccionadoExterno = ubicacionSeleccionada,
+                                onSeleccionado = { id ->
+                                    ubicacionSeleccionada = id
+                                    guardarConexion()
+                                }
+                            )
                         }
 
                         TarjetaSeccion(numero = "02", titulo = "Situación de la conexión de agua") {
-                            Checklist("Seleccionar situación", items = situacionConexion)
+                            Checklist(
+                                titulo = "Seleccionar situación",
+                                items = situacionConexion,
+                                seleccionadoExterno = situacionSeleccionada,
+                                onSeleccionado = { id ->
+                                    situacionSeleccionada = id
+                                    guardarConexion()
+                                }
+                            )
                             Spacer(modifier = Modifier.height(8.dp))
                             EvidenciaLabel()
                             UtilizarCamara("Evidencia situación conexión $N_predio")
@@ -230,27 +242,67 @@ class Ventana2 : ComponentActivity() {
                                 horizontalArrangement = Arrangement.spacedBy(10.dp)
                             ) {
                                 Column(modifier = Modifier.weight(1f)) {
-                                    Checklist("Estado de caja", items = calificacionEstadoCaja)
+                                    Checklist(
+                                        titulo = "Estado de caja",
+                                        items = calificacionEstadoCaja,
+                                        seleccionadoExterno = estadoCajaSeleccionado,
+                                        onSeleccionado = { id ->
+                                            estadoCajaSeleccionado = id
+                                            guardarConexion()
+                                        }
+                                    )
                                 }
                                 Column(modifier = Modifier.weight(1f)) {
-                                    Checklist("Estado de marco y tapa", items = calificacionEstadoCaja)
+                                    Checklist(
+                                        titulo = "Estado de marco y tapa",
+                                        items = calificacionEstadoCaja,
+                                        seleccionadoExterno = marcoTapaSeleccionado,
+                                        onSeleccionado = { id ->
+                                            marcoTapaSeleccionado = id
+                                            guardarConexion()
+                                        }
+                                    )
                                 }
                             }
                         }
 
                         TarjetaSeccion(numero = "04", titulo = "Ubicación de la conexión del desagüe") {
-                            Checklist("Seleccionar ubicación", items = ubicacionConexionDesague)
+                            Checklist(
+                                titulo = "Seleccionar ubicación",
+                                items = ubicacionConexionDesague,
+                                seleccionadoExterno = ubicacionDesague,
+                                onSeleccionado = { id ->
+                                    ubicacionDesague = id
+                                    guardarConexion()
+                                }
+                            )
                         }
 
                         TarjetaSeccion(numero = "05", titulo = "Material de la pista frente al predio") {
-                            Checklist("Seleccionar material", items = materialFrentePredio)
+                            Checklist(
+                                titulo = "Seleccionar material",
+                                items = materialFrentePredio,
+                                seleccionadoExterno = materialPista.toIntOrNull(),
+                                onSeleccionado = { id ->
+                                    materialPista = id.toString()
+                                    guardarConexion()
+                                }
+                            )
                             Spacer(modifier = Modifier.height(8.dp))
                             EvidenciaLabel()
                             UtilizarCamara("Evidencia material pista $N_predio")
                         }
 
                         TarjetaSeccion(numero = "06", titulo = "Material de vereda del predio") {
-                            Checklist("Seleccionar material", items = materialVereda)
+                            Checklist(
+                                titulo = "Seleccionar material",
+                                items = materialVeredaMap,
+                                seleccionadoExterno = marcoTapaSeleccionado,
+                                onSeleccionado = { id ->
+                                    marcoTapaSeleccionado = id
+                                    guardarConexion()
+                                }
+                            )
                         }
 
                         TarjetaSeccion(numero = "07", titulo = "Datos de conexión, medidor e impedimentos") {
@@ -263,16 +315,31 @@ class Ventana2 : ComponentActivity() {
                             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                                 Column(modifier = Modifier.weight(1f)) {
                                     Text("Número", fontSize = 12.sp, color = GrisTexto)
-                                    EscribirParametro()
+                                    // FIX: valorExterno y onGuardado conectados al estado local
+                                    EscribirParametro(
+                                        valorExterno = numeroMedidor,
+                                        onGuardado   = { numeroMedidor = it }
+                                    )
                                 }
                                 Column(modifier = Modifier.weight(1f)) {
                                     Text("Lectura", fontSize = 12.sp, color = GrisTexto)
-                                    EscribirParametro()
+                                    EscribirParametro(
+                                        valorExterno = lecturaMedidor,
+                                        onGuardado   = { lecturaMedidor = it }
+                                    )
                                 }
                             }
                             UtilizarCamara("Evidencia medidor libre acceso $N_predio")
                             Spacer(modifier = Modifier.height(8.dp))
-                            Checklist("Seleccionar impedimentos", items = impedimentos)
+                            Checklist(
+                                titulo = "Seleccionar impedimentos",
+                                items = impedimentos,
+                                seleccionadoExterno = impedimentoSeleccionado,
+                                onSeleccionado = { id ->
+                                    impedimentoSeleccionado = id
+                                    guardarConexion()
+                                }
+                            )
                             Spacer(modifier = Modifier.height(8.dp))
                             EvidenciaLabel()
                             UtilizarCamara("Evidencia impedimentos $N_predio")

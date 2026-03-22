@@ -46,16 +46,14 @@ class PaginaFicha : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
 
-
         val db = AppDatabase.getInstance(this)
         usuarioDao = db.usuarioDao()
 
-        val rol = intent.getStringExtra("rol") ?: "inspector"
+        val rol          = intent.getStringExtra("rol") ?: "inspector"
         val esVerificador = rol == "verificador"
         val nombreUsuario = intent.getStringExtra("nombre_usuario") ?: ""
+        val idFicha       = intent.getIntExtra("id_ficha", 0)
 
-        // ── Bloquar retroceso físico para que no salte a login ───────────────
-        // PaginaFicha vuelve al menú (MenuFiche / MenuVerificador) — no a login.
         onBackPressedDispatcher.addCallback(this, object : OnBackPressedCallback(true) {
             override fun handleOnBackPressed() {
                 val destino = if (esVerificador)
@@ -77,16 +75,14 @@ class PaginaFicha : ComponentActivity() {
         }
 
         setContent {
-            val json = intent.getStringExtra("infoChecklist")
+            val json    = intent.getStringExtra("infoChecklist")
             Log.d("PaginaFicha", "JSON recibido: $json")
             val context = LocalContext.current
             val N_predio = intent.getIntExtra("N_predio", 0)
 
-            // Estado para mostrar el diálogo de validación
             var mostrarDialogoValidacion by remember { mutableStateOf(false) }
             var seccionesFaltantes by remember { mutableStateOf<List<String>>(emptyList()) }
 
-            // Diálogo de secciones incompletas
             if (mostrarDialogoValidacion) {
                 AlertDialog(
                     onDismissRequest = { mostrarDialogoValidacion = false },
@@ -136,8 +132,6 @@ class PaginaFicha : ComponentActivity() {
                         .fillMaxSize()
                         .verticalScroll(rememberScrollState())
                 ) {
-
-                    // ── Banner superior ──────────────────────────────────────
                     Box(
                         modifier = Modifier
                             .fillMaxWidth()
@@ -185,42 +179,23 @@ class PaginaFicha : ComponentActivity() {
                         }
                     }
 
-                    Column(modifier = Modifier.padding(horizontal = 16.dp, vertical = 20.dp)) {
-                        Text(
-                            text = "SECCIONES",
-                            fontSize = 11.sp,
-                            fontWeight = FontWeight.Bold,
-                            color = GrisTexto,
-                            letterSpacing = 2.sp
-                        )
-                        Spacer(modifier = Modifier.height(2.dp))
-                        val nombreMostrado = usuarioGlobal?.nombre_completo
-                            ?.takeIf { it.isNotBlank() } ?: nombreUsuario
-                        if (nombreMostrado.isNotBlank()) {
-                            Text(
-                                text = nombreMostrado,
-                                fontSize = 13.sp,
-                                fontWeight = FontWeight.SemiBold,
-                                color = GrisTexto
-                            )
-                            Spacer(modifier = Modifier.height(2.dp))
-                        }
-                        Text(
-                            text = if (esVerificador)
-                                "Revisa la información completada por el inspector"
-                            else
-                                "Selecciona una sección para comenzar",
-                            fontSize = 13.sp,
-                            color = GrisTexto
-                        )
-                    }
+                    Spacer(modifier = Modifier.height(16.dp))
 
-                    // ── Secciones ────────────────────────────────────────────
+                    Text(
+                        text = if (esVerificador)
+                            "Revisa cada sección de la ficha"
+                        else
+                            "Selecciona una sección para comenzar",
+                        fontSize = 13.sp,
+                        color = GrisTexto,
+                        modifier = Modifier.padding(horizontal = 16.dp)
+                    )
+
                     Column(
                         modifier = Modifier.padding(horizontal = 16.dp),
                         verticalArrangement = Arrangement.spacedBy(10.dp)
                     ) {
-
+                        Spacer(modifier = Modifier.height(4.dp))
 
                         BotonSeccion(
                             numero = "01",
@@ -231,7 +206,7 @@ class PaginaFicha : ComponentActivity() {
                                 putExtra("N_predio", N_predio)
                                 putExtra("rol", rol)
                                 putExtra("infoChecklist", json)
-                                Log.d("PaginaFicha", "JSON recibido: $json")
+                                putExtra("id_ficha", idFicha)
                             }
                             context.startActivity(i)
                         }
@@ -241,9 +216,11 @@ class PaginaFicha : ComponentActivity() {
                             titulo = "Inspección conexión de agua",
                             subtitulo = "Ubicación, situación y estado",
                         ) {
+                            // FIX: id_ficha ahora se pasa a Ventana2
                             val i = Intent(context, Ventana2::class.java).apply {
                                 putExtra("N_predio", N_predio)
                                 putExtra("rol", rol)
+                                putExtra("id_ficha", idFicha)
                             }
                             context.startActivity(i)
                         }
@@ -253,9 +230,11 @@ class PaginaFicha : ComponentActivity() {
                             titulo = "Inspección conexión desagüe",
                             subtitulo = "Ubicación y material",
                         ) {
+                            // FIX: id_ficha ahora se pasa a Ventana3
                             val i = Intent(context, Ventana3::class.java).apply {
                                 putExtra("N_predio", N_predio)
                                 putExtra("rol", rol)
+                                putExtra("id_ficha", idFicha)
                             }
                             context.startActivity(i)
                         }
@@ -271,6 +250,7 @@ class PaginaFicha : ComponentActivity() {
                                     putExtra("N_predio", N_predio)
                                     putExtra("rol", rol)
                                     putExtra("nombre_usuario", nombreUsuario)
+                                    putExtra("id_ficha", idFicha)
                                 }
                                 context.startActivity(i)
                             }
@@ -283,6 +263,7 @@ class PaginaFicha : ComponentActivity() {
                                 onClick = {
                                     val i = Intent(context, FormularioEnviado::class.java)
                                     i.putExtra("N_predio", N_predio)
+                                    i.putExtra("id_ficha", idFicha)
                                     context.startActivity(i)
                                 },
                                 shape = RoundedCornerShape(8.dp),
@@ -298,7 +279,6 @@ class PaginaFicha : ComponentActivity() {
 
                         Spacer(modifier = Modifier.height(8.dp))
 
-                        // ── Cerrar sesión ────────────────────────────────────
                         Button(
                             onClick = {
                                 lifecycleScope.launch {
@@ -331,7 +311,7 @@ class PaginaFicha : ComponentActivity() {
         titulo: String,
         subtitulo: String,
         colorAcento: Color = AzulMedio,
-        completado: Boolean? = null,   // null = no mostrar indicador
+        completado: Boolean? = null,
         onClick: () -> Unit
     ) {
         Card(
@@ -375,7 +355,6 @@ class PaginaFicha : ComponentActivity() {
                         color = GrisTexto
                     )
                 }
-                // Indicador de completitud
                 if (completado != null) {
                     Text(
                         text = if (completado) "✅" else "⬜",

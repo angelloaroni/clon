@@ -28,7 +28,7 @@ data class usuarioPE(
 data class InfoPE(
     val status: Int,
     val message: String?,
-    val data :InfoPredioData?,
+    val data: InfoPredioData?,
 )
 
 data class InfoPredioData(
@@ -44,10 +44,13 @@ data class InfoPredioData(
 
 @Entity(
     tableName = "ficha",
-    foreignKeys = [ForeignKey(entity = Suministro::class,
+    foreignKeys = [ForeignKey(
+        entity = Suministro::class,
         parentColumns = ["id_suministro"],
         childColumns = ["id_suministro"],
-        onDelete = ForeignKey.CASCADE) ])
+        onDelete = ForeignKey.CASCADE
+    )]
+)
 data class Ficha(
     @PrimaryKey(autoGenerate = true)
     val id_ficha: Int = 0,
@@ -60,11 +63,9 @@ data class Ficha(
     val estaAcabado: Boolean
 )
 
-@Entity(
-    tableName = "Suministro",
-)
+@Entity(tableName = "Suministro")
 data class Suministro(
-    @PrimaryKey (autoGenerate = true)
+    @PrimaryKey(autoGenerate = true)
     val id_suministro: Int = 0,
     val id_ruta: Int?,
     val codigo_usuario: String?,
@@ -73,22 +74,22 @@ data class Suministro(
     val referencia_direccion: String?,
     val latitud_predio: Double?,
     val longitud_predio: Double?,
-
-    //va suminitrro, ruta, codigo_usuario, nombre, direccion, referencia_direccion, lat y lon,
-
 )
-@Entity(tableName = "tipo_predio",
+
+@Entity(
+    tableName = "tipo_predio",
     primaryKeys = ["id_tPredio"]
 )
-data class TipoPredio( //este es el verdadero condicionPredio
+data class TipoPredio(
     val id_tPredio: Int,
     val nombre_tPredio: String?,
 )
 
-@Entity(tableName = "actividad_del_predio",
+@Entity(
+    tableName = "actividad_del_predio",
     primaryKeys = ["id_acPredio"]
 )
-data class ActividadPredio( //este si esta bien
+data class ActividadPredio(
     val id_acPredio: Int,
     val nombre_acPredio: String?
 )
@@ -106,30 +107,24 @@ data class GeoPredio(
     tableName = "condicion_del_predio",
     primaryKeys = ["id_ficha"],
     foreignKeys = [
-
-        // 🔑 relación 1:1 con ficha
         ForeignKey(
             entity = Ficha::class,
             parentColumns = ["id_ficha"],
             childColumns = ["id_ficha"],
             onDelete = ForeignKey.CASCADE
         ),
-
-        // 📦 catálogos
         ForeignKey(
             entity = TipoPredio::class,
             parentColumns = ["id_tPredio"],
             childColumns = ["id_tPredio"],
             onDelete = ForeignKey.SET_NULL
         ),
-
         ForeignKey(
             entity = ActividadPredio::class,
             parentColumns = ["id_acPredio"],
             childColumns = ["id_acPredio"],
             onDelete = ForeignKey.SET_NULL
         ),
-
         ForeignKey(
             entity = GeoPredio::class,
             parentColumns = ["id_geoPredio"],
@@ -137,7 +132,6 @@ data class GeoPredio(
             onDelete = ForeignKey.SET_NULL
         ),
     ],
-
     indices = [
         Index("id_tPredio"),
         Index("id_acPredio"),
@@ -146,17 +140,11 @@ data class GeoPredio(
     ]
 )
 data class CondicionPredio(
-
-    // 🔑 PK + FK
     val id_ficha: Int,
-
-    // 🔗 relaciones (catálogos)
     val id_tPredio: Int?,
     val predio_habitado: Boolean,
     val id_acPredio: Int?,
     val id_geoPredio: Int?,
-
-    // 🔐 multi EPS
     val id_eps: Int
 )
 
@@ -171,7 +159,6 @@ data class CondicionPredio(
         )
     ]
 )
-
 data class MedidorPredio(
     @PrimaryKey(autoGenerate = true)
     val id_medidor_predio: Int = 0,
@@ -185,14 +172,12 @@ data class MedidorPredio(
     tableName = "ubicacion_conexion",
     primaryKeys = ["id_Uconexion"]
 )
-data class UbicacionConexion( //este tmbn esta bien
+data class UbicacionConexion(
     val id_Uconexion: Int,
     val nombre_Uconexion: String?,
 )
 
-@Entity(
-    tableName = "georeferencia_conexion",
-)
+@Entity(tableName = "georeferencia_conexion")
 data class GeoreferenciaConexion(
     @PrimaryKey(autoGenerate = true)
     val id_geoConexion: Int = 0,
@@ -205,7 +190,7 @@ data class GeoreferenciaConexion(
     tableName = "situacion_conexion",
     primaryKeys = ["id_Sconexion"]
 )
-data class SituacionConexion( //tmbn esta bien
+data class SituacionConexion(
     val id_Sconexion: Int,
     val nombre_Sconexion: String?
 )
@@ -220,12 +205,11 @@ data class EstadoCaja(
     val marco_tapa: String?
 )
 
-
 @Entity(
     tableName = "lugar_conexion",
     primaryKeys = ["id_Lconexion"]
 )
-data class LugarConexion( //tmbn esta bien
+data class LugarConexion(
     val id_Lconexion: Int,
     val nombre_Lconexion: String?
 )
@@ -288,25 +272,17 @@ data class DatosConexionImpedimentos(
     ]
 )
 data class ConexionAguaPredio(
-
-    // 🔑 1:1 con ficha
     val id_ficha: Int,
-
-    // 🔗 relaciones
     val id_Uconexion: Int?,
     val id_geoConexion: Int?,
     val id_Sconexion: Int?,
     val id_estado_caja: Int?,
     val id_Lconexion: Int?,
     val id_Dconexion: Int?,
-
-    // 📸 datos propios
-
+    // FIX: campo agregado para guardar la ubicación del desagüe capturada en Ventana2
+    val id_UCdesague_agua: Int?,
     val material_pista: String?,
-
     val material_vereda: String?,
-
-    // 🔐 multi EPS
     val id_eps: Int
 )
 
@@ -323,14 +299,12 @@ data class EstadoCajaDesague(
     tableName = "ubicacion_conexion_desague",
     primaryKeys = ["id_UCdesague"]
 )
-data class UbicacionConexionDesague( //tmbn esta bien
+data class UbicacionConexionDesague(
     val id_UCdesague: Int,
     val nombre_UCdesague: String?
 )
 
-@Entity(
-    tableName = "georreferencia_desague",
-)
+@Entity(tableName = "georreferencia_desague")
 data class GeoreferenciaDesague(
     @PrimaryKey(autoGenerate = true)
     val id_geoDesague: Int = 0,
@@ -343,7 +317,7 @@ data class GeoreferenciaDesague(
     tableName = "uso_desague",
     primaryKeys = ["id_Udesague"]
 )
-data class UsoDesague( //este esta bien
+data class UsoDesague(
     val id_Udesague: Int,
     val nombre_Udesague: String?
 )
@@ -352,37 +326,30 @@ data class UsoDesague( //este esta bien
     tableName = "inspeccion_desague",
     primaryKeys = ["id_ficha"],
     foreignKeys = [
-
-        // 🔑 relación 1:1 con ficha
         ForeignKey(
             entity = Ficha::class,
             parentColumns = ["id_ficha"],
             childColumns = ["id_ficha"],
             onDelete = ForeignKey.CASCADE
         ),
-
-        // 📦 catálogos
         ForeignKey(
             entity = EstadoCajaDesague::class,
             parentColumns = ["id_Cdesague"],
             childColumns = ["id_Cdesague"],
             onDelete = ForeignKey.SET_NULL
         ),
-
         ForeignKey(
             entity = UbicacionConexionDesague::class,
             parentColumns = ["id_UCdesague"],
             childColumns = ["id_UCdesague"],
             onDelete = ForeignKey.SET_NULL
         ),
-
         ForeignKey(
             entity = GeoreferenciaDesague::class,
             parentColumns = ["id_geoDesague"],
             childColumns = ["id_geoDesague"],
             onDelete = ForeignKey.SET_NULL
         ),
-
         ForeignKey(
             entity = UsoDesague::class,
             parentColumns = ["id_Udesague"],
@@ -390,7 +357,6 @@ data class UsoDesague( //este esta bien
             onDelete = ForeignKey.SET_NULL
         )
     ],
-
     indices = [
         Index("id_Cdesague"),
         Index("id_UCdesague"),
@@ -400,17 +366,11 @@ data class UsoDesague( //este esta bien
     ]
 )
 data class InspeccionDesague(
-
-    // 🔑 PK
     val id_ficha: Int,
-
-    // 🔗 relaciones
     val id_Cdesague: Int?,
     val id_UCdesague: Int?,
     val id_geoDesague: Int?,
     val id_Udesague: Int?,
-
-    // 🔐 multi EPS
     val id_eps: Int
 )
 
@@ -418,16 +378,12 @@ data class InspeccionDesague(
     tableName = "verificado",
     primaryKeys = ["id_ficha"],
     foreignKeys = [
-
-        // 🔑 relación 1:1 con ficha
         ForeignKey(
             entity = Ficha::class,
             parentColumns = ["id_ficha"],
             childColumns = ["id_ficha"],
             onDelete = ForeignKey.CASCADE
         ),
-
-        // 👤 usuario que verifica
         ForeignKey(
             entity = Usuario::class,
             parentColumns = ["id_usuario"],
@@ -435,24 +391,15 @@ data class InspeccionDesague(
             onDelete = ForeignKey.CASCADE
         )
     ],
-
     indices = [
         Index("id_usuario"),
         Index("id_eps")
     ]
 )
 data class Verificado(
-
-    // 🔑 PK (1:1 con ficha)
     val id_ficha: Int,
-
-    // 🔗 relaciones
     val id_usuario: Int,
-
-    // 🔐 EPS
     val id_eps: Int,
-
-    // 📝 info adicional
     val informacion: String?
 )
 
@@ -475,5 +422,4 @@ data class evidencia(
     val hash_integridad: String?,
     val fecha_registo: String?,
     val id_ficha: Int
-
 )

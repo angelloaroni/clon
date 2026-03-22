@@ -168,11 +168,7 @@ class MenuVerificador : ComponentActivity() {
                                         if (id == null || id <= 0) {
                                             errorBusqueda = "Ingresa un número de predio válido."
                                         } else {
-                                            // ─────────────────────────────────────────
-                                            // Aquí podrías validar primero con la API
-                                            // si el predio existe antes de navegar.
-                                            // Por ahora navegamos directo.
-                                            // ─────────────────────────────────────────
+
                                             val i = Intent(context, PaginaFicha::class.java)
                                             i.putExtra("N_predio", id)
                                             i.putExtra("rol", rol) // ← clave: pasamos el rol
@@ -216,7 +212,6 @@ class MenuVerificador : ComponentActivity() {
 
                         Spacer(modifier = Modifier.weight(1f))
 
-                        // Botón cerrar sesión
                         Button(
                             onClick = {
                                 lifecycleScope.launch {

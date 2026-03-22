@@ -25,13 +25,13 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import com.example.epsprograma.data.api.RetrofitClient
 import com.example.epsprograma.data.local.InfoPredioData
 import kotlin.collections.emptyMap
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.platform.LocalContext
 import com.example.epsprograma.data.local.CondicionPredio
 import com.example.epsprograma.data.local.InfoPE
+import com.example.epsprograma.data.local.MedidorPredio
 import com.example.epsprograma.data.model.AppDatabase
 import com.google.gson.Gson
 import kotlinx.coroutines.launch
@@ -59,30 +59,40 @@ class Ventana1 : ComponentActivity() {
         val json = intent.getStringExtra("infoChecklist")
         Log.d("Ventana1", "JSON recibido: $json")
 
-
         setContent {
             val scope = rememberCoroutineScope()
-            var idFicha = intent.getIntExtra("id_ficha",0)
-            var tipoSeleccionado by remember {mutableStateOf<Int?>(null)}
-            var actividadPredioId by remember {mutableStateOf<Int?>(null)}
-            var tipoPredioId by remember { mutableStateOf<Int?>(null) }
-            var json2 by remember { mutableStateOf<InfoPredioData?>(null) }
-            var predioHabitado by remember {mutableStateOf<Boolean?>(null)}
+            val idFicha = intent.getIntExtra("id_ficha", 0)
 
+            var actividadPredioId by remember { mutableStateOf<Int?>(null) }
+            var tipoPredioId      by remember { mutableStateOf<Int?>(null) }
+            var json2             by remember { mutableStateOf<InfoPredioData?>(null) }
+            var predioHabitado    by remember { mutableStateOf<Boolean?>(null) }
+
+            var numeroMedidor  by remember { mutableStateOf("") }
+            var lecturaMedidor by remember { mutableStateOf("") }
 
             LaunchedEffect(Unit) {
-                val db = AppDatabase.getInstance(context)
-                val InfoFichaDao = db.InfoFichaDao()
+                val db           = AppDatabase.getInstance(context)
+                val infoFichaDao = db.InfoFichaDao()
 
-                json2 = InfoFichaDao.getTodoMiCausa()
+                json2 = infoFichaDao.getTodoMiCausa()
 
-                Log.d("PeoplePCausa",json2.toString())
-            }
-
-            val infoData = remember {
-                json?.let {
-                    Gson().fromJson(it, InfoPE::class.java)
+                // Restaurar condición del predio guardada previamente
+                val guardado = db.condicionPredioDao().obtenerPorFicha(idFicha)
+                guardado?.let {
+                    tipoPredioId   = it.id_tPredio
+                    predioHabitado = it.predio_habitado
+                    actividadPredioId = it.id_acPredio
                 }
+
+                // FIX: restaurar datos del medidor guardados previamente
+                val medidorGuardado = db.medidorPredioDao().obtenerPorFicha(idFicha)
+                medidorGuardado?.let {
+                    numeroMedidor  = it.numero_medidor ?: ""
+                    lecturaMedidor = it.lectura_medidor?.toString() ?: ""
+                }
+
+                Log.d("PeoplePCausa", json2.toString())
             }
 
             val N_predio = intent.getIntExtra("N_predio", 0)
@@ -152,21 +162,20 @@ class Ventana1 : ComponentActivity() {
                                 titulo = "Seleccionar tipo",
                                 items = tiposPredio2,
                                 seleccionadoExterno = tipoPredioId,
-                                onSeleccionado = { it ->
-                                    tipoPredioId = it
-
+                                onSeleccionado = { id ->
+                                    tipoPredioId = id
                                     scope.launch {
-                                        val db = AppDatabase.getInstance(context)
-                                        val dao = db.condicionPredioDao()
-                                        val condicion = CondicionPredio(
-                                            id_ficha = idFicha,
-                                            id_tPredio = it,
-                                            predio_habitado = predioHabitado ?: false,
-                                            id_acPredio = actividadPredioId,
-                                            id_geoPredio = null,
-                                            id_eps = 1
+                                        val dao = AppDatabase.getInstance(context).condicionPredioDao()
+                                        dao.upsert(
+                                            CondicionPredio(
+                                                id_ficha       = idFicha,
+                                                id_tPredio     = id,
+                                                predio_habitado = predioHabitado ?: false,
+                                                id_acPredio    = actividadPredioId,
+                                                id_geoPredio   = null,
+                                                id_eps         = 1
+                                            )
                                         )
-                                        dao.upsert(condicion)
                                     }
                                 }
                             )
@@ -175,79 +184,93 @@ class Ventana1 : ComponentActivity() {
                         TarjetaSeccion1(numero = "02", titulo = "Predio habitado") {
                             ValorTrueOFalse(
                                 valorExterno = predioHabitado,
-                                onSeleccionado = {it ->
-                                    predioHabitado = it
+                                onSeleccionado = { valor ->
+                                    predioHabitado = valor
                                     scope.launch {
-                                val db = AppDatabase.getInstance(context)
-                                val dao = db.condicionPredioDao()
-
-                                    val condicion = CondicionPredio(
-                                        id_ficha = idFicha,
-                                        id_tPredio = tipoPredioId,
-                                        predio_habitado = it,
-                                        id_acPredio = actividadPredioId,
-                                        id_geoPredio = null,
-                                        id_eps = 1
-                                    )
-                                        dao.upsert(condicion)
-
+                                        val dao = AppDatabase.getInstance(context).condicionPredioDao()
+                                        dao.upsert(
+                                            CondicionPredio(
+                                                id_ficha        = idFicha,
+                                                id_tPredio      = tipoPredioId,
+                                                predio_habitado = valor,
+                                                id_acPredio     = actividadPredioId,
+                                                id_geoPredio    = null,
+                                                id_eps          = 1
+                                            )
+                                        )
                                     }
                                 }
                             )
                         }
 
                         TarjetaSeccion1(numero = "03", titulo = "Actividad en cualquier piso") {
-
                             Checklist(
                                 titulo = "Tipo Predio",
                                 items = actividadPredio2,
-                                seleccionadoExterno = tipoSeleccionado,
-                                onSeleccionado = { it ->
-                                    actividadPredioId = it
+                                seleccionadoExterno = actividadPredioId,
+                                onSeleccionado = { id ->
+                                    actividadPredioId = id
                                     scope.launch {
-                                        val db = AppDatabase.getInstance(context)
-                                        val dao = db.condicionPredioDao()
-
-                                        val condicion = CondicionPredio(
-                                            id_ficha = idFicha,
-                                            id_tPredio = tipoPredioId,
-                                            predio_habitado = predioHabitado ?: false,
-                                            id_acPredio = it,
-                                            id_geoPredio = null,
-                                            id_eps = 1
+                                        val dao = AppDatabase.getInstance(context).condicionPredioDao()
+                                        dao.upsert(
+                                            CondicionPredio(
+                                                id_ficha        = idFicha,
+                                                id_tPredio      = tipoPredioId,
+                                                predio_habitado = predioHabitado ?: false,
+                                                id_acPredio     = id,
+                                                id_geoPredio    = null,
+                                                id_eps          = 1
+                                            )
                                         )
-                                        dao.upsert(condicion)
-
                                     }
                                 }
-
                             )
                             Spacer(modifier = Modifier.height(8.dp))
                             EvidenciaLabel1()
-                            UtilizarCamara(
-                                texto = "Evidencia_predio$N_predio",
-
-                            )
+                            UtilizarCamara(texto = "Evidencia_predio$N_predio")
                         }
 
                         TarjetaSeccion1(numero = "04", titulo = "Datos de medidor de energía") {
                             CampoMedidor(label = "Número") {
                                 EscribirParametro(
-
+                                    valorExterno = numeroMedidor,
+                                    onGuardado   = { numeroMedidor = it }
                                 )
                             }
                             Spacer(modifier = Modifier.height(8.dp))
                             CampoMedidor(label = "Lectura actual") {
                                 EscribirParametro(
-
+                                    valorExterno = lecturaMedidor,
+                                    onGuardado   = { lecturaMedidor = it }
                                 )
                             }
+
+                            Button(
+                                onClick = {
+                                    scope.launch {
+                                        val dao = AppDatabase.getInstance(context).medidorPredioDao()
+                                        dao.upsert(
+                                            MedidorPredio(
+                                                id_ficha        = idFicha,
+                                                numero_medidor  = numeroMedidor,
+                                                lectura_medidor = lecturaMedidor.toDoubleOrNull(),
+                                                id_eps          = 1
+                                            )
+                                        )
+                                        Log.d("Medidor", "Datos del medidor guardados")
+                                    }
+                                },
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .padding(vertical = 8.dp),
+                                colors = ButtonDefaults.buttonColors(containerColor = AzulMedio1)
+                            ) {
+                                Text("Guardar Datos Medidor")
+                            }
+
                             Spacer(modifier = Modifier.height(8.dp))
                             EvidenciaLabel1()
-                            UtilizarCamara(
-                                texto = "Evidencia_medidor$N_predio",
-
-                            )
+                            UtilizarCamara(texto = "Evidencia_medidor$N_predio")
                         }
 
                         Spacer(modifier = Modifier.height(24.dp))

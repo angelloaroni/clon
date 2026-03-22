@@ -1,15 +1,11 @@
 package com.example.epsprograma.data.local
 
-
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import androidx.room.*
 import kotlinx.coroutines.launch
 
 @Dao
-// =========================
-// DAO PRINCIPAL
-// =========================
 interface FichaDao {
 
     // -------- INSERTS BASE --------
@@ -29,7 +25,6 @@ interface FichaDao {
     @Insert(onConflict = OnConflictStrategy.REPLACE)
     suspend fun insertVerificado(verificado: Verificado)
 
-
     // -------- SUBTABLAS --------
 
     @Insert(onConflict = OnConflictStrategy.REPLACE)
@@ -44,7 +39,22 @@ interface FichaDao {
     @Insert(onConflict = OnConflictStrategy.REPLACE)
     suspend fun insertGeoDesague(geo: GeoreferenciaDesague): Long
 
-    @Query("SELECT * FROM condicion_del_predio WHERE ")
+    // -------- QUERIES DE LECTURA --------
+
+
+    @Query("SELECT * FROM condicion_del_predio WHERE id_ficha = :idFicha")
+    suspend fun obtenerCondicion(idFicha: Int): CondicionPredio?
+
+    @Query("SELECT * FROM conexion_agua_predio WHERE id_ficha = :idFicha")
+    suspend fun obtenerConexionAgua(idFicha: Int): ConexionAguaPredio?
+
+    @Query("SELECT * FROM inspeccion_desague WHERE id_ficha = :idFicha")
+    suspend fun obtenerDesague(idFicha: Int): InspeccionDesague?
+
+    // FIX: query para "Continuar Ficha" — devuelve la última ficha no finalizada
+    @Query("SELECT * FROM ficha WHERE estaAcabado = 0 ORDER BY id_ficha DESC LIMIT 1")
+    suspend fun obtenerUltimaFichaIncompleta(): Ficha?
+
     // =========================
     // GUARDADO COMPLETO
     // =========================
@@ -58,41 +68,17 @@ interface FichaDao {
         verificado: Verificado?,
         medidores: List<MedidorPredio>?
     ) {
-
-        // 1. Guardar ficha
         val idFicha = insertFicha(ficha).toInt()
 
-        // 2. Condicion del predio
-        condicion?.let {
-            insertCondicion(it.copy(id_ficha = idFicha))
-        }
-
-        // 3. Conexion agua
-        conexion?.let {
-            insertConexionAgua(it.copy(id_ficha = idFicha))
-        }
-
-        // 4. Desague
-        desague?.let {
-            insertDesague(it.copy(id_ficha = idFicha))
-        }
-
-        // 5. Verificado
-        verificado?.let {
-            insertVerificado(it.copy(id_ficha = idFicha))
-        }
-
-        // 6. Medidores (1:N)
-        medidores?.let {
-            insertMedidores(it.map { m -> m.copy(id_ficha = idFicha) })
-        }
+        condicion?.let { insertCondicion(it.copy(id_ficha = idFicha)) }
+        conexion?.let  { insertConexionAgua(it.copy(id_ficha = idFicha)) }
+        desague?.let   { insertDesague(it.copy(id_ficha = idFicha)) }
+        verificado?.let { insertVerificado(it.copy(id_ficha = idFicha)) }
+        medidores?.let { insertMedidores(it.map { m -> m.copy(id_ficha = idFicha) }) }
     }
 }
 
 
-// =========================
-// USO DESDE VIEWMODEL
-// =========================
 
 class FichaRepository(private val dao: FichaDao) {
 
@@ -104,21 +90,11 @@ class FichaRepository(private val dao: FichaDao) {
         verificado: Verificado?,
         medidores: List<MedidorPredio>?
     ) {
-        dao.guardarFichaCompleta(
-            ficha,
-            condicion,
-            conexion,
-            desague,
-            verificado,
-            medidores
-        )
+        dao.guardarFichaCompleta(ficha, condicion, conexion, desague, verificado, medidores)
     }
 }
 
 
-// =========================
-// VIEWMODEL EJEMPLO
-// =========================
 
 class FichaViewModel(private val repo: FichaRepository) : ViewModel() {
 
@@ -131,14 +107,7 @@ class FichaViewModel(private val repo: FichaRepository) : ViewModel() {
         medidores: List<MedidorPredio>?
     ) {
         viewModelScope.launch {
-            repo.guardarTodo(
-                ficha,
-                condicion,
-                conexion,
-                desague,
-                verificado,
-                medidores
-            )
+            repo.guardarTodo(ficha, condicion, conexion, desague, verificado, medidores)
         }
     }
 }
