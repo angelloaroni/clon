@@ -32,14 +32,14 @@ data class InfoPE(
 )
 
 data class InfoPredioData(
-    val condicionPredio: String,
-    val actividadPredio: String,
-    val ubicacionConexionAgua: String,
-    val situacionConexionAgua: String,
-    val lugarConexion: String,
-    val datosConexionImpedimentos: String,
-    val ubicacionConexionDesague: String,
-    val usoDesague: String
+    val condicionPredio: List<TipoPredio>,
+    val actividadPredio: List<ActividadPredio>,
+    val ubicacionConexionAgua: List<UbicacionConexion>,
+    val situacionConexionAgua: List<SituacionConexion>,
+    val lugarConexion: List<LugarConexion>,
+    val datosConexionImpedimentos: List<DatosConexionImpedimentos>,
+    val ubicacionConexionDesague: List<UbicacionConexionDesague>,
+    val usoDesague: List<UsoDesague>
 )
 
 @Entity(
@@ -80,7 +80,7 @@ data class Suministro(
 @Entity(tableName = "tipo_predio",
     primaryKeys = ["id_tPredio"]
 )
-data class TipoPredio(
+data class TipoPredio( //este es el verdadero condicionPredio
     val id_tPredio: Int,
     val nombre_tPredio: String?,
 )
@@ -88,7 +88,7 @@ data class TipoPredio(
 @Entity(tableName = "actividad_del_predio",
     primaryKeys = ["id_acPredio"]
 )
-data class ActividadPredio(
+data class ActividadPredio( //este si esta bien
     val id_acPredio: Int,
     val nombre_acPredio: String?
 )
@@ -185,7 +185,7 @@ data class MedidorPredio(
     tableName = "ubicacion_conexion",
     primaryKeys = ["id_Uconexion"]
 )
-data class UbicacionConexion(
+data class UbicacionConexion( //este tmbn esta bien
     val id_Uconexion: Int,
     val nombre_Uconexion: String?,
 )
@@ -205,7 +205,7 @@ data class GeoreferenciaConexion(
     tableName = "situacion_conexion",
     primaryKeys = ["id_Sconexion"]
 )
-data class SituacionConexion(
+data class SituacionConexion( //tmbn esta bien
     val id_Sconexion: Int,
     val nombre_Sconexion: String?
 )
@@ -225,7 +225,7 @@ data class EstadoCaja(
     tableName = "lugar_conexion",
     primaryKeys = ["id_Lconexion"]
 )
-data class LugarConexion(
+data class LugarConexion( //tmbn esta bien
     val id_Lconexion: Int,
     val nombre_Lconexion: String?
 )
@@ -323,7 +323,7 @@ data class EstadoCajaDesague(
     tableName = "ubicacion_conexion_desague",
     primaryKeys = ["id_UCdesague"]
 )
-data class UbicacionConexionDesague(
+data class UbicacionConexionDesague( //tmbn esta bien
     val id_UCdesague: Int,
     val nombre_UCdesague: String?
 )
@@ -343,7 +343,7 @@ data class GeoreferenciaDesague(
     tableName = "uso_desague",
     primaryKeys = ["id_Udesague"]
 )
-data class UsoDesague(
+data class UsoDesague( //este esta bien
     val id_Udesague: Int,
     val nombre_Udesague: String?
 )

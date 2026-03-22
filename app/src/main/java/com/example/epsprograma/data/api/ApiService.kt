@@ -9,14 +9,12 @@ import retrofit2.http.*
 
 interface ApiService {
 
-    // 🔐 LOGIN
     @GET("api/login")
     suspend fun login(
         @Query("nombreUsuario") nombreUsuario: String,
         @Query("DNI") DNI: String
     ): usuarioPE
 
-    // 📥 INFORMACION FICHA
     @GET("api/informacionFicha")
     suspend fun getInformacion(
         @Query("id_eps") idEps: Int

@@ -1,6 +1,7 @@
 package com.example.epsprograma
 
 import android.os.Bundle
+import android.util.Log
 import androidx.activity.ComponentActivity
 import androidx.activity.OnBackPressedCallback
 import androidx.activity.compose.setContent
@@ -11,6 +12,10 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.*
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -19,6 +24,11 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.example.epsprograma.data.api.RetrofitClient
+import com.example.epsprograma.data.local.InfoPredioData
+import kotlin.collections.emptyMap
+import androidx.compose.runtime.setValue
+import com.google.gson.Gson
 
 private val AzulOscuro1 = Color(0xFF0D3B66)
 private val AzulMedio1  = Color(0xFF1A6BAA)
@@ -35,27 +45,39 @@ class Ventana1 : ComponentActivity() {
         super.onCreate(savedInstanceState)
 
         onBackPressedDispatcher.addCallback(this, object : OnBackPressedCallback(true) {
-            override fun handleOnBackPressed() { finish() }
+            override fun handleOnBackPressed() {
+                finish()
+            }
         })
 
         setContent {
+
+            val json = intent.getStringExtra("infoChecklist")
+
+            val infoData = remember {
+                json?.let {
+                    Gson().fromJson(it, InfoPredioData::class.java)
+                }
+            }
+
             val N_predio = intent.getIntExtra("N_predio", 0)
 
-            val tiposPredio = mapOf(
-                1 to "Casa",
-                2 to "Departamento",
-                3 to "Local Comercial",
-                4 to "Otros"
-            )
+            val tiposPredio = remember(infoData) {
+                infoData?.condicionPredio
+                    ?.associate { it.id_tPredio to (it.nombre_tPredio ?: "") }
+                    ?: emptyMap()
+            }
 
-            val actividadPredio = mapOf(
-                1 to "Todo Vivienda",
-                2 to "Restaurant.",
-                3 to "Hospedaje",
-                4 to "Lavadero de autos",
-                5 to "Alquila",
-                6 to "Otros"
-            )
+            val actividadPredio = remember(infoData) {
+                infoData?.actividadPredio
+                    ?.associate { it.id_acPredio to (it.nombre_acPredio ?: "") }
+                    ?: emptyMap()
+            }
+
+            Log.d("Ventana1", "infoData: $infoData")
+            Log.d("Ventana1", "tiposPredio: $tiposPredio")
+            Log.d("Ventana1", "actividadPredio: $actividadPredio")
+
 
             Box(modifier = Modifier.fillMaxSize().background(GrisFondo1)) {
                 Column(modifier = Modifier.fillMaxSize().verticalScroll(rememberScrollState())) {
@@ -120,11 +142,13 @@ class Ventana1 : ComponentActivity() {
                         }
 
                         TarjetaSeccion1(numero = "03", titulo = "Actividad en cualquier piso") {
+                            var tipoSeleccionado by remember { mutableStateOf<Int?>(null) }
+
                             Checklist(
-                                titulo = "Seleccionar actividad",
-                                items = actividadPredio,
-                                seleccionadoExterno = FormularioEstado.v1_actividad,
-                                onSeleccionado = { id -> FormularioEstado.v1_actividad = id }
+                                titulo = "Tipo Predio",
+                                items = tiposPredio,
+                                seleccionadoExterno = tipoSeleccionado,
+                                onSeleccionado = { tipoSeleccionado = it }
                             )
                             Spacer(modifier = Modifier.height(8.dp))
                             EvidenciaLabel1()

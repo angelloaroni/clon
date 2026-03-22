@@ -26,6 +26,7 @@ import androidx.compose.ui.unit.sp
 import androidx.lifecycle.lifecycleScope
 import com.example.epsprograma.data.api.RetrofitClient
 import kotlinx.coroutines.launch
+import com.google.gson.Gson
 
 private val AzulOscuro = Color(0xFF0D3B66)
 private val AzulMedio  = Color(0xFF1A6BAA)
@@ -177,7 +178,11 @@ class MainActivity : ComponentActivity() {
                                                 val respuesta = RetrofitClient.api.login(usuario, contrasena)
                                                 Log.d("LOGIN", "status=${respuesta.status}")
 
+
                                                 if (respuesta.status == 200 && respuesta.data != null) {
+                                                    val infoChecklist = RetrofitClient.api.getInformacion(
+                                                        respuesta.data.id_eps
+                                                    )
                                                     usuarioDao.eliminarTodos()
                                                     usuarioDao.insertUsuario(respuesta.data)
 
@@ -188,6 +193,8 @@ class MainActivity : ComponentActivity() {
                                                         "verificador" -> Intent(context, MenuVerificador::class.java).apply {
                                                             putExtra("rol", rol)
                                                             putExtra("nombre_usuario", nombreCompleto)
+                                                            val json = Gson().toJson(infoChecklist)
+                                                            intent.putExtra("infoChecklist", json)
                                                         }
                                                         else -> Intent(context, MenuFiche::class.java).apply {
                                                             putExtra("rol", "inspector")
@@ -205,7 +212,13 @@ class MainActivity : ComponentActivity() {
 
                                             } catch (e: Exception) {
                                                 Log.e("LOGIN", "Error: ${e.message}")
+                                                Log.e("LOGIN", "=== ERROR COMPLETO ===")
+                                                Log.e("LOGIN", "Tipo: ${e::class.java.simpleName}")
+                                                Log.e("LOGIN", "Mensaje: ${e.message}")
+                                                Log.e("LOGIN", "Causa: ${e.cause?.message}")
+                                                Log.e("LOGIN", "StackTrace: ${e.stackTraceToString()}")
                                                 error = "Sin conexión o error del servidor"
+
                                             } finally {
                                                 cargando = false
                                             }
