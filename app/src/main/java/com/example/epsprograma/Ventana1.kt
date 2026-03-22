@@ -28,7 +28,9 @@ import com.example.epsprograma.data.api.RetrofitClient
 import com.example.epsprograma.data.local.InfoPredioData
 import kotlin.collections.emptyMap
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.platform.LocalContext
 import com.example.epsprograma.data.local.InfoPE
+import com.example.epsprograma.data.model.AppDatabase
 import com.google.gson.Gson
 
 private val AzulOscuro1 = Color(0xFF0D3B66)
@@ -50,13 +52,21 @@ class Ventana1 : ComponentActivity() {
                 finish()
             }
         })
+        val context = this
         val json = intent.getStringExtra("infoChecklist")
         Log.d("Ventana1", "JSON recibido: $json")
 
+
         setContent {
+            var json2 by remember { mutableStateOf<InfoPredioData?>(null) }
 
+            LaunchedEffect(Unit) {
+                val db = AppDatabase.getInstance(context)
+                val InfoFichaDao = db.InfoFichaDao()
+                json2 = InfoFichaDao.getTodoMiCausa()
 
-
+                Log.d("PeoplePCausa",json2.toString())
+            }
 
             val infoData = remember {
                 json?.let {
@@ -66,22 +76,19 @@ class Ventana1 : ComponentActivity() {
 
             val N_predio = intent.getIntExtra("N_predio", 0)
 
-            val tiposPredio = remember(infoData) {
-                infoData?.data?.condicionPredio
+            val tiposPredio2 = remember(json2) {
+                json2?.condicionPredio
                     ?.associate { it.id_tPredio to (it.nombre_tPredio ?: "") }
                     ?: emptyMap()
             }
 
-            val actividadPredio = remember(infoData) {
-                infoData?.data?.actividadPredio
+            val actividadPredio2 = remember(json2) {
+                json2?.actividadPredio
                     ?.associate { it.id_acPredio to (it.nombre_acPredio ?: "") }
                     ?: emptyMap()
             }
 
-            Log.d("Ventana1", "infoData: $infoData")
-            Log.d("Ventana1", "tiposPredio: $tiposPredio")
-            Log.d("Ventana1", "actividadPredio: $actividadPredio")
-
+            Log.d("Jodete", "json2: $json2")
 
             Box(modifier = Modifier.fillMaxSize().background(GrisFondo1)) {
                 Column(modifier = Modifier.fillMaxSize().verticalScroll(rememberScrollState())) {
@@ -132,7 +139,7 @@ class Ventana1 : ComponentActivity() {
                         TarjetaSeccion1(numero = "01", titulo = "Tipo de predio") {
                             Checklist(
                                 titulo = "Seleccionar tipo",
-                                items = tiposPredio,
+                                items = tiposPredio2,
                                 seleccionadoExterno = FormularioEstado.v1_tipoPredio,
                                 onSeleccionado = { id -> FormularioEstado.v1_tipoPredio = id }
                             )
@@ -150,7 +157,7 @@ class Ventana1 : ComponentActivity() {
 
                             Checklist(
                                 titulo = "Tipo Predio",
-                                items = tiposPredio,
+                                items = actividadPredio2,
                                 seleccionadoExterno = tipoSeleccionado,
                                 onSeleccionado = { tipoSeleccionado = it }
                             )

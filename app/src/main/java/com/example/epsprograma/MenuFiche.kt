@@ -17,9 +17,16 @@ import androidx.compose.runtime.*
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.example.epsprograma.data.local.InfoFichaDao
+import com.example.epsprograma.data.local.InfoPE
+import com.example.epsprograma.data.local.Usuario
+import com.example.epsprograma.data.model.AppDatabase
+import com.google.gson.Gson
+import kotlinx.coroutines.coroutineScope
 
 private val AzulOscuro = Color(0xFF0D3B66)
 private val AzulMedio  = Color(0xFF1A6BAA)
@@ -39,6 +46,43 @@ class MenuFiche : ComponentActivity() {
 
         setContent {
             val json = intent.getStringExtra("infoChecklist")
+            val infoData = remember {
+                json?.let {
+                    Gson().fromJson(it, InfoPE::class.java)
+                }
+            }
+            val context = LocalContext.current
+            var usuarioGlobal by remember { mutableStateOf<Usuario?>(null) }
+            LaunchedEffect(Unit) {
+                val db = AppDatabase.getInstance(context)
+                val InfoFichaDao = db.InfoFichaDao()
+
+                if(infoData?.data != null && InfoFichaDao.getTodoMiCausa()!=null){
+                    for(i in infoData.data.condicionPredio){
+                        InfoFichaDao.InstertarTiposPredio(i.id_tPredio, i.nombre_tPredio ?: "")
+                    }
+                    for(i in infoData.data.actividadPredio){
+                        InfoFichaDao.InsertarActividadPredio(i.id_acPredio, i.nombre_acPredio ?: "")
+                    }
+                    for(i in infoData.data.ubicacionConexionAgua){
+                        InfoFichaDao.InsertarUbicacionConexionAgua(i.id_Uconexion, i.nombre_Uconexion ?: "")
+                    }
+                    for(i in infoData.data.situacionConexionAgua){
+                        InfoFichaDao.InsertarSituacionConexion(i.id_Sconexion, i.nombre_Sconexion ?: "")
+                    }
+                    for(i in infoData.data.lugarConexion){
+                        InfoFichaDao.InsertarLugarConexion(i.id_Lconexion, i.nombre_Lconexion ?: "")
+                    }
+                    for(i in infoData.data.ubicacionConexionDesague){
+                        InfoFichaDao.InsertarUbicacionDesague(i.id_UCdesague, i.nombre_UCdesague ?: "")
+                    }
+                    for(i in infoData.data.usoDesague){
+                        InfoFichaDao.InsertarUsoDesague(i.id_Udesague, i.nombre_Udesague ?: "")
+                    }
+                }
+                Log.d("People",InfoFichaDao.getTodoMiCausa().toString())
+            }
+
             val nombreUsuario = intent.getStringExtra("nombre_usuario") ?: ""
             val rol = intent.getStringExtra("rol") ?: "inspector"
             Log.d("MenuFiche", "JSON recibido: $json")
@@ -130,8 +174,9 @@ class MenuFiche : ComponentActivity() {
                             onClick = {
                                 lifecycleScope.launch {
                                     // Borrar sesión de Room antes de ir al login
-                                    RetrofitClient.getDatabase(this@MenuFiche)
-                                        .usuarioDao().eliminarTodos()
+                                    val p = RetrofitClient.getDatabase(this@MenuFiche)
+                                    p.usuarioDao().eliminarTodos()
+                                    p.InfoFichaDao().borrarTodoMiCausa()
                                     val i = Intent(this@MenuFiche, MainActivity::class.java)
                                     i.flags = Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TASK
                                     startActivity(i)

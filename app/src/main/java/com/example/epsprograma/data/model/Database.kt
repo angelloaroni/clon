@@ -28,6 +28,7 @@ import com.example.epsprograma.data.local.UsoDesague
 import com.example.epsprograma.data.local.Usuario
 import com.example.epsprograma.data.local.Verificado
 import com.example.epsprograma.data.local.FichaDao
+import com.example.epsprograma.data.local.InfoFichaDao
 import com.example.epsprograma.data.local.Suministro
 import com.example.epsprograma.data.local.UsuarioDao
 import com.example.epsprograma.data.local.evidencia
@@ -57,13 +58,14 @@ import com.example.epsprograma.data.local.evidencia
         evidencia::class,
         Suministro::class
     ],
-    version = 5,
+    version = 6,
     exportSchema = false
 )
 abstract class AppDatabase : RoomDatabase() {
     abstract fun fichaDao(): FichaDao
     abstract fun usuarioDao(): UsuarioDao
 
+    abstract fun InfoFichaDao(): InfoFichaDao
     companion object {
         @Volatile
         private var INSTANCE: AppDatabase? = null
