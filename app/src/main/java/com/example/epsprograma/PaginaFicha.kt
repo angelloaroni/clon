@@ -23,6 +23,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.lifecycle.lifecycleScope
+import com.example.epsprograma.data.local.FichaDao
 import com.example.epsprograma.data.local.Usuario
 import com.example.epsprograma.data.local.UsuarioDao
 import com.example.epsprograma.data.model.AppDatabase
@@ -42,19 +43,20 @@ private val RojoSuave  = Color(0xFFFFEBEE)
 class PaginaFicha : ComponentActivity() {
 
     private lateinit var usuarioDao: UsuarioDao
+    private lateinit var fichaDao: FichaDao
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
 
-        val db = AppDatabase.getInstance(this)
-        usuarioDao = db.usuarioDao()
+        val db       = AppDatabase.getInstance(this)
+        usuarioDao   = db.usuarioDao()
+        fichaDao     = db.fichaDao()
 
-        val rol = intent.getStringExtra("rol") ?: "inspector"
+        val rol           = intent.getStringExtra("rol") ?: "inspector"
         val esVerificador = rol == "verificador"
         val nombreUsuario = intent.getStringExtra("nombre_usuario") ?: ""
+        val N_predio      = intent.getIntExtra("N_predio", 0)
 
-        // ── Bloquar retroceso físico para que no salte a login ───────────────
-        // PaginaFicha vuelve al menú (MenuFiche / MenuVerificador) — no a login.
         onBackPressedDispatcher.addCallback(this, object : OnBackPressedCallback(true) {
             override fun handleOnBackPressed() {
                 val destino = if (esVerificador)
@@ -69,52 +71,74 @@ class PaginaFicha : ComponentActivity() {
             }
         })
 
-        var usuarioGlobal: Usuario? = null
-        lifecycleScope.launch {
-            usuarioGlobal = usuarioDao.getUsuarios().firstOrNull()
-            Log.d("PaginaFicha", "Usuario cargado: ${usuarioGlobal?.nombre_completo}")
-        }
-
         setContent {
             val context = LocalContext.current
-            val N_predio = intent.getIntExtra("N_predio", 0)
 
-            // Estado para mostrar el diálogo de validación
-            var mostrarDialogoValidacion by remember { mutableStateOf(false) }
-            var seccionesFaltantes by remember { mutableStateOf<List<String>>(emptyList()) }
+            var usuarioGlobal         by remember { mutableStateOf<Usuario?>(null) }
+            var mostrarDialogo         by remember { mutableStateOf(false) }
+            var seccionesFaltantes     by remember { mutableStateOf<List<String>>(emptyList()) }
 
-            // Diálogo de secciones incompletas
-            if (mostrarDialogoValidacion) {
+            // Completitud leída de Room — se actualiza cada vez que vuelves a esta pantalla
+            var v1ok by remember { mutableStateOf(false) }
+            var v2ok by remember { mutableStateOf(false) }
+            var v3ok by remember { mutableStateOf(false) }
+
+            LaunchedEffect(Unit) {
+                usuarioGlobal = usuarioDao.getUsuarios().firstOrNull()
+                Log.d("PaginaFicha", "Usuario: ${usuarioGlobal?.nombre_completo}")
+
+                if (!esVerificador) {
+                    val ficha = fichaDao.getFichaPorSuministro(N_predio)
+                    val id    = ficha?.id_ficha ?: 0
+
+                    if (id > 0) {
+                        // Ventana 1
+                        val c = fichaDao.getCondicionPredio(id)
+                        val m = fichaDao.getMedidorPredio(id)
+                        val fotoAct = fichaDao.countEvidenciaPorTipo(id, "predio_actividad") > 0
+                        val fotoMed = fichaDao.countEvidenciaPorTipo(id, "predio_medidor")   > 0
+                        v1ok = c?.id_tPredio != null && c.id_acPredio != null &&
+                                m?.numero_medidor.isNullOrBlank().not() &&
+                                m?.lectura_medidor != null && fotoAct && fotoMed
+
+                        // Ventana 2
+                        val a = fichaDao.getConexionAgua(id)
+                        v2ok = a?.id_Uconexion != null && a.id_Sconexion != null &&
+                                a.id_estado_caja != null && a.id_Lconexion != null &&
+                                a.id_Dconexion != null && a.material_pista != null &&
+                                a.material_vereda != null &&
+                                fichaDao.countEvidenciaPorTipo(id, "agua_situacion")    > 0 &&
+                                fichaDao.countEvidenciaPorTipo(id, "agua_pista")        > 0 &&
+                                fichaDao.countEvidenciaPorTipo(id, "agua_medidor")      > 0 &&
+                                fichaDao.countEvidenciaPorTipo(id, "agua_impedimentos") > 0
+
+                        // Ventana 3
+                        val d = fichaDao.getInspeccionDesague(id)
+                        v3ok = d?.id_Cdesague != null && d.id_UCdesague != null && d.id_Udesague != null
+                    }
+                }
+            }
+
+            // Diálogo de validación
+            if (mostrarDialogo) {
                 AlertDialog(
-                    onDismissRequest = { mostrarDialogoValidacion = false },
-                    title = {
-                        Text(
-                            text = "Formulario incompleto",
-                            fontWeight = FontWeight.Bold,
-                            color = AzulOscuro
-                        )
-                    },
+                    onDismissRequest = { mostrarDialogo = false },
+                    title = { Text("Formulario incompleto", fontWeight = FontWeight.Bold, color = AzulOscuro) },
                     text = {
                         Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                            Text(
-                                text = "Debes completar todos los campos antes de enviar. Revisa las siguientes secciones:",
-                                fontSize = 13.sp,
-                                color = GrisTexto
-                            )
-                            Spacer(modifier = Modifier.height(4.dp))
-                            seccionesFaltantes.forEach { seccion ->
-                                Row(
-                                    horizontalArrangement = Arrangement.spacedBy(6.dp),
-                                    verticalAlignment = Alignment.Top
-                                ) {
+                            Text("Debes completar todos los campos antes de enviar. Revisa las siguientes secciones:",
+                                fontSize = 13.sp, color = GrisTexto)
+                            Spacer(Modifier.height(4.dp))
+                            seccionesFaltantes.forEach { s ->
+                                Row(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalAlignment = Alignment.Top) {
                                     Text("•", color = ColorRojo, fontWeight = FontWeight.Bold)
-                                    Text(seccion, fontSize = 13.sp, color = ColorRojo)
+                                    Text(s, fontSize = 13.sp, color = ColorRojo)
                                 }
                             }
                         }
                     },
                     confirmButton = {
-                        TextButton(onClick = { mostrarDialogoValidacion = false }) {
+                        TextButton(onClick = { mostrarDialogo = false }) {
                             Text("Entendido", color = AzulMedio, fontWeight = FontWeight.SemiBold)
                         }
                     },
@@ -123,274 +147,151 @@ class PaginaFicha : ComponentActivity() {
                 )
             }
 
-            Box(
-                modifier = Modifier
-                    .fillMaxSize()
-                    .background(GrisFondo)
-            ) {
-                Column(
-                    modifier = Modifier
-                        .fillMaxSize()
-                        .verticalScroll(rememberScrollState())
-                ) {
+            Box(modifier = Modifier.fillMaxSize().background(GrisFondo)) {
+                Column(modifier = Modifier.fillMaxSize().verticalScroll(rememberScrollState())) {
 
-                    // ── Banner superior ──────────────────────────────────────
-                    Box(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .background(Brush.horizontalGradient(listOf(AzulOscuro, AzulMedio)))
-                            .padding(horizontal = 24.dp, vertical = 28.dp)
+                    // Banner
+                    Box(modifier = Modifier.fillMaxWidth()
+                        .background(Brush.horizontalGradient(listOf(AzulOscuro, AzulMedio)))
+                        .padding(horizontal = 24.dp, vertical = 28.dp)
                     ) {
-                        Row(
-                            modifier = Modifier.fillMaxWidth(),
-                            horizontalArrangement = Arrangement.SpaceBetween,
-                            verticalAlignment = Alignment.Top
-                        ) {
+                        Row(modifier = Modifier.fillMaxWidth(),
+                            horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.Top) {
                             Column {
-                                Text(
-                                    text = "Predio N° $N_predio",
-                                    color = Color(0xFF90CAF9),
-                                    fontSize = 13.sp,
-                                    fontWeight = FontWeight.Medium,
-                                    letterSpacing = 1.5.sp
-                                )
-                                Spacer(modifier = Modifier.height(4.dp))
-                                Text(
-                                    text = "Ficha de\nInspección",
-                                    color = Blanco,
-                                    fontSize = 26.sp,
-                                    fontWeight = FontWeight.Bold,
-                                    lineHeight = 32.sp
-                                )
+                                Text("Predio N° $N_predio", color = Color(0xFF90CAF9), fontSize = 13.sp,
+                                    fontWeight = FontWeight.Medium, letterSpacing = 1.5.sp)
+                                Spacer(Modifier.height(4.dp))
+                                Text("Ficha de\nInspección", color = Blanco, fontSize = 26.sp,
+                                    fontWeight = FontWeight.Bold, lineHeight = 32.sp)
                             }
-
                             if (esVerificador) {
-                                Surface(
-                                    shape = RoundedCornerShape(20.dp),
-                                    color = Color(0x33FFFFFF)
-                                ) {
-                                    Text(
-                                        text = "VERIFICADOR",
-                                        color = Blanco,
-                                        fontSize = 10.sp,
-                                        fontWeight = FontWeight.Bold,
-                                        letterSpacing = 1.5.sp,
-                                        modifier = Modifier.padding(horizontal = 10.dp, vertical = 5.dp)
-                                    )
+                                Surface(shape = RoundedCornerShape(20.dp), color = Color(0x33FFFFFF)) {
+                                    Text("VERIFICADOR", color = Blanco, fontSize = 10.sp,
+                                        fontWeight = FontWeight.Bold, letterSpacing = 1.5.sp,
+                                        modifier = Modifier.padding(horizontal = 10.dp, vertical = 5.dp))
                                 }
                             }
                         }
                     }
 
                     Column(modifier = Modifier.padding(horizontal = 16.dp, vertical = 20.dp)) {
-                        Text(
-                            text = "SECCIONES",
-                            fontSize = 11.sp,
-                            fontWeight = FontWeight.Bold,
-                            color = GrisTexto,
-                            letterSpacing = 2.sp
-                        )
-                        Spacer(modifier = Modifier.height(2.dp))
-                        val nombreMostrado = usuarioGlobal?.nombre_completo
-                            ?.takeIf { it.isNotBlank() } ?: nombreUsuario
+                        Text("SECCIONES", fontSize = 11.sp, fontWeight = FontWeight.Bold,
+                            color = GrisTexto, letterSpacing = 2.sp)
+                        Spacer(Modifier.height(2.dp))
+                        val nombreMostrado = usuarioGlobal?.nombre_completo?.takeIf { it.isNotBlank() } ?: nombreUsuario
                         if (nombreMostrado.isNotBlank()) {
-                            Text(
-                                text = nombreMostrado,
-                                fontSize = 13.sp,
-                                fontWeight = FontWeight.SemiBold,
-                                color = GrisTexto
-                            )
-                            Spacer(modifier = Modifier.height(2.dp))
+                            Text(nombreMostrado, fontSize = 13.sp, fontWeight = FontWeight.SemiBold, color = GrisTexto)
+                            Spacer(Modifier.height(2.dp))
                         }
                         Text(
-                            text = if (esVerificador)
-                                "Revisa la información completada por el inspector"
-                            else
-                                "Selecciona una sección para comenzar",
-                            fontSize = 13.sp,
-                            color = GrisTexto
+                            if (esVerificador) "Revisa la información completada por el inspector"
+                            else "Selecciona una sección para comenzar",
+                            fontSize = 13.sp, color = GrisTexto
                         )
                     }
 
-                    // ── Secciones ────────────────────────────────────────────
-                    Column(
-                        modifier = Modifier.padding(horizontal = 16.dp),
-                        verticalArrangement = Arrangement.spacedBy(10.dp)
-                    ) {
-                        // Indicadores de completitud (solo inspector)
-                        val v1ok = FormularioEstado.ventana1Completa
-                        val v2ok = FormularioEstado.ventana2Completa
-                        val v3ok = FormularioEstado.ventana3Completa
+                    Column(modifier = Modifier.padding(horizontal = 16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
 
-                        BotonSeccion(
-                            numero = "01",
-                            titulo = "Condición del predio",
-                            subtitulo = "Tipo, habitabilidad y medidor",
-                            completado = if (!esVerificador) v1ok else null
-                        ) {
-                            val i = Intent(context, Ventana1::class.java).apply {
-                                putExtra("N_predio", N_predio)
-                                putExtra("rol", rol)
-                            }
-                            context.startActivity(i)
+                        BotonSeccion("01", "Condición del predio", "Tipo, habitabilidad y medidor",
+                            completado = if (!esVerificador) v1ok else null) {
+                            context.startActivity(Intent(context, Ventana1::class.java).apply {
+                                putExtra("N_predio", N_predio); putExtra("rol", rol)
+                            })
                         }
 
-                        BotonSeccion(
-                            numero = "02",
-                            titulo = "Inspección conexión de agua",
-                            subtitulo = "Ubicación, situación y estado",
-                            completado = if (!esVerificador) v2ok else null
-                        ) {
-                            val i = Intent(context, Ventana2::class.java).apply {
-                                putExtra("N_predio", N_predio)
-                                putExtra("rol", rol)
-                            }
-                            context.startActivity(i)
+                        BotonSeccion("02", "Inspección conexión de agua", "Ubicación, situación y estado",
+                            completado = if (!esVerificador) v2ok else null) {
+                            context.startActivity(Intent(context, Ventana2::class.java).apply {
+                                putExtra("N_predio", N_predio); putExtra("rol", rol)
+                            })
                         }
 
-                        BotonSeccion(
-                            numero = "03",
-                            titulo = "Inspección conexión desagüe",
-                            subtitulo = "Ubicación y material",
-                            completado = if (!esVerificador) v3ok else null
-                        ) {
-                            val i = Intent(context, Ventana3::class.java).apply {
-                                putExtra("N_predio", N_predio)
-                                putExtra("rol", rol)
-                            }
-                            context.startActivity(i)
+                        BotonSeccion("03", "Inspección conexión desagüe", "Ubicación y material",
+                            completado = if (!esVerificador) v3ok else null) {
+                            context.startActivity(Intent(context, Ventana3::class.java).apply {
+                                putExtra("N_predio", N_predio); putExtra("rol", rol)
+                            })
                         }
 
                         if (esVerificador) {
-                            BotonSeccion(
-                                numero = "04",
-                                titulo = "Verificación",
-                                subtitulo = "Revisión y envío del formulario",
-                                colorAcento = ColorVerde
-                            ) {
-                                val i = Intent(context, Ventana4::class.java).apply {
-                                    putExtra("N_predio", N_predio)
-                                    putExtra("rol", rol)
+                            BotonSeccion("04", "Verificación", "Revisión y envío del formulario",
+                                colorAcento = ColorVerde) {
+                                context.startActivity(Intent(context, Ventana4::class.java).apply {
+                                    putExtra("N_predio", N_predio); putExtra("rol", rol)
                                     putExtra("nombre_usuario", nombreUsuario)
-                                }
-                                context.startActivity(i)
+                                })
                             }
                         }
 
-                        Spacer(modifier = Modifier.height(8.dp))
+                        Spacer(Modifier.height(8.dp))
 
-                        // ── Botón enviar: solo inspector ─────────────────────
+                        // Botón enviar — solo inspector
                         if (!esVerificador) {
                             Button(
                                 onClick = {
-                                    val faltantes = FormularioEstado.camposIncompletos()
-                                    if (faltantes.isEmpty()) {
-                                        val i = Intent(context, FormularioEnviado::class.java)
-                                        i.putExtra("N_predio", N_predio)
-                                        context.startActivity(i)
-                                    } else {
-                                        seccionesFaltantes = faltantes
-                                        mostrarDialogoValidacion = true
+                                    lifecycleScope.launch {
+                                        val faltantes = mutableListOf<String>()
+                                        if (!v1ok) faltantes.add("Sección 01 – Condición del predio")
+                                        if (!v2ok) faltantes.add("Sección 02 – Inspección conexión de agua")
+                                        if (!v3ok) faltantes.add("Sección 03 – Inspección conexión desagüe")
+                                        if (faltantes.isEmpty()) {
+                                            context.startActivity(Intent(context, FormularioEnviado::class.java)
+                                                .apply { putExtra("N_predio", N_predio) })
+                                        } else {
+                                            seccionesFaltantes = faltantes
+                                            mostrarDialogo = true
+                                        }
                                     }
                                 },
                                 shape = RoundedCornerShape(8.dp),
-                                colors = ButtonDefaults.buttonColors(
-                                    containerColor = AzulMedio,
-                                    contentColor = Blanco
-                                ),
+                                colors = ButtonDefaults.buttonColors(containerColor = AzulMedio, contentColor = Blanco),
                                 modifier = Modifier.fillMaxWidth()
-                            ) {
-                                Text("Enviar formulario")
-                            }
+                            ) { Text("Enviar formulario") }
                         }
 
-                        Spacer(modifier = Modifier.height(8.dp))
+                        Spacer(Modifier.height(8.dp))
 
-                        // ── Cerrar sesión ────────────────────────────────────
                         Button(
                             onClick = {
                                 lifecycleScope.launch {
                                     usuarioDao.eliminarTodos()
-                                    val i = Intent(context, MainActivity::class.java)
-                                    i.flags = Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TASK
-                                    context.startActivity(i)
+                                    context.startActivity(Intent(context, MainActivity::class.java).apply {
+                                        flags = Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TASK
+                                    })
                                 }
                             },
                             shape = RoundedCornerShape(8.dp),
-                            colors = ButtonDefaults.buttonColors(
-                                containerColor = ColorRojo,
-                                contentColor = Blanco
-                            ),
+                            colors = ButtonDefaults.buttonColors(containerColor = ColorRojo, contentColor = Blanco),
                             modifier = Modifier.fillMaxWidth()
-                        ) {
-                            Text("Cerrar sesión")
-                        }
+                        ) { Text("Cerrar sesión") }
 
-                        Spacer(modifier = Modifier.height(32.dp))
+                        Spacer(Modifier.height(32.dp))
                     }
                 }
             }
         }
     }
 
-    @androidx.compose.runtime.Composable
+    @Composable
     fun BotonSeccion(
-        numero: String,
-        titulo: String,
-        subtitulo: String,
-        colorAcento: Color = AzulMedio,
-        completado: Boolean? = null,   // null = no mostrar indicador
-        onClick: () -> Unit
+        numero: String, titulo: String, subtitulo: String,
+        colorAcento: Color = AzulMedio, completado: Boolean? = null, onClick: () -> Unit
     ) {
-        Card(
-            onClick = onClick,
-            modifier = Modifier.fillMaxWidth(),
-            shape = RoundedCornerShape(12.dp),
+        Card(onClick = onClick, modifier = Modifier.fillMaxWidth(), shape = RoundedCornerShape(12.dp),
             colors = CardDefaults.cardColors(containerColor = Blanco),
-            elevation = CardDefaults.cardElevation(defaultElevation = 2.dp)
-        ) {
-            Row(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(16.dp),
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(14.dp)
-            ) {
-                Box(
-                    modifier = Modifier
-                        .size(40.dp)
-                        .clip(RoundedCornerShape(10.dp))
-                        .background(AzulClaro),
-                    contentAlignment = Alignment.Center
-                ) {
-                    Text(
-                        text = numero,
-                        color = colorAcento,
-                        fontSize = 12.sp,
-                        fontWeight = FontWeight.Bold
-                    )
+            elevation = CardDefaults.cardElevation(defaultElevation = 2.dp)) {
+            Row(modifier = Modifier.fillMaxWidth().padding(16.dp),
+                verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(14.dp)) {
+                Box(modifier = Modifier.size(40.dp).clip(RoundedCornerShape(10.dp)).background(AzulClaro),
+                    contentAlignment = Alignment.Center) {
+                    Text(numero, color = colorAcento, fontSize = 12.sp, fontWeight = FontWeight.Bold)
                 }
                 Column(modifier = Modifier.weight(1f)) {
-                    Text(
-                        text = titulo,
-                        fontSize = 15.sp,
-                        fontWeight = FontWeight.SemiBold,
-                        color = AzulOscuro
-                    )
-                    Text(
-                        text = subtitulo,
-                        fontSize = 12.sp,
-                        color = GrisTexto
-                    )
+                    Text(titulo, fontSize = 15.sp, fontWeight = FontWeight.SemiBold, color = AzulOscuro)
+                    Text(subtitulo, fontSize = 12.sp, color = GrisTexto)
                 }
-                // Indicador de completitud
-                if (completado != null) {
-                    Text(
-                        text = if (completado) "✅" else "⬜",
-                        fontSize = 16.sp
-                    )
-                }
-                Text(text = "›", fontSize = 22.sp, color = colorAcento, fontWeight = FontWeight.Light)
+                if (completado != null) Text(if (completado) "✅" else "⬜", fontSize = 16.sp)
+                Text("›", fontSize = 22.sp, color = colorAcento, fontWeight = FontWeight.Light)
             }
         }
     }
