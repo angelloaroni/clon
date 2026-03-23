@@ -62,8 +62,9 @@ data class CondicionPredioCompleta(
     )
     val georeferencia: GeoPredio?,
 
-    // 🔥 1:N medidores
+    // 🔥 1:N medidores corregido para que Room encuentre la columna en la entidad MedidorPredio
     @Relation(
+        entity = MedidorPredio::class,
         parentColumn = "id_ficha",
         entityColumn = "id_ficha"
     )
@@ -162,24 +163,28 @@ data class FichaFullCompleta(
     @Embedded val ficha: Ficha,
 
     @Relation(
+        entity = CondicionPredio::class,
         parentColumn = "id_ficha",
         entityColumn = "id_ficha"
     )
     val condicion: CondicionPredioCompleta?,
 
     @Relation(
+        entity = ConexionAguaPredio::class,
         parentColumn = "id_ficha",
         entityColumn = "id_ficha"
     )
     val conexionAgua: ConexionAguaCompleta?,
 
     @Relation(
+        entity = InspeccionDesague::class,
         parentColumn = "id_ficha",
         entityColumn = "id_ficha"
     )
     val desague: InspeccionDesagueCompleta?,
 
     @Relation(
+        entity = Verificado::class,
         parentColumn = "id_ficha",
         entityColumn = "id_ficha"
     )

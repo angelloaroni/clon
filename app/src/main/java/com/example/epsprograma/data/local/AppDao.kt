@@ -65,6 +65,13 @@ interface FichaDao {
     @Query("DELETE FROM ficha WHERE id_ficha = :idFicha")
     suspend fun eliminarFicha(idFicha: Int)
 
+    @Query("DELETE FROM ficha WHERE estaAcabado = 0 AND id_ficha != :idUltima")
+    suspend fun borrarFichasIncompletasMenos(idUltima: Int)
+
+    @Transaction
+    @Query("SELECT * FROM ficha WHERE id_ficha = :idFicha")
+    suspend fun obtenerFichaFull(idFicha: Int): FichaFullCompleta?
+
 
     @Transaction
     suspend fun guardarFichaCompleta(
@@ -83,6 +90,8 @@ interface FichaDao {
         verificado?.let { insertVerificado(it.copy(id_ficha = idFicha)) }
         medidores?.let { insertMedidores(it.map { m -> m.copy(id_ficha = idFicha) }) }
     }
+
+
 }
 
 

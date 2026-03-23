@@ -6,7 +6,6 @@ import androidx.activity.ComponentActivity
 import androidx.activity.OnBackPressedCallback
 import androidx.activity.compose.setContent
 import androidx.lifecycle.lifecycleScope
-import com.example.epsprograma.data.api.RetrofitClient
 import kotlinx.coroutines.launch
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.*
@@ -37,6 +36,22 @@ private val ColorGris  = Color(0xFF90A4AE)
 
 class MenuFiche : ComponentActivity() {
 
+    // Estados para que la UI se actualice automáticamente
+    private var fichaPendienteState = mutableStateOf<Ficha?>(null)
+    private var cargandoFichaState  = mutableStateOf(true)
+
+    override fun onResume() {
+        super.onResume()
+        // Refrescar la ficha pendiente cada vez que volvemos al menú
+        lifecycleScope.launch {
+            val db = AppDatabase.getInstance(this@MenuFiche)
+            fichaPendienteState.value = withContext(Dispatchers.IO) {
+                db.fichaDao().obtenerUltimaFichaIncompleta()
+            }
+            cargandoFichaState.value = false
+        }
+    }
+
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
 
@@ -54,45 +69,8 @@ class MenuFiche : ComponentActivity() {
                 json?.let { Gson().fromJson(it, InfoPE::class.java) }
             }
 
-            var fichaPendiente by remember { mutableStateOf<Ficha?>(null) }
-            var cargandoFicha  by remember { mutableStateOf(true) }
-
-            LaunchedEffect(Unit) {
-                val infoDao = db.InfoFichaDao()
-
-                if (infoData?.data != null) {
-                    infoDao.borrarTodoMiCausa()
-                    infoData.data.condicionPredio?.forEach {
-                        infoDao.InstertarTiposPredio(it.id_tPredio, it.nombre_tPredio ?: "")
-                    }
-                    infoData.data.actividadPredio?.forEach {
-                        infoDao.InsertarActividadPredio(it.id_acPredio, it.nombre_acPredio ?: "")
-                    }
-                    infoData.data.ubicacionConexionAgua?.forEach {
-                        infoDao.InsertarUbicacionConexionAgua(it.id_Uconexion, it.nombre_Uconexion ?: "")
-                    }
-                    infoData.data.situacionConexionAgua?.forEach {
-                        infoDao.InsertarSituacionConexion(it.id_Sconexion, it.nombre_Sconexion ?: "")
-                    }
-                    infoData.data.lugarConexion?.forEach {
-                        infoDao.InsertarLugarConexion(it.id_Lconexion, it.nombre_Lconexion ?: "")
-                    }
-                    infoData.data.datosConexionImpedimentos.forEach {
-                        infoDao.InsertarDatosConexion(it.id_Dconexion, it.nombre_Dconexion ?: "")
-                    }
-                    infoData.data.ubicacionConexionDesague?.forEach {
-                        infoDao.InsertarUbicacionDesague(it.id_UCdesague, it.nombre_UCdesague ?: "")
-                    }
-                    infoData.data.usoDesague?.forEach {
-                        infoDao.InsertarUsoDesague(it.id_Udesague, it.nombre_Udesague ?: "")
-                    }
-                }
-
-                fichaPendiente = withContext(Dispatchers.IO) {
-                    db.fichaDao().obtenerUltimaFichaIncompleta()
-                }
-                cargandoFicha = false
-            }
+            val fichaPendiente by fichaPendienteState
+            val cargandoFicha  by cargandoFichaState
 
             val nombreUsuario = intent.getStringExtra("nombre_usuario") ?: ""
             val rol           = intent.getStringExtra("rol") ?: "inspector"
@@ -100,6 +78,7 @@ class MenuFiche : ComponentActivity() {
             Box(modifier = Modifier.fillMaxSize().background(GrisFondo)) {
                 Column(modifier = Modifier.fillMaxSize()) {
 
+                    // Header
                     Box(
                         modifier = Modifier
                             .fillMaxWidth()
@@ -107,19 +86,9 @@ class MenuFiche : ComponentActivity() {
                             .padding(horizontal = 24.dp, vertical = 28.dp)
                     ) {
                         Column {
-                            Text(
-                                text = "Bienvenido, $nombreUsuario",
-                                color = Color(0xFF90CAF9),
-                                fontSize = 13.sp,
-                                fontWeight = FontWeight.Medium
-                            )
+                            Text(text = "Bienvenido, $nombreUsuario", color = Color(0xFF90CAF9), fontSize = 13.sp, fontWeight = FontWeight.Medium)
                             Spacer(modifier = Modifier.height(4.dp))
-                            Text(
-                                text = "Gestión\nde Fichas",
-                                color = Blanco,
-                                fontSize = 26.sp,
-                                fontWeight = FontWeight.Bold
-                            )
+                            Text(text = "Gestión\nde Fichas", color = Blanco, fontSize = 26.sp, fontWeight = FontWeight.Bold)
                         }
                     }
 
@@ -129,37 +98,42 @@ class MenuFiche : ComponentActivity() {
                     ) {
                         Spacer(modifier = Modifier.height(8.dp))
 
+                        // BOTÓN NUEVA FICHA
                         Button(
                             onClick = {
                                 scope.launch {
                                     val idGenerado = withContext(Dispatchers.IO) {
+                                        db.fichaDao().borrarFichasIncompletasMenos(-1)
+
+                                        // 2. Asegurar que exista un suministro base (ID 1) para evitar errores de FK
                                         val suministroDao = db.suministroDao()
                                         if (suministroDao.obtenrPorId(1) == null) {
-                                            suministroDao.insertarSiNoExiste(
-                                                Suministro(
-                                                    id_suministro       = 1,
-                                                    id_ruta             = null,
-                                                    codigo_usuario      = null,
-                                                    nombre_completo     = null,
-                                                    direccion           = null,
-                                                    referencia_direccion = null,
-                                                    latitud_predio      = null,
-                                                    longitud_predio     = null
-                                                )
-                                            )
+                                            suministroDao.insertarSiNoExiste(Suministro(
+                                                id_suministro = 1,
+                                                id_ruta = null,
+                                                codigo_usuario = null,
+                                                nombre_completo = null,
+                                                direccion = null,
+                                                referencia_direccion = null,
+                                                latitud_predio = null,
+                                                longitud_predio = null
+                                            ))
                                         }
+
+                                        // 3. Crear la nueva ficha
                                         val nuevaFicha = Ficha(
-                                            id_ficha         = 0,
+                                            id_ficha = 0,
                                             nombre_inspector = nombreUsuario,
-                                            id_inspector     = 1,
-                                            DNI_inspector    = "",
-                                            firma_inspector  = "",
-                                            id_eps           = 1,
-                                            id_suministro    = 1,
-                                            estaAcabado      = false
+                                            id_inspector = 1,
+                                            DNI_inspector = "",
+                                            firma_inspector = "",
+                                            id_eps = 1,
+                                            id_suministro = 1,
+                                            estaAcabado = false
                                         )
                                         db.fichaDao().insertFicha(nuevaFicha).toInt()
                                     }
+
                                     val i = Intent(this@MenuFiche, PaginaFicha::class.java).apply {
                                         putExtra("id_ficha", idGenerado)
                                         putExtra("rol", rol)
@@ -171,10 +145,7 @@ class MenuFiche : ComponentActivity() {
                                 }
                             },
                             shape = RoundedCornerShape(8.dp),
-                            colors = ButtonDefaults.buttonColors(
-                                containerColor = AzulMedio,
-                                contentColor = Blanco
-                            ),
+                            colors = ButtonDefaults.buttonColors(containerColor = AzulMedio, contentColor = Blanco),
                             modifier = Modifier.fillMaxWidth()
                         ) {
                             Text("Nueva Ficha", fontSize = 16.sp)
@@ -183,14 +154,20 @@ class MenuFiche : ComponentActivity() {
                         Button(
                             onClick = {
                                 val ficha = fichaPendiente ?: return@Button
-                                val i = Intent(this@MenuFiche, PaginaFicha::class.java).apply {
-                                    putExtra("id_ficha", ficha.id_ficha)
-                                    putExtra("rol", rol)
-                                    putExtra("nombre_usuario", nombreUsuario)
-                                    putExtra("N_predio", 0)
-                                    putExtra("infoChecklist", json)
+                                scope.launch {
+                                    withContext(Dispatchers.IO) {
+                                        // Al continuar, limpiamos cualquier otro borrador accidental y dejamos solo este
+                                        db.fichaDao().borrarFichasIncompletasMenos(ficha.id_ficha)
+                                    }
+                                    val i = Intent(this@MenuFiche, PaginaFicha::class.java).apply {
+                                        putExtra("id_ficha", ficha.id_ficha)
+                                        putExtra("rol", rol)
+                                        putExtra("nombre_usuario", nombreUsuario)
+                                        putExtra("N_predio", 0)
+                                        putExtra("infoChecklist", json)
+                                    }
+                                    startActivity(i)
                                 }
-                                startActivity(i)
                             },
                             enabled = !cargandoFicha && fichaPendiente != null,
                             shape = RoundedCornerShape(8.dp),
@@ -201,17 +178,10 @@ class MenuFiche : ComponentActivity() {
                             modifier = Modifier.fillMaxWidth()
                         ) {
                             if (cargandoFicha) {
-                                CircularProgressIndicator(
-                                    color = Blanco,
-                                    strokeWidth = 2.dp,
-                                    modifier = Modifier.size(18.dp)
-                                )
+                                CircularProgressIndicator(color = Blanco, strokeWidth = 2.dp, modifier = Modifier.size(18.dp))
                             } else {
                                 Text(
-                                    text = if (fichaPendiente != null)
-                                        "Continuar Ficha (ID: ${fichaPendiente!!.id_ficha})"
-                                    else
-                                        "Sin fichas pendientes",
+                                    text = if (fichaPendiente != null) "Continuar Ficha (ID: ${fichaPendiente!!.id_ficha})" else "Sin fichas pendientes",
                                     fontSize = 16.sp
                                 )
                             }
@@ -230,10 +200,7 @@ class MenuFiche : ComponentActivity() {
                                 }
                             },
                             shape = RoundedCornerShape(8.dp),
-                            colors = ButtonDefaults.buttonColors(
-                                containerColor = ColorRojo,
-                                contentColor = Blanco
-                            ),
+                            colors = ButtonDefaults.buttonColors(containerColor = ColorRojo, contentColor = Blanco),
                             modifier = Modifier.fillMaxWidth()
                         ) {
                             Text("Cerrar sesión")

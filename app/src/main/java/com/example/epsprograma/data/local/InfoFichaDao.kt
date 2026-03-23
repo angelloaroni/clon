@@ -117,6 +117,8 @@ interface InfoFichaDao {
     @Query("DELETE FROM datos_conexion_impedimentos")
     suspend fun deleteDatosConexion()
 
+    @Query("DELETE FROM ficha WHERE estaAcabado = 0")
+
     suspend fun borrarTodoMiCausa() {
         deleteTipoPredio()
         deleteActividadPredio()
