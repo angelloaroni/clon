@@ -1,6 +1,8 @@
 package com.example.epsprograma
 
 import android.content.Intent
+import android.net.ConnectivityManager
+import android.net.NetworkCapabilities
 import android.os.Bundle
 import android.util.Log
 import androidx.activity.ComponentActivity
@@ -23,10 +25,13 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.lifecycle.lifecycleScope
+import com.example.epsprograma.data.api.RetrofitClient
 import com.example.epsprograma.data.local.Usuario
 import com.example.epsprograma.data.local.UsuarioDao
 import com.example.epsprograma.data.model.AppDatabase
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 
 private val AzulOscuro = Color(0xFF0D3B66)
 private val AzulMedio  = Color(0xFF1A6BAA)
@@ -34,14 +39,52 @@ private val AzulClaro  = Color(0xFFE8F4FD)
 private val GrisTexto  = Color(0xFF4A5568)
 private val GrisFondo  = Color(0xFFF7FAFC)
 private val Blanco     = Color(0xFFFFFFFF)
-private val Divisor    = Color(0xFFE2E8F0)
 private val ColorRojo  = Color(0xFFD32F2F)
 private val ColorVerde = Color(0xFF2E7D32)
-private val RojoSuave  = Color(0xFFFFEBEE)
 
 class PaginaFicha : ComponentActivity() {
 
     private lateinit var usuarioDao: UsuarioDao
+
+    // Comprueba si hay internet en este momento
+    private fun hayInternet(): Boolean {
+        val cm = getSystemService(CONNECTIVITY_SERVICE) as ConnectivityManager
+        val red = cm.activeNetwork ?: return false
+        val caps = cm.getNetworkCapabilities(red) ?: return false
+        return caps.hasCapability(NetworkCapabilities.NET_CAPABILITY_INTERNET)
+    }
+
+    // Intenta enviar todas las fichas con estaAcabado = true al servidor.
+    // Las que se envíen bien se borran de Room (CASCADE borra sus datos relacionados).
+    // Las que fallen quedan guardadas y se reintentarán la próxima vez.
+    private suspend fun enviarFichasPendientes() {
+        if (!hayInternet()) {
+            Log.d("PaginaFicha", "Sin internet — fichas pendientes quedan guardadas localmente")
+            return
+        }
+
+        val dao = AppDatabase.getInstance(this).fichaDao()
+        val pendientes = dao.obtenerFichasParaEnviar()
+
+        if (pendientes.isEmpty()) {
+            Log.d("PaginaFicha", "No hay fichas pendientes")
+            return
+        }
+
+        Log.d("PaginaFicha", "Intentando enviar ${pendientes.size} ficha(s)")
+
+        for (ficha in pendientes) {
+            try {
+                val respuesta = RetrofitClient.api.crearFicha(ficha)
+                Log.d("PaginaFicha", "Ficha ${ficha.id_ficha} enviada: $respuesta")
+                // Envío exitoso → borrar de Room (CASCADE limpia todo lo relacionado)
+                dao.eliminarFicha(ficha.id_ficha)
+            } catch (e: Exception) {
+                // Falló esta ficha — sigue con la siguiente, se reintentará luego
+                Log.e("PaginaFicha", "Error enviando ficha ${ficha.id_ficha}: ${e.message}")
+            }
+        }
+    }
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -49,7 +92,7 @@ class PaginaFicha : ComponentActivity() {
         val db = AppDatabase.getInstance(this)
         usuarioDao = db.usuarioDao()
 
-        val rol          = intent.getStringExtra("rol") ?: "inspector"
+        val rol           = intent.getStringExtra("rol") ?: "inspector"
         val esVerificador = rol == "verificador"
         val nombreUsuario = intent.getStringExtra("nombre_usuario") ?: ""
         val idFicha       = intent.getIntExtra("id_ficha", 0)
@@ -75,13 +118,14 @@ class PaginaFicha : ComponentActivity() {
         }
 
         setContent {
-            val json    = intent.getStringExtra("infoChecklist")
-            Log.d("PaginaFicha", "JSON recibido: $json")
-            val context = LocalContext.current
+            val json     = intent.getStringExtra("infoChecklist")
+            val context  = LocalContext.current
             val N_predio = intent.getIntExtra("N_predio", 0)
+            val scope    = rememberCoroutineScope()
 
             var mostrarDialogoValidacion by remember { mutableStateOf(false) }
-            var seccionesFaltantes by remember { mutableStateOf<List<String>>(emptyList()) }
+            var seccionesFaltantes       by remember { mutableStateOf<List<String>>(emptyList()) }
+            var enviando                 by remember { mutableStateOf(false) }
 
             if (mostrarDialogoValidacion) {
                 AlertDialog(
@@ -216,7 +260,6 @@ class PaginaFicha : ComponentActivity() {
                             titulo = "Inspección conexión de agua",
                             subtitulo = "Ubicación, situación y estado",
                         ) {
-                            // FIX: id_ficha ahora se pasa a Ventana2
                             val i = Intent(context, Ventana2::class.java).apply {
                                 putExtra("N_predio", N_predio)
                                 putExtra("rol", rol)
@@ -230,7 +273,6 @@ class PaginaFicha : ComponentActivity() {
                             titulo = "Inspección conexión desagüe",
                             subtitulo = "Ubicación y material",
                         ) {
-                            // FIX: id_ficha ahora se pasa a Ventana3
                             val i = Intent(context, Ventana3::class.java).apply {
                                 putExtra("N_predio", N_predio)
                                 putExtra("rol", rol)
@@ -261,11 +303,27 @@ class PaginaFicha : ComponentActivity() {
                         if (!esVerificador) {
                             Button(
                                 onClick = {
-                                    val i = Intent(context, FormularioEnviado::class.java)
-                                    i.putExtra("N_predio", N_predio)
-                                    i.putExtra("id_ficha", idFicha)
-                                    context.startActivity(i)
+                                    if (enviando) return@Button
+                                    enviando = true
+                                    scope.launch {
+                                        withContext(Dispatchers.IO) {
+                                            // 1. Marcar esta ficha como terminada
+                                            AppDatabase.getInstance(context)
+                                                .fichaDao()
+                                                .marcarComoAcabado(idFicha)
+                                            // 2. Intentar enviar todas las fichas pendientes
+                                            //    (esta + cualquier otra que haya quedado antes)
+                                            enviarFichasPendientes()
+                                        }
+                                        enviando = false
+                                        // 3. Navegar a la pantalla de confirmación
+                                        val i = Intent(context, FormularioEnviado::class.java)
+                                        i.putExtra("N_predio", N_predio)
+                                        i.putExtra("id_ficha", idFicha)
+                                        context.startActivity(i)
+                                    }
                                 },
+                                enabled = !enviando,
                                 shape = RoundedCornerShape(8.dp),
                                 colors = ButtonDefaults.buttonColors(
                                     containerColor = AzulMedio,
@@ -273,7 +331,15 @@ class PaginaFicha : ComponentActivity() {
                                 ),
                                 modifier = Modifier.fillMaxWidth()
                             ) {
-                                Text("Enviar formulario")
+                                if (enviando) {
+                                    CircularProgressIndicator(
+                                        color = Blanco,
+                                        strokeWidth = 2.dp,
+                                        modifier = Modifier.size(18.dp)
+                                    )
+                                } else {
+                                    Text("Enviar formulario")
+                                }
                             }
                         }
 

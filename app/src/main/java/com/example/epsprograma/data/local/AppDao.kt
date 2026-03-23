@@ -41,7 +41,6 @@ interface FichaDao {
 
     // -------- QUERIES DE LECTURA --------
 
-
     @Query("SELECT * FROM condicion_del_predio WHERE id_ficha = :idFicha")
     suspend fun obtenerCondicion(idFicha: Int): CondicionPredio?
 
@@ -51,13 +50,21 @@ interface FichaDao {
     @Query("SELECT * FROM inspeccion_desague WHERE id_ficha = :idFicha")
     suspend fun obtenerDesague(idFicha: Int): InspeccionDesague?
 
-    // FIX: query para "Continuar Ficha" — devuelve la última ficha no finalizada
+    @Query("SELECT * FROM medidor_predio WHERE id_ficha = :idFicha LIMIT 1")
+    suspend fun obtenerMedidor(idFicha: Int): MedidorPredio?
+
     @Query("SELECT * FROM ficha WHERE estaAcabado = 0 ORDER BY id_ficha DESC LIMIT 1")
     suspend fun obtenerUltimaFichaIncompleta(): Ficha?
 
-    // =========================
-    // GUARDADO COMPLETO
-    // =========================
+    @Query("SELECT * FROM ficha WHERE estaAcabado = 1")
+    suspend fun obtenerFichasParaEnviar(): List<Ficha>
+
+    @Query("UPDATE ficha SET estaAcabado = 1 WHERE id_ficha = :idFicha")
+    suspend fun marcarComoAcabado(idFicha: Int)
+
+    @Query("DELETE FROM ficha WHERE id_ficha = :idFicha")
+    suspend fun eliminarFicha(idFicha: Int)
+
 
     @Transaction
     suspend fun guardarFichaCompleta(

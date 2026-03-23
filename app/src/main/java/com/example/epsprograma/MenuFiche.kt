@@ -2,7 +2,6 @@ package com.example.epsprograma
 
 import android.content.Intent
 import android.os.Bundle
-import android.util.Log
 import androidx.activity.ComponentActivity
 import androidx.activity.OnBackPressedCallback
 import androidx.activity.compose.setContent
@@ -22,10 +21,8 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.example.epsprograma.data.local.Ficha
-import com.example.epsprograma.data.local.InfoFichaDao
 import com.example.epsprograma.data.local.InfoPE
-import com.example.epsprograma.data.local.InfoPredioData
-import com.example.epsprograma.data.local.Usuario
+import com.example.epsprograma.data.local.Suministro
 import com.example.epsprograma.data.model.AppDatabase
 import com.google.gson.Gson
 import kotlinx.coroutines.Dispatchers
@@ -64,6 +61,7 @@ class MenuFiche : ComponentActivity() {
                 val infoDao = db.InfoFichaDao()
 
                 if (infoData?.data != null) {
+                    infoDao.borrarTodoMiCausa()
                     infoData.data.condicionPredio?.forEach {
                         infoDao.InstertarTiposPredio(it.id_tPredio, it.nombre_tPredio ?: "")
                     }
@@ -90,7 +88,6 @@ class MenuFiche : ComponentActivity() {
                     }
                 }
 
-                // FIX: buscar la última ficha no finalizada en Room
                 fichaPendiente = withContext(Dispatchers.IO) {
                     db.fichaDao().obtenerUltimaFichaIncompleta()
                 }
@@ -132,21 +129,35 @@ class MenuFiche : ComponentActivity() {
                     ) {
                         Spacer(modifier = Modifier.height(8.dp))
 
-                        // NUEVA FICHA
                         Button(
                             onClick = {
                                 scope.launch {
-                                    val nuevaFicha = Ficha(
-                                        id_ficha         = 0,
-                                        nombre_inspector = nombreUsuario,
-                                        id_inspector     = 1,
-                                        DNI_inspector    = "",
-                                        firma_inspector  = "",
-                                        id_eps           = 1,
-                                        id_suministro    = 1,
-                                        estaAcabado      = false
-                                    )
                                     val idGenerado = withContext(Dispatchers.IO) {
+                                        val suministroDao = db.suministroDao()
+                                        if (suministroDao.obtenrPorId(1) == null) {
+                                            suministroDao.insertarSiNoExiste(
+                                                Suministro(
+                                                    id_suministro       = 1,
+                                                    id_ruta             = null,
+                                                    codigo_usuario      = null,
+                                                    nombre_completo     = null,
+                                                    direccion           = null,
+                                                    referencia_direccion = null,
+                                                    latitud_predio      = null,
+                                                    longitud_predio     = null
+                                                )
+                                            )
+                                        }
+                                        val nuevaFicha = Ficha(
+                                            id_ficha         = 0,
+                                            nombre_inspector = nombreUsuario,
+                                            id_inspector     = 1,
+                                            DNI_inspector    = "",
+                                            firma_inspector  = "",
+                                            id_eps           = 1,
+                                            id_suministro    = 1,
+                                            estaAcabado      = false
+                                        )
                                         db.fichaDao().insertFicha(nuevaFicha).toInt()
                                     }
                                     val i = Intent(this@MenuFiche, PaginaFicha::class.java).apply {
@@ -169,7 +180,6 @@ class MenuFiche : ComponentActivity() {
                             Text("Nueva Ficha", fontSize = 16.sp)
                         }
 
-                        // FIX: CONTINUAR FICHA — solo habilitado si hay una ficha pendiente
                         Button(
                             onClick = {
                                 val ficha = fichaPendiente ?: return@Button

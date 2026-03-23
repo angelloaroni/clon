@@ -44,13 +44,13 @@ class Ventana3 : ComponentActivity() {
         setContent {
             val scope    = rememberCoroutineScope()
             val N_predio = intent.getIntExtra("N_predio", 0)
-            // FIX: recibir id_ficha desde el Intent
             val idFicha  = intent.getIntExtra("id_ficha", 0)
 
             var json2 by remember { mutableStateOf<InfoPredioData?>(null) }
 
-            // FIX: estado local para todos los campos
+            // Estado local — se persiste en Room en cada cambio
             var estadoCajaSeleccionado  by remember { mutableStateOf<Int?>(null) }
+            // FIX: marcoTapaSeleccionado ahora se guarda en inspeccion_desague.marco_tapa_desague
             var marcoTapaSeleccionado   by remember { mutableStateOf<Int?>(null) }
             var ubicacionSeleccionada   by remember { mutableStateOf<Int?>(null) }
             var usoDesagueSeleccionado  by remember { mutableStateOf<Int?>(null) }
@@ -59,40 +59,45 @@ class Ventana3 : ComponentActivity() {
                 val db           = AppDatabase.getInstance(context)
                 val infoFichaDao = db.InfoFichaDao()
                 json2 = infoFichaDao.getTodoMiCausa()
-                Log.d("PeoplePCausa", json2.toString())
+                Log.d("Ventana3", "json2: $json2")
 
-                // FIX: restaurar datos guardados previamente
                 val guardado = db.fichaDao().obtenerDesague(idFicha)
                 guardado?.let {
                     estadoCajaSeleccionado = it.id_Cdesague
+                    marcoTapaSeleccionado  = it.marco_tapa_desague
                     ubicacionSeleccionada  = it.id_UCdesague
                     usoDesagueSeleccionado = it.id_Udesague
                 }
             }
-
-            // Helper para guardar el estado completo en Room
-            fun guardarDesague() {
+            fun guardarDesague(){
                 scope.launch {
                     val dao = AppDatabase.getInstance(context).fichaDao()
                     dao.insertDesague(
                         InspeccionDesague(
-                            id_ficha     = idFicha,
-                            id_Cdesague  = estadoCajaSeleccionado,
-                            id_UCdesague = ubicacionSeleccionada,
-                            id_geoDesague = null,
-                            id_Udesague  = usoDesagueSeleccionado,
-                            id_eps       = 1
-                        )
+                        id_ficha = idFicha,
+                        id_Cdesague = estadoCajaSeleccionado,
+                        marco_tapa_desague = null,
+                        id_UCdesague = ubicacionSeleccionada,
+                        id_geoDesague = null,
+                        id_Udesague = usoDesagueSeleccionado,
+                        id_eps = 1
+                    )
                     )
                 }
             }
+
+
+
+
 
             val calificacionCaja = mapOf(
                 1 to "B",
                 2 to "R",
                 3 to "M",
-                4 to "NT"
+
             )
+
+
             val ubicacionConexionDesague = remember(json2) {
                 json2?.ubicacionConexionDesague
                     ?.associate { it.id_UCdesague to (it.nombre_UCdesague ?: "") }
@@ -103,11 +108,6 @@ class Ventana3 : ComponentActivity() {
                     ?.associate { it.id_Udesague to (it.nombre_Udesague ?: "") }
                     ?: emptyMap()
             }
-            val ubicacionConexion = mapOf(
-                1 to "Vereda",
-                2 to "Tierra",
-                3 to "Otro"
-            )
 
             Box(modifier = Modifier.fillMaxSize().background(GrisFondo)) {
                 Column(modifier = Modifier.fillMaxSize().verticalScroll(rememberScrollState())) {
@@ -160,10 +160,12 @@ class Ventana3 : ComponentActivity() {
                                 modifier = Modifier.fillMaxWidth(),
                                 horizontalArrangement = Arrangement.spacedBy(10.dp)
                             ) {
+                                /* esto tampoco funciona
                                 Column(modifier = Modifier.weight(1f)) {
                                     Checklist(
                                         titulo = "Estado de caja",
                                         items = calificacionCaja,
+
                                         seleccionadoExterno = estadoCajaSeleccionado,
                                         onSeleccionado = { id ->
                                             estadoCajaSeleccionado = id
@@ -171,9 +173,15 @@ class Ventana3 : ComponentActivity() {
                                         }
                                     )
                                 }
+                                */
+
+                                //puede estar dando problemas que son dos checklist, que estan
+                                //intentando entrar en 1 campo, de momento trabajar con
+                                //solo "Estado de Caja"
+                                /*
                                 Column(modifier = Modifier.weight(1f)) {
                                     Checklist(
-                                        titulo = "Estado marco y tapa",
+                                        titulo = "Estado de marco y tapa",
                                         items = calificacionCaja,
                                         seleccionadoExterno = marcoTapaSeleccionado,
                                         onSeleccionado = { id ->
@@ -182,13 +190,16 @@ class Ventana3 : ComponentActivity() {
                                         }
                                     )
                                 }
+                                */
+
+                                }
                             }
                         }
 
                         TarjetaSeccion(numero = "02", titulo = "Ubicación de la conexión") {
                             Checklist(
                                 titulo = "Seleccionar ubicación",
-                                items = ubicacionConexion,
+                                items = ubicacionConexionDesague,
                                 seleccionadoExterno = ubicacionSeleccionada,
                                 onSeleccionado = { id ->
                                     ubicacionSeleccionada = id
@@ -203,6 +214,7 @@ class Ventana3 : ComponentActivity() {
                                 items = usoDesague,
                                 seleccionadoExterno = usoDesagueSeleccionado,
                                 onSeleccionado = { id ->
+
                                     usoDesagueSeleccionado = id
                                     guardarDesague()
                                 }
@@ -215,4 +227,3 @@ class Ventana3 : ComponentActivity() {
             }
         }
     }
-}

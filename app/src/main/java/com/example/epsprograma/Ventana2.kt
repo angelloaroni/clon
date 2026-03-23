@@ -23,6 +23,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.example.epsprograma.data.local.ConexionAguaPredio
 import com.example.epsprograma.data.local.InfoPredioData
+import com.example.epsprograma.data.local.MedidorPredio
 import com.example.epsprograma.data.model.AppDatabase
 import kotlinx.coroutines.launch
 
@@ -49,20 +50,20 @@ class Ventana2 : ComponentActivity() {
         setContent {
             val scope    = rememberCoroutineScope()
             val N_predio = intent.getIntExtra("N_predio", 0)
-            // FIX: recibir id_ficha desde el Intent
             val idFicha  = intent.getIntExtra("id_ficha", 0)
 
             var json2 by remember { mutableStateOf<InfoPredioData?>(null) }
 
-            // FIX: estado local para todos los campos — se persiste en Room en cada cambio
+            // Estado local — se persiste en Room en cada cambio
             var ubicacionSeleccionada   by remember { mutableStateOf<Int?>(null) }
             var situacionSeleccionada   by remember { mutableStateOf<Int?>(null) }
             var estadoCajaSeleccionado  by remember { mutableStateOf<Int?>(null) }
             var marcoTapaSeleccionado   by remember { mutableStateOf<Int?>(null) }
             var ubicacionDesague        by remember { mutableStateOf<Int?>(null) }
-            var materialPista           by remember { mutableStateOf("") }
+            var materialPista           by remember { mutableStateOf<Int?>(null) }
             var materialVereda          by remember { mutableStateOf<Int?>(null) }
             var impedimentoSeleccionado by remember { mutableStateOf<Int?>(null) }
+            // FIX: campos de medidor — ahora se guardan en Room al presionar el botón
             var numeroMedidor           by remember { mutableStateOf("") }
             var lecturaMedidor          by remember { mutableStateOf("") }
 
@@ -72,37 +73,61 @@ class Ventana2 : ComponentActivity() {
                 json2 = infoFichaDao.getTodoMiCausa()
                 Log.d("Ventana2", "json2: $json2")
 
-                // FIX: restaurar datos guardados previamente
+                // Restaurar datos de conexión de agua
                 val guardado = db.fichaDao().obtenerConexionAgua(idFicha)
                 guardado?.let {
                     ubicacionSeleccionada   = it.id_Uconexion
                     situacionSeleccionada   = it.id_Sconexion
                     estadoCajaSeleccionado  = it.id_estado_caja
+                    marcoTapaSeleccionado   = it.material_vereda?.toIntOrNull()
                     ubicacionDesague        = it.id_UCdesague_agua
+                    materialPista           = it.material_pista?.toIntOrNull()
                     impedimentoSeleccionado = it.id_Dconexion
-                    materialPista           = it.material_pista ?: ""
+                }
+
+                // FIX: restaurar datos del medidor guardados en esta ventana
+                val medidorGuardado = db.fichaDao().obtenerMedidor(idFicha)
+                medidorGuardado?.let {
+                    numeroMedidor  = it.numero_medidor ?: ""
+                    lecturaMedidor = it.lectura_medidor?.toString() ?: ""
                 }
             }
 
-            // Helper para guardar el estado completo en Room
+            // Guarda el estado completo de conexión de agua en Room — se llama en cada cambio
             fun guardarConexion() {
                 scope.launch {
                     val dao = AppDatabase.getInstance(context).fichaDao()
                     dao.insertConexionAgua(
                         ConexionAguaPredio(
-                            id_ficha        = idFicha,
-                            id_Uconexion    = ubicacionSeleccionada,
-                            id_geoConexion  = null,
-                            id_Sconexion    = situacionSeleccionada,
-                            id_estado_caja  = estadoCajaSeleccionado,
-                            id_Lconexion    = null,
-                            id_Dconexion    = impedimentoSeleccionado,
+                            id_ficha          = idFicha,
+                            id_Uconexion      = ubicacionSeleccionada,
+                            id_geoConexion    = null,
+                            id_Sconexion      = situacionSeleccionada,
+                            id_estado_caja    = estadoCajaSeleccionado,
+                            id_Lconexion      = null,
+                            id_Dconexion      = impedimentoSeleccionado,
                             id_UCdesague_agua = ubicacionDesague,
-                            material_pista  = materialPista,
-                            material_vereda = marcoTapaSeleccionado?.toString(),
+                            material_pista    = materialPista?.toString(),
+                            material_vereda   = marcoTapaSeleccionado?.toString(),
+                            id_eps            = 1
+                        )
+                    )
+                }
+            }
+
+            // FIX: guarda el medidor en Room — llamado desde el botón "Guardar Datos Medidor"
+            fun guardarMedidor() {
+                scope.launch {
+                    val dao = AppDatabase.getInstance(context).medidorPredioDao()
+                    dao.upsert(
+                        MedidorPredio(
+                            id_ficha        = idFicha,
+                            numero_medidor  = numeroMedidor,
+                            lectura_medidor = lecturaMedidor.toDoubleOrNull(),
                             id_eps          = 1
                         )
                     )
+                    Log.d("Ventana2", "Medidor guardado: $numeroMedidor / $lecturaMedidor")
                 }
             }
 
@@ -130,7 +155,7 @@ class Ventana2 : ComponentActivity() {
                     ?: emptyMap()
             }
 
-            Log.d("Ventana2", "impedimentos: ${json2?.datosConexionImpedimentos.toString()}")
+            Log.d("Ventana2", "impedimentos: ${json2?.datosConexionImpedimentos}")
 
             val calificacionEstadoCaja = mapOf(
                 1 to "B",
@@ -209,7 +234,6 @@ class Ventana2 : ComponentActivity() {
                         verticalArrangement = Arrangement.spacedBy(14.dp)
                     ) {
                         TarjetaSeccion(numero = "01", titulo = "Ubicación de la conexión") {
-                            // FIX: onSeleccionado guarda en Room
                             Checklist(
                                 titulo = "Seleccionar ubicación",
                                 items = existeConexion,
@@ -282,9 +306,9 @@ class Ventana2 : ComponentActivity() {
                             Checklist(
                                 titulo = "Seleccionar material",
                                 items = materialFrentePredio,
-                                seleccionadoExterno = materialPista.toIntOrNull(),
+                                seleccionadoExterno = materialPista,
                                 onSeleccionado = { id ->
-                                    materialPista = id.toString()
+                                    materialPista = id
                                     guardarConexion()
                                 }
                             )
@@ -315,7 +339,6 @@ class Ventana2 : ComponentActivity() {
                             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                                 Column(modifier = Modifier.weight(1f)) {
                                     Text("Número", fontSize = 12.sp, color = GrisTexto)
-                                    // FIX: valorExterno y onGuardado conectados al estado local
                                     EscribirParametro(
                                         valorExterno = numeroMedidor,
                                         onGuardado   = { numeroMedidor = it }
@@ -328,6 +351,15 @@ class Ventana2 : ComponentActivity() {
                                         onGuardado   = { lecturaMedidor = it }
                                     )
                                 }
+                            }
+                            Spacer(modifier = Modifier.height(8.dp))
+                            // FIX: botón que persiste el medidor en Room
+                            Button(
+                                onClick = { guardarMedidor() },
+                                modifier = Modifier.fillMaxWidth(),
+                                colors = ButtonDefaults.buttonColors(containerColor = AzulMedio)
+                            ) {
+                                Text("Guardar Datos Medidor", color = Blanco)
                             }
                             UtilizarCamara("Evidencia medidor libre acceso $N_predio")
                             Spacer(modifier = Modifier.height(8.dp))

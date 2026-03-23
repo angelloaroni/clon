@@ -1,8 +1,5 @@
 package com.example.epsprograma
 
-// ✅ ACTUALIZADO — restaurada la lógica de sesión persistente offline:
-// al abrir la app se verifica si hay un usuario guardado en Room,
-// si existe se salta directo al menú sin pasar por el login.
 
 import android.content.Intent
 import android.os.Bundle
@@ -28,6 +25,7 @@ import com.example.epsprograma.data.api.RetrofitClient
 import com.example.epsprograma.data.local.Usuario
 import kotlinx.coroutines.launch
 import com.google.gson.Gson
+import kotlinx.coroutines.withContext
 
 private val AzulOscuro = Color(0xFF0D3B66)
 private val AzulMedio  = Color(0xFF1A6BAA)
@@ -72,10 +70,11 @@ class MainActivity : ComponentActivity() {
     }
 
     private fun mostrarLogin(usuarioDao: com.example.epsprograma.data.local.UsuarioDao) {
+
         setContent {
             val coroutineScope = rememberCoroutineScope()
             val context        = LocalContext.current
-
+            val db = RetrofitClient.getDatabase(context)
             var usuario    by remember { mutableStateOf("") }
             var contrasena by remember { mutableStateOf("") }
             var cargando   by remember { mutableStateOf(false) }
@@ -243,6 +242,23 @@ class MainActivity : ComponentActivity() {
                                     } else {
                                         Text("Ingresar", fontSize = 16.sp)
                                     }
+                                }
+                                Button(
+                                    onClick = {
+                                        coroutineScope.launch {
+                                            withContext(kotlinx.coroutines.Dispatchers.IO) {
+                                                db.clearAllTables()
+                                            }
+                                        }
+                                    },
+                                    shape = RoundedCornerShape(8.dp),
+                                    colors = ButtonDefaults.buttonColors(
+                                        containerColor = Color(0xFFD32F2F),
+                                        contentColor = Blanco
+                                    ),
+                                    modifier = Modifier.fillMaxWidth()
+                                ) {
+                                    Text("Reset DB", fontSize = 14.sp)
                                 }
                             }
                         }

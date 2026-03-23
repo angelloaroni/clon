@@ -60,6 +60,7 @@ data class Ficha(
     val firma_inspector: String?,
     val id_eps: Int,
     val id_suministro: Int,
+    // true cuando el inspector termina de llenar todas las secciones y presiona "Enviar"
     val estaAcabado: Boolean
 )
 
@@ -279,7 +280,6 @@ data class ConexionAguaPredio(
     val id_estado_caja: Int?,
     val id_Lconexion: Int?,
     val id_Dconexion: Int?,
-    // FIX: campo agregado para guardar la ubicación del desagüe capturada en Ventana2
     val id_UCdesague_agua: Int?,
     val material_pista: String?,
     val material_vereda: String?,
@@ -368,6 +368,7 @@ data class UsoDesague(
 data class InspeccionDesague(
     val id_ficha: Int,
     val id_Cdesague: Int?,
+    val marco_tapa_desague: Int?,
     val id_UCdesague: Int?,
     val id_geoDesague: Int?,
     val id_Udesague: Int?,

@@ -32,8 +32,7 @@ import com.example.epsprograma.data.local.*
         evidencia::class,
         Suministro::class
     ],
-    // FIX: versión incrementada a 7 por nueva columna id_UCdesague_agua en ConexionAguaPredio
-    version = 7,
+    version = 9,
     exportSchema = false
 )
 abstract class AppDatabase : RoomDatabase() {
