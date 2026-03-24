@@ -47,19 +47,26 @@ class Ventana3 : ComponentActivity() {
             val idFicha  = intent.getIntExtra("id_ficha", 0)
 
             var json2 by remember { mutableStateOf<InfoPredioData?>(null) }
+            var mostrarContenido by remember { mutableStateOf(false) }
 
-            // Estado local — se persiste en Room en cada cambio
             var estadoCajaSeleccionado  by remember { mutableStateOf<Int?>(null) }
-            // FIX: marcoTapaSeleccionado ahora se guarda en inspeccion_desague.marco_tapa_desague
             var marcoTapaSeleccionado   by remember { mutableStateOf<Int?>(null) }
             var ubicacionSeleccionada   by remember { mutableStateOf<Int?>(null) }
             var usoDesagueSeleccionado  by remember { mutableStateOf<Int?>(null) }
 
             LaunchedEffect(Unit) {
-                val db           = AppDatabase.getInstance(context)
+                val db = AppDatabase.getInstance(context)
+
+                // LÓGICA DE SEGURIDAD: Si el predio no está ubicado, cerramos.
+                val condicion = db.fichaDao().obtenerCondicion(idFicha)
+                if (condicion?.id_tPredio == 1) {
+                    finish()
+                } else {
+                    mostrarContenido = true
+                }
+
                 val infoFichaDao = db.InfoFichaDao()
                 json2 = infoFichaDao.getTodoMiCausa()
-                Log.d("Ventana3", "json2: $json2")
 
                 val guardado = db.fichaDao().obtenerDesague(idFicha)
                 guardado?.let {
@@ -69,161 +76,63 @@ class Ventana3 : ComponentActivity() {
                     usoDesagueSeleccionado = it.id_Udesague
                 }
             }
+
             fun guardarDesague(){
                 scope.launch {
                     val dao = AppDatabase.getInstance(context).fichaDao()
                     dao.insertDesague(
                         InspeccionDesague(
-                        id_ficha = idFicha,
-                        id_Cdesague = estadoCajaSeleccionado,
-                        marco_tapa_desague = null,
-                        id_UCdesague = ubicacionSeleccionada,
-                        id_geoDesague = null,
-                        id_Udesague = usoDesagueSeleccionado,
-                        id_eps = 1
-                    )
+                            id_ficha = idFicha,
+                            id_Cdesague = estadoCajaSeleccionado,
+                            marco_tapa_desague = marcoTapaSeleccionado,
+                            id_UCdesague = ubicacionSeleccionada,
+                            id_geoDesague = null,
+                            id_Udesague = usoDesagueSeleccionado,
+                            id_eps = 1
+                        )
                     )
                 }
             }
 
+            if (mostrarContenido) {
+                val calificacionCaja = mapOf(1 to "B", 2 to "R", 3 to "M")
+                val ubicacionConexionDesague = remember(json2) {
+                    json2?.ubicacionConexionDesague?.associate { it.id_UCdesague to (it.nombre_UCdesague ?: "") } ?: emptyMap()
+                }
+                val usoDesague = remember(json2) {
+                    json2?.usoDesague?.associate { it.id_Udesague to (it.nombre_Udesague ?: "") } ?: emptyMap()
+                }
 
-
-
-
-            val calificacionCaja = mapOf(
-                1 to "B",
-                2 to "R",
-                3 to "M",
-
-            )
-
-
-            val ubicacionConexionDesague = remember(json2) {
-                json2?.ubicacionConexionDesague
-                    ?.associate { it.id_UCdesague to (it.nombre_UCdesague ?: "") }
-                    ?: emptyMap()
-            }
-            val usoDesague = remember(json2) {
-                json2?.usoDesague
-                    ?.associate { it.id_Udesague to (it.nombre_Udesague ?: "") }
-                    ?: emptyMap()
-            }
-
-            Box(modifier = Modifier.fillMaxSize().background(GrisFondo)) {
-                Column(modifier = Modifier.fillMaxSize().verticalScroll(rememberScrollState())) {
-
-                    Box(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .background(Brush.horizontalGradient(listOf(AzulOscuro, AzulMedio)))
-                            .padding(horizontal = 24.dp, vertical = 28.dp)
-                    ) {
-                        Column {
-                            Text(
-                                text = "Predio N° $N_predio",
-                                color = Color(0xFF90CAF9),
-                                fontSize = 13.sp,
-                                fontWeight = FontWeight.Medium,
-                                letterSpacing = 1.5.sp
-                            )
-                            Spacer(modifier = Modifier.height(4.dp))
-                            Text(
-                                text = "Inspección a la\nConexión Desagüe",
-                                color = Blanco,
-                                fontSize = 26.sp,
-                                fontWeight = FontWeight.Bold,
-                                lineHeight = 32.sp
-                            )
-                        }
-
-                        Button(
-                            onClick = { finish() },
-                            modifier = Modifier.align(Alignment.TopEnd),
-                            shape = RoundedCornerShape(10.dp),
-                            colors = ButtonDefaults.buttonColors(
-                                containerColor = Color(0x33FFFFFF),
-                                contentColor = Blanco
-                            ),
-                            contentPadding = PaddingValues(horizontal = 16.dp, vertical = 10.dp)
-                        ) {
-                            Text(text = "← Volver", fontSize = 15.sp, fontWeight = FontWeight.SemiBold)
-                        }
-                    }
-
-                    Column(
-                        modifier = Modifier.padding(16.dp),
-                        verticalArrangement = Arrangement.spacedBy(14.dp)
-                    ) {
-
-                        TarjetaSeccion(numero = "01", titulo = "Estado de caja, marco y tapa") {
-                            Row(
-                                modifier = Modifier.fillMaxWidth(),
-                                horizontalArrangement = Arrangement.spacedBy(10.dp)
-                            ) {
-                                /* esto tampoco funciona
-                                Column(modifier = Modifier.weight(1f)) {
-                                    Checklist(
-                                        titulo = "Estado de caja",
-                                        items = calificacionCaja,
-
-                                        seleccionadoExterno = estadoCajaSeleccionado,
-                                        onSeleccionado = { id ->
-                                            estadoCajaSeleccionado = id
-                                            guardarDesague()
-                                        }
-                                    )
-                                }
-                                */
-
-                                //puede estar dando problemas que son dos checklist, que estan
-                                //intentando entrar en 1 campo, de momento trabajar con
-                                //solo "Estado de Caja"
-                                /*
-                                Column(modifier = Modifier.weight(1f)) {
-                                    Checklist(
-                                        titulo = "Estado de marco y tapa",
-                                        items = calificacionCaja,
-                                        seleccionadoExterno = marcoTapaSeleccionado,
-                                        onSeleccionado = { id ->
-                                            marcoTapaSeleccionado = id
-                                            guardarDesague()
-                                        }
-                                    )
-                                }
-                                */
-
-                                }
+                Box(modifier = Modifier.fillMaxSize().background(GrisFondo)) {
+                    Column(modifier = Modifier.fillMaxSize().verticalScroll(rememberScrollState())) {
+                        Box(modifier = Modifier.fillMaxWidth().background(Brush.horizontalGradient(listOf(AzulOscuro, AzulMedio))).padding(horizontal = 24.dp, vertical = 28.dp)) {
+                            Column {
+                                Text(text = "Predio N° $N_predio", color = Color(0xFF90CAF9), fontSize = 13.sp, fontWeight = FontWeight.Medium)
+                                Text(text = "Inspección a la\nConexión Desagüe", color = Blanco, fontSize = 26.sp, fontWeight = FontWeight.Bold)
+                            }
+                            Button(onClick = { finish() }, modifier = Modifier.align(Alignment.TopEnd), colors = ButtonDefaults.buttonColors(containerColor = Color(0x33FFFFFF))) {
+                                Text(text = "← Volver")
                             }
                         }
 
-                        TarjetaSeccion(numero = "02", titulo = "Ubicación de la conexión") {
-                            Checklist(
-                                titulo = "Seleccionar ubicación",
-                                items = ubicacionConexionDesague,
-                                seleccionadoExterno = ubicacionSeleccionada,
-                                onSeleccionado = { id ->
-                                    ubicacionSeleccionada = id
-                                    guardarDesague()
+                        Column(modifier = Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(14.dp)) {
+                            TarjetaSeccion(numero = "01", titulo = "Estado de caja, marco y tapa") {
+                                Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                                    Column(modifier = Modifier.weight(1f)) { Checklist("Estado de caja", calificacionCaja, estadoCajaSeleccionado) { id -> estadoCajaSeleccionado = id; guardarDesague() } }
+                                    Column(modifier = Modifier.weight(1f)) { Checklist("Estado de marco y tapa", calificacionCaja, marcoTapaSeleccionado) { id -> marcoTapaSeleccionado = id; guardarDesague() } }
                                 }
-                            )
+                            }
+                            TarjetaSeccion(numero = "02", titulo = "Ubicación de la conexión") {
+                                Checklist("Seleccionar ubicación", ubicacionConexionDesague, ubicacionSeleccionada) { id -> ubicacionSeleccionada = id; guardarDesague() }
+                            }
+                            TarjetaSeccion(numero = "03", titulo = "Uso del desagüe") {
+                                Checklist("Seleccionar uso", usoDesague, usoDesagueSeleccionado) { id -> usoDesagueSeleccionado = id; guardarDesague() }
+                            }
+                            Spacer(modifier = Modifier.height(24.dp))
                         }
-
-                        TarjetaSeccion(numero = "03", titulo = "Uso del desagüe") {
-                            Checklist(
-                                titulo = "Seleccionar uso",
-                                items = usoDesague,
-                                seleccionadoExterno = usoDesagueSeleccionado,
-                                onSeleccionado = { id ->
-
-                                    usoDesagueSeleccionado = id
-                                    guardarDesague()
-                                }
-                            )
-                        }
-
-                        Spacer(modifier = Modifier.height(24.dp))
                     }
                 }
             }
         }
     }
+}

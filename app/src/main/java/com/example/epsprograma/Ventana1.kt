@@ -77,7 +77,6 @@ class Ventana1 : ComponentActivity() {
 
                 json2 = infoFichaDao.getTodoMiCausa()
 
-                // Restaurar condición del predio guardada previamente
                 val guardado = db.condicionPredioDao().obtenerPorFicha(idFicha)
                 guardado?.let {
                     tipoPredioId   = it.id_tPredio
@@ -85,7 +84,6 @@ class Ventana1 : ComponentActivity() {
                     actividadPredioId = it.id_acPredio
                 }
 
-                // FIX: restaurar datos del medidor guardados previamente
                 val medidorGuardado = db.medidorPredioDao().obtenerPorFicha(idFicha)
                 medidorGuardado?.let {
                     numeroMedidor  = it.numero_medidor ?: ""
@@ -108,8 +106,6 @@ class Ventana1 : ComponentActivity() {
                     ?.associate { it.id_acPredio to (it.nombre_acPredio ?: "") }
                     ?: emptyMap()
             }
-
-            Log.d("Jodete", "json2: $json2")
 
             Box(modifier = Modifier.fillMaxSize().background(GrisFondo1)) {
                 Column(modifier = Modifier.fillMaxSize().verticalScroll(rememberScrollState())) {
@@ -164,14 +160,20 @@ class Ventana1 : ComponentActivity() {
                                 seleccionadoExterno = tipoPredioId,
                                 onSeleccionado = { id ->
                                     tipoPredioId = id
+
+                                    // Si es ID 1 (Predio No Ubicado), habitabilidad es false.
+                                    // De lo contrario, por defecto asumimos habitado o mantenemos estado.
+                                    val esHabitado = (id != 1)
+                                    if (!esHabitado) predioHabitado = false
+
                                     scope.launch {
                                         val dao = AppDatabase.getInstance(context).condicionPredioDao()
                                         dao.upsert(
                                             CondicionPredio(
                                                 id_ficha       = idFicha,
                                                 id_tPredio     = id,
-                                                predio_habitado = predioHabitado ?: false,
-                                                id_acPredio    = actividadPredioId,
+                                                predio_habitado = predioHabitado ?: true,
+                                                id_acPredio    = if (esHabitado) actividadPredioId else null,
                                                 id_geoPredio   = null,
                                                 id_eps         = 1
                                             )
@@ -179,98 +181,109 @@ class Ventana1 : ComponentActivity() {
                                     }
                                 }
                             )
-                        }
 
-                        TarjetaSeccion1(numero = "02", titulo = "Predio habitado") {
-                            ValorTrueOFalse(
-                                valorExterno = predioHabitado,
-                                onSeleccionado = { valor ->
-                                    predioHabitado = valor
-                                    scope.launch {
-                                        val dao = AppDatabase.getInstance(context).condicionPredioDao()
-                                        dao.upsert(
-                                            CondicionPredio(
-                                                id_ficha        = idFicha,
-                                                id_tPredio      = tipoPredioId,
-                                                predio_habitado = valor,
-                                                id_acPredio     = actividadPredioId,
-                                                id_geoPredio    = null,
-                                                id_eps          = 1
-                                            )
-                                        )
-                                    }
-                                }
-                            )
-                        }
-
-                        TarjetaSeccion1(numero = "03", titulo = "Actividad en cualquier piso") {
-                            Checklist(
-                                titulo = "Tipo Predio",
-                                items = actividadPredio2,
-                                seleccionadoExterno = actividadPredioId,
-                                onSeleccionado = { id ->
-                                    actividadPredioId = id
-                                    scope.launch {
-                                        val dao = AppDatabase.getInstance(context).condicionPredioDao()
-                                        dao.upsert(
-                                            CondicionPredio(
-                                                id_ficha        = idFicha,
-                                                id_tPredio      = tipoPredioId,
-                                                predio_habitado = predioHabitado ?: false,
-                                                id_acPredio     = id,
-                                                id_geoPredio    = null,
-                                                id_eps          = 1
-                                            )
-                                        )
-                                    }
-                                }
-                            )
-                            Spacer(modifier = Modifier.height(8.dp))
-                            EvidenciaLabel1()
-                            UtilizarCamara(texto = "Evidencia_predio$N_predio")
-                        }
-
-                        TarjetaSeccion1(numero = "04", titulo = "Datos de medidor de energía") {
-                            CampoMedidor(label = "Número") {
-                                EscribirParametro(
-                                    valorExterno = numeroMedidor,
-                                    onGuardado   = { numeroMedidor = it }
-                                )
+                            // Evidencia especial si es ID 1
+                            if (tipoPredioId == 1) {
+                                Spacer(modifier = Modifier.height(12.dp))
+                                EvidenciaLabel1()
+                                UtilizarCamara(texto = "Evidencia_predio$N_predio")
                             }
-                            Spacer(modifier = Modifier.height(8.dp))
-                            CampoMedidor(label = "Lectura actual") {
-                                EscribirParametro(
-                                    valorExterno = lecturaMedidor,
-                                    onGuardado   = { lecturaMedidor = it }
+                        }
+
+                        // LÓGICA DE VISIBILIDAD: Se muestra si es null (default) o si NO es ID 1
+                        if (tipoPredioId == null || tipoPredioId != 1) {
+
+                            TarjetaSeccion1(numero = "02", titulo = "Predio habitado") {
+                                ValorTrueOFalse(
+                                    valorExterno = predioHabitado,
+                                    onSeleccionado = { valor ->
+                                        predioHabitado = valor
+                                        scope.launch {
+                                            val dao = AppDatabase.getInstance(context).condicionPredioDao()
+                                            dao.upsert(
+                                                CondicionPredio(
+                                                    id_ficha        = idFicha,
+                                                    id_tPredio      = tipoPredioId,
+                                                    predio_habitado = valor,
+                                                    id_acPredio     = actividadPredioId,
+                                                    id_geoPredio    = null,
+                                                    id_eps          = 1
+                                                )
+                                            )
+                                        }
+                                    }
                                 )
                             }
 
-                            Button(
-                                onClick = {
-                                    scope.launch {
-                                        val dao = AppDatabase.getInstance(context).medidorPredioDao()
-                                        dao.upsert(
-                                            MedidorPredio(
-                                                id_ficha        = idFicha,
-                                                numero_medidor  = numeroMedidor,
-                                                lectura_medidor = lecturaMedidor.toDoubleOrNull(),
-                                                id_eps          = 1
+                            TarjetaSeccion1(numero = "03", titulo = "Actividad en cualquier piso") {
+                                Checklist(
+                                    titulo = "Tipo Predio",
+                                    items = actividadPredio2,
+                                    seleccionadoExterno = actividadPredioId,
+                                    onSeleccionado = { id ->
+                                        actividadPredioId = id
+                                        scope.launch {
+                                            val dao = AppDatabase.getInstance(context).condicionPredioDao()
+                                            dao.upsert(
+                                                CondicionPredio(
+                                                    id_ficha        = idFicha,
+                                                    id_tPredio      = tipoPredioId,
+                                                    predio_habitado = predioHabitado ?: true,
+                                                    id_acPredio     = id,
+                                                    id_geoPredio    = null,
+                                                    id_eps          = 1
+                                                )
                                             )
-                                        )
-                                        Log.d("Medidor", "Datos del medidor guardados")
+                                        }
                                     }
-                                },
-                                modifier = Modifier
-                                    .fillMaxWidth()
-                                    .padding(vertical = 8.dp),
-                                colors = ButtonDefaults.buttonColors(containerColor = AzulMedio1)
-                            ) {
-                                Text("Guardar Datos Medidor")
+                                )
+                                Spacer(modifier = Modifier.height(8.dp))
+                                EvidenciaLabel1()
+                                UtilizarCamara(texto = "Evidencia_predio$N_predio")
                             }
 
-                            Spacer(modifier = Modifier.height(8.dp))
-                            EvidenciaLabel1()
-                            UtilizarCamara(texto = "Evidencia_medidor$N_predio")
+                            TarjetaSeccion1(numero = "04", titulo = "Datos de medidor de energía") {
+                                CampoMedidor(label = "Número") {
+                                    EscribirParametro(
+                                        valorExterno = numeroMedidor,
+                                        onGuardado   = { numeroMedidor = it }
+                                    )
+                                }
+                                Spacer(modifier = Modifier.height(8.dp))
+                                CampoMedidor(label = "Lectura actual") {
+                                    EscribirParametro(
+                                        valorExterno = lecturaMedidor,
+                                        onGuardado   = { lecturaMedidor = it }
+                                    )
+                                }
+
+                                Button(
+                                    onClick = {
+                                        scope.launch {
+                                            val dao = AppDatabase.getInstance(context).medidorPredioDao()
+                                            dao.upsert(
+                                                MedidorPredio(
+                                                    id_ficha        = idFicha,
+                                                    numero_medidor  = numeroMedidor,
+                                                    lectura_medidor = lecturaMedidor.toDoubleOrNull(),
+                                                    id_eps          = 1
+                                                )
+                                            )
+                                            Log.d("Medidor", "Datos del medidor guardados")
+                                        }
+                                    },
+                                    modifier = Modifier
+                                        .fillMaxWidth()
+                                        .padding(vertical = 8.dp),
+                                    colors = ButtonDefaults.buttonColors(containerColor = AzulMedio1)
+                                ) {
+                                    Text("Guardar Datos Medidor")
+                                }
+
+                                Spacer(modifier = Modifier.height(8.dp))
+                                EvidenciaLabel1()
+                                UtilizarCamara(texto = "Evidencia_medidor$N_predio")
+                            }
                         }
 
                         Spacer(modifier = Modifier.height(24.dp))
