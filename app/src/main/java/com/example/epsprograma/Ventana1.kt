@@ -32,6 +32,7 @@ import androidx.compose.ui.platform.LocalContext
 import com.example.epsprograma.data.local.CondicionPredio
 import com.example.epsprograma.data.local.InfoPE
 import com.example.epsprograma.data.local.MedidorPredio
+import com.example.epsprograma.data.local.evidencia
 import com.example.epsprograma.data.model.AppDatabase
 import com.google.gson.Gson
 import kotlinx.coroutines.launch
@@ -77,6 +78,7 @@ class Ventana1 : ComponentActivity() {
 
                 json2 = infoFichaDao.getTodoMiCausa()
 
+                // Restaurar condición del predio guardada previamente
                 val guardado = db.condicionPredioDao().obtenerPorFicha(idFicha)
                 guardado?.let {
                     tipoPredioId   = it.id_tPredio
@@ -84,6 +86,7 @@ class Ventana1 : ComponentActivity() {
                     actividadPredioId = it.id_acPredio
                 }
 
+                // FIX: restaurar datos del medidor guardados previamente
                 val medidorGuardado = db.medidorPredioDao().obtenerPorFicha(idFicha)
                 medidorGuardado?.let {
                     numeroMedidor  = it.numero_medidor ?: ""
@@ -106,6 +109,8 @@ class Ventana1 : ComponentActivity() {
                     ?.associate { it.id_acPredio to (it.nombre_acPredio ?: "") }
                     ?: emptyMap()
             }
+
+            Log.d("Jodete", "json2: $json2")
 
             Box(modifier = Modifier.fillMaxSize().background(GrisFondo1)) {
                 Column(modifier = Modifier.fillMaxSize().verticalScroll(rememberScrollState())) {
@@ -186,7 +191,28 @@ class Ventana1 : ComponentActivity() {
                             if (tipoPredioId == 1) {
                                 Spacer(modifier = Modifier.height(12.dp))
                                 EvidenciaLabel1()
-                                UtilizarCamara(texto = "Evidencia_predio$N_predio")
+                                val db = AppDatabase.getInstance(context)
+                                UtilizarCamara(
+                                    texto = "Evidencia_predio$N_predio",
+                                    onFotoTomada = { ruta ->
+                                        scope.launch {
+                                            val evObj = evidencia(
+                                                tipo_evidencia  = "foto_predio",
+                                                ruta_evidencia  = ruta,
+                                                url_archivo     = null,
+                                                peso_archivo_kb = null,
+                                                hash_integridad = null,
+                                                fecha_registo   = null,
+                                                id_ficha        = idFicha
+                                            )
+                                            db.fichaDao().insertEvidencias(evObj)
+                                            Log.d("EVIDENCIA_TEST", "Ruta guardada (tipo 1): $ruta")
+                                            val lista = db.fichaDao().getAllEvidencias()
+                                            Log.d("EVIDENCIA_TEST", lista.toString())
+                                            Log.d("ROOM_TEST", "Evidencia predio tipo 1 guardada: $ruta")
+                                        }
+                                    }
+                                )
                             }
                         }
 
@@ -239,7 +265,32 @@ class Ventana1 : ComponentActivity() {
                                 )
                                 Spacer(modifier = Modifier.height(8.dp))
                                 EvidenciaLabel1()
-                                UtilizarCamara(texto = "Evidencia_predio$N_predio")
+                                val db = AppDatabase.getInstance(context)
+
+                                UtilizarCamara(
+                                    texto = "Evidencia_predio$N_predio",
+                                    onFotoTomada = { ruta ->
+
+                                        scope.launch {
+
+                                            val evObj = evidencia(
+                                                tipo_evidencia  = "foto_predio",
+                                                ruta_evidencia  = ruta,
+                                                url_archivo     = null,
+                                                peso_archivo_kb = null,
+                                                hash_integridad = null,
+                                                fecha_registo   = null,
+                                                id_ficha        = idFicha // 🔥 CLAVE
+                                            )
+
+                                            db.fichaDao().insertEvidencias(evObj)
+                                            Log.d("EVIDENCIA_TEST", "Ruta guardada: $ruta")
+                                            val lista = db.fichaDao().getAllEvidencias()
+                                            Log.d("EVIDENCIA_TEST", lista.toString())
+                                            Log.d("ROOM_TEST", "Evidencia guardada: $ruta")
+                                        }
+                                    }
+                                )
                             }
 
                             TarjetaSeccion1(numero = "04", titulo = "Datos de medidor de energía") {
@@ -282,7 +333,26 @@ class Ventana1 : ComponentActivity() {
 
                                 Spacer(modifier = Modifier.height(8.dp))
                                 EvidenciaLabel1()
-                                UtilizarCamara(texto = "Evidencia_medidor$N_predio")
+                                UtilizarCamara(
+                                    texto = "Evidencia_medidor$N_predio",
+                                    onFotoTomada = { ruta ->
+
+                                        scope.launch {
+
+                                            val evObj = evidencia(
+                                                tipo_evidencia  = "foto_medidor",
+                                                ruta_evidencia  = ruta,
+                                                url_archivo     = null,
+                                                peso_archivo_kb = null,
+                                                hash_integridad = null,
+                                                fecha_registo   = null,
+                                                id_ficha        = idFicha
+                                            )
+
+                                            Log.d("ROOM_TEST", "Evidencia medidor guardada")
+                                        }
+                                    }
+                                )
                             }
                         }
 

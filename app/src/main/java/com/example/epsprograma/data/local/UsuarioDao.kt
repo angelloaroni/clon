@@ -14,6 +14,6 @@ interface UsuarioDao{
     @Query("SELECT * FROM usuario")
     suspend fun getUsuarios(): List<Usuario>
 
-    @Query("DELETE FROM usuario") // elimina todos los registros
+    @Query("DELETE FROM usuario")
     suspend fun eliminarTodos()
 }

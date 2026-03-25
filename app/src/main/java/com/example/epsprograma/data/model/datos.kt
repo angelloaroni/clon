@@ -1,6 +1,7 @@
 package com.example.epsprograma.data.local
 
 import androidx.room.*
+import com.google.gson.annotations.SerializedName
 
 /* =========================
    USUARIO
@@ -142,9 +143,9 @@ data class GeoPredio(
 )
 data class CondicionPredio(
     val id_ficha: Int,
-    val id_tPredio: Int?,
+    @SerializedName("id_tPredio") val id_tPredio: Int?,
     val predio_habitado: Boolean,
-    val id_acPredio: Int?,
+    @SerializedName("id_acPredio") val id_acPredio: Int?,
     val id_geoPredio: Int?,
     val id_eps: Int
 )
@@ -424,3 +425,13 @@ data class evidencia(
     val fecha_registo: String?,
     val id_ficha: Int
 )
+
+data class FichaEnvio(
+    val ficha: Ficha,
+    val condicion_del_predio: CondicionPredio,
+    val conexion_agua : ConexionAguaPredio?,
+    val inspeccion_desague : InspeccionDesague?,
+    val medidores: List<MedidorPredio>?,
+    val evidencias: List<evidencia>?
+)
+

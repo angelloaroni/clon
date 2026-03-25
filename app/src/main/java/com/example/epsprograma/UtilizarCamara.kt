@@ -1,6 +1,5 @@
 package com.example.epsprograma
 
-
 import android.content.Context
 import android.net.Uri
 import androidx.activity.compose.rememberLauncherForActivityResult
@@ -24,10 +23,12 @@ private val AzulMedio  = Color(0xFF1A6BAA)
 fun UtilizarCamara(
     texto: String,
     fotoTomadaExterna: Boolean = false,
-    onFotoTomada: (() -> Unit)? = null
+    onFotoTomada: ((String) -> Unit)? = null
 ) {
-    val context    = LocalContext.current
-    var imageUri   by remember { mutableStateOf<Uri?>(null) }
+    val context = LocalContext.current
+
+    var imagePath by remember { mutableStateOf("") }
+    var imageUri by remember { mutableStateOf<Uri?>(null) }
     var fotoTomada by remember(fotoTomadaExterna) { mutableStateOf(fotoTomadaExterna) }
 
     val launcher = rememberLauncherForActivityResult(
@@ -35,7 +36,7 @@ fun UtilizarCamara(
     ) { success ->
         if (success) {
             fotoTomada = true
-            onFotoTomada?.invoke()
+            onFotoTomada?.invoke(imagePath)
         }
     }
 
@@ -48,6 +49,7 @@ fun UtilizarCamara(
         Button(
             onClick = {
                 val file = crearArchivoImagen(context, texto)
+                imagePath = file.absolutePath
                 imageUri = FileProvider.getUriForFile(
                     context,
                     context.packageName + ".provider",
@@ -71,11 +73,21 @@ fun UtilizarCamara(
                 color = AzulMedio
             )
         }
+
     }
 }
 
+// -------- ARCHIVO DE IMAGEN --------
+
 fun crearArchivoImagen(context: Context, texto: String): File {
-    val carpeta = File(context.filesDir, "fotos")
+    val baseDir = context.getExternalFilesDir(null)
+        ?: throw IllegalStateException("No se pudo acceder al almacenamiento")
+
+    val carpeta = File(baseDir, "Pictures/MiApp")
     if (!carpeta.exists()) carpeta.mkdirs()
-    return File(carpeta, "foto_${texto}.jpg")
+
+    return File(
+        carpeta,
+        "foto_${texto}_${System.currentTimeMillis()}.jpg"
+    )
 }

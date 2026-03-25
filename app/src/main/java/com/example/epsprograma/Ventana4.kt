@@ -31,11 +31,7 @@ private val ColorRojo  = Color(0xFFD32F2F)
 private val VerdeSuave = Color(0xFFE8F5E9)
 private val RojoSuave  = Color(0xFFFFEBEE)
 
-/**
- * Ventana4 — Pantalla de verificación.
- * Solo accesible desde PaginaFicha cuando rol == "verificador".
- * Muestra un cuadro de observación y dos botones: Confirmar / Rechazar.
- */
+
 class Ventana4 : ComponentActivity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -47,9 +43,10 @@ class Ventana4 : ComponentActivity() {
             val nombreUsuario = intent.getStringExtra("nombre_usuario") ?: ""
 
             var observacion by remember { mutableStateOf("") }
-
             var estadoEnvio by remember { mutableStateOf<String?>(null) }
             var errorObservacion by remember { mutableStateOf("") }
+
+            var fotoEvidenciaTomada by remember { mutableStateOf(false) }
 
             Box(
                 modifier = Modifier
@@ -150,6 +147,45 @@ class Ventana4 : ComponentActivity() {
                             }
                         }
 
+                        Card(
+                            modifier = Modifier.fillMaxWidth(),
+                            shape = RoundedCornerShape(16.dp),
+                            colors = CardDefaults.cardColors(containerColor = Blanco),
+                            elevation = CardDefaults.cardElevation(defaultElevation = 2.dp)
+                        ) {
+                            Column(
+                                modifier = Modifier.padding(20.dp),
+                                verticalArrangement = Arrangement.spacedBy(12.dp)
+                            ) {
+                                Text(
+                                    text = "Evidencia fotográfica",
+                                    fontSize = 16.sp,
+                                    fontWeight = FontWeight.SemiBold,
+                                    color = AzulOscuro
+                                )
+                                HorizontalDivider(color = Color(0xFFE2E8F0), thickness = 1.dp)
+
+                                Text(
+                                    text = "Adjunta fotos que respalden tu verificación o los hallazgos encontrados.",
+                                    fontSize = 13.sp,
+                                    color = GrisTexto,
+                                    lineHeight = 18.sp
+                                )
+
+                                // Foto general de verificación
+                                UtilizarCamara(
+                                    texto = "Evidencia verificacion predio $N_predio",
+                                    fotoTomadaExterna = fotoEvidenciaTomada,
+                                    onFotoTomada = { fotoEvidenciaTomada = true }
+                                )
+
+                                // Foto adicional (hallazgo específico)
+                                UtilizarCamara(
+                                    texto = "Hallazgo verificacion predio $N_predio"
+                                )
+                            }
+                        }
+
                         // ── Tarjeta de resultado (si ya se tomó una acción) ────
                         if (estadoEnvio != null) {
                             val esConfirmado = estadoEnvio == "confirmado"
@@ -185,6 +221,14 @@ class Ventana4 : ComponentActivity() {
                                                 lineHeight = 16.sp
                                             )
                                         }
+                                        if (fotoEvidenciaTomada) {
+                                            Text(
+                                                text = "📷 Evidencia fotográfica adjunta",
+                                                fontSize = 12.sp,
+                                                color = GrisTexto,
+                                                lineHeight = 16.sp
+                                            )
+                                        }
                                     }
                                 }
                             }
@@ -213,13 +257,11 @@ class Ventana4 : ComponentActivity() {
                                 modifier = Modifier.fillMaxWidth(),
                                 horizontalArrangement = Arrangement.spacedBy(10.dp)
                             ) {
-
                                 Button(
                                     onClick = {
                                         if (observacion.isBlank()) {
                                             errorObservacion = "Para rechazar debes escribir una observación."
                                         } else {
-
                                             estadoEnvio = "rechazado"
                                         }
                                     },
@@ -236,7 +278,6 @@ class Ventana4 : ComponentActivity() {
                                 // Botón CONFIRMAR
                                 Button(
                                     onClick = {
-
                                         estadoEnvio = "confirmado"
                                     },
                                     shape = RoundedCornerShape(8.dp),
@@ -264,7 +305,7 @@ class Ventana4 : ComponentActivity() {
                                 ) {
                                     Text("ℹ️", fontSize = 14.sp)
                                     Text(
-                                        text = "La observación es opcional al confirmar, pero obligatoria al rechazar.",
+                                        text = "La observación es opcional al confirmar, pero obligatoria al rechazar. La evidencia fotográfica es siempre opcional.",
                                         fontSize = 12.sp,
                                         color = GrisTexto,
                                         lineHeight = 16.sp

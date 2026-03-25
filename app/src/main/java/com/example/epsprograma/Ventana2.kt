@@ -61,8 +61,8 @@ class Ventana2 : ComponentActivity() {
             var estadoCajaSeleccionado  by remember { mutableStateOf<Int?>(null) }
             var marcoTapaSeleccionado   by remember { mutableStateOf<Int?>(null) }
             var ubicacionDesague        by remember { mutableStateOf<Int?>(null) }
-            var materialPista           by remember { mutableStateOf<Int?>(null) }
-            var materialVereda          by remember { mutableStateOf<Int?>(null) }
+            var materialPistaTexto      by remember { mutableStateOf("") }
+            var materialVeredaTexto     by remember { mutableStateOf("") }
             var impedimentoSeleccionado by remember { mutableStateOf<Int?>(null) }
             var numeroMedidor           by remember { mutableStateOf("") }
             var lecturaMedidor          by remember { mutableStateOf("") }
@@ -70,7 +70,6 @@ class Ventana2 : ComponentActivity() {
             LaunchedEffect(Unit) {
                 val db = AppDatabase.getInstance(context)
 
-                // LÓGICA DE SEGURIDAD: Si el predio no está ubicado, cerramos.
                 val condicion = db.fichaDao().obtenerCondicion(idFicha)
                 if (condicion?.id_tPredio == 1) {
                     finish()
@@ -86,9 +85,10 @@ class Ventana2 : ComponentActivity() {
                     ubicacionSeleccionada   = it.id_Uconexion
                     situacionSeleccionada   = it.id_Sconexion
                     estadoCajaSeleccionado  = it.id_estado_caja
-                    marcoTapaSeleccionado   = it.material_vereda?.toIntOrNull()
                     ubicacionDesague        = it.id_UCdesague_agua
-                    materialPista           = it.material_pista?.toIntOrNull()
+                    materialPistaTexto      = it.material_pista ?: ""
+                    // material_vereda se guarda como texto libre
+                    materialVeredaTexto     = it.material_vereda ?: ""
                     impedimentoSeleccionado = it.id_Dconexion
                 }
 
@@ -112,8 +112,8 @@ class Ventana2 : ComponentActivity() {
                             id_Lconexion      = null,
                             id_Dconexion      = impedimentoSeleccionado,
                             id_UCdesague_agua = ubicacionDesague,
-                            material_pista    = materialPista?.toString(),
-                            material_vereda   = marcoTapaSeleccionado?.toString(),
+                            material_pista    = materialPistaTexto.ifBlank { null },
+                            material_vereda   = materialVeredaTexto.ifBlank { null },
                             id_eps            = 1
                         )
                     )
@@ -145,57 +145,130 @@ class Ventana2 : ComponentActivity() {
                     json2?.datosConexionImpedimentos?.associate { it.id_Dconexion to (it.nombre_Dconexion ?: "") } ?: emptyMap()
                 }
 
-                val calificacionEstadoCaja = mapOf(1 to "B", 2 to "R", 3 to "M", 4 to "NT")
+                val calificacionEstadoCaja   = mapOf(1 to "B", 2 to "R", 3 to "M", 4 to "NT")
                 val ubicacionConexionDesague = mapOf(1 to "Vereda", 2 to "Tierra", 3 to "Otro")
-                val materialFrentePredio = mapOf(1 to "Concreto", 2 to "Tierra", 3 to "Empedrado", 4 to "Otro")
-                val materialVeredaMap = mapOf(1 to "Concreto", 2 to "Tierra", 3 to "Empedrado", 4 to "Otro")
+
+                // ID del primer elemento = "No se ubica conexión de agua"
+                val idNoUbicadaAgua = remember(existeConexion) {
+                    existeConexion.keys.minOrNull()
+                }
+                // true cuando el inspector eligió "No se ubica" (primer id)
+                val conexionNoUbicada = ubicacionSeleccionada != null &&
+                        ubicacionSeleccionada == idNoUbicadaAgua
 
                 Box(modifier = Modifier.fillMaxSize().background(GrisFondo)) {
                     Column(modifier = Modifier.fillMaxSize().verticalScroll(rememberScrollState())) {
-                        Box(modifier = Modifier.fillMaxWidth().background(Brush.horizontalGradient(listOf(AzulOscuro, AzulMedio))).padding(horizontal = 24.dp, vertical = 28.dp)) {
+
+                        // ── Banner ────────────────────────────────────────────
+                        Box(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .background(Brush.horizontalGradient(listOf(AzulOscuro, AzulMedio)))
+                                .padding(horizontal = 24.dp, vertical = 28.dp)
+                        ) {
                             Column {
                                 Text(text = "Predio N° $N_predio", color = Color(0xFF90CAF9), fontSize = 13.sp, fontWeight = FontWeight.Medium)
                                 Text(text = "Inspección a la\nConexión de Agua", color = Blanco, fontSize = 26.sp, fontWeight = FontWeight.Bold)
                             }
-                            Button(onClick = { finish() }, modifier = Modifier.align(Alignment.TopEnd), colors = ButtonDefaults.buttonColors(containerColor = Color(0x33FFFFFF))) {
+                            Button(
+                                onClick = { finish() },
+                                modifier = Modifier.align(Alignment.TopEnd),
+                                colors = ButtonDefaults.buttonColors(containerColor = Color(0x33FFFFFF))
+                            ) {
                                 Text(text = "← Volver")
                             }
                         }
 
                         Column(modifier = Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(14.dp)) {
+
+                            // ── 01 Ubicación de la conexión ───────────────────
                             TarjetaSeccion(numero = "01", titulo = "Ubicación de la conexión") {
-                                Checklist(titulo = "Seleccionar ubicación", items = existeConexion, seleccionadoExterno = ubicacionSeleccionada, onSeleccionado = { id -> ubicacionSeleccionada = id; guardarConexion() })
-                            }
-                            TarjetaSeccion(numero = "02", titulo = "Situación de la conexión de agua") {
-                                Checklist(titulo = "Seleccionar situación", items = situacionConexion, seleccionadoExterno = situacionSeleccionada, onSeleccionado = { id -> situacionSeleccionada = id; guardarConexion() })
-                                Spacer(modifier = Modifier.height(8.dp)); EvidenciaLabel(); UtilizarCamara("Evidencia situación conexión $N_predio")
-                            }
-                            TarjetaSeccion(numero = "03", titulo = "Calificación del estado") {
-                                Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                                    Column(modifier = Modifier.weight(1f)) { Checklist("Estado de caja", calificacionEstadoCaja, estadoCajaSeleccionado) { id -> estadoCajaSeleccionado = id; guardarConexion() } }
-                                    Column(modifier = Modifier.weight(1f)) { Checklist("Estado de marco y tapa", calificacionEstadoCaja, marcoTapaSeleccionado) { id -> marcoTapaSeleccionado = id; guardarConexion() } }
+                                Checklist(
+                                    titulo = "Seleccionar ubicación",
+                                    items = existeConexion,
+                                    seleccionadoExterno = ubicacionSeleccionada,
+                                    onSeleccionado = { id ->
+                                        ubicacionSeleccionada = id
+                                        // Si elige "No ubicada", limpiamos el resto
+                                        if (id == idNoUbicadaAgua) {
+                                            situacionSeleccionada   = null
+                                            estadoCajaSeleccionado  = null
+                                            marcoTapaSeleccionado   = null
+                                            ubicacionDesague        = null
+                                            materialPistaTexto      = ""
+                                            materialVeredaTexto     = ""
+                                            impedimentoSeleccionado = null
+                                        }
+                                        guardarConexion()
+                                    }
+                                )
+                                if (conexionNoUbicada) {
+                                    Spacer(modifier = Modifier.height(8.dp))
+                                    EvidenciaLabel()
+                                    UtilizarCamara("Evidencia no ubicada agua $N_predio")
                                 }
                             }
-                            TarjetaSeccion(numero = "04", titulo = "Ubicación de la conexión del desagüe") {
-                                Checklist("Seleccionar ubicación", ubicacionConexionDesague, ubicacionDesague) { id -> ubicacionDesague = id; guardarConexion() }
-                            }
-                            TarjetaSeccion(numero = "05", titulo = "Material de la pista frente al predio") {
-                                Checklist("Seleccionar material", materialFrentePredio, materialPista) { id -> materialPista = id; guardarConexion() }
-                                Spacer(modifier = Modifier.height(8.dp)); EvidenciaLabel(); UtilizarCamara("Evidencia material pista $N_predio")
-                            }
-                            TarjetaSeccion(numero = "06", titulo = "Material de vereda del predio") {
-                                Checklist("Seleccionar material", materialVeredaMap, marcoTapaSeleccionado) { id -> marcoTapaSeleccionado = id; guardarConexion() }
-                            }
-                            TarjetaSeccion(numero = "07", titulo = "Datos de conexión, medidor e impedimentos") {
-                                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                                    Column(modifier = Modifier.weight(1f)) { Text("Número", fontSize = 12.sp); EscribirParametro(numeroMedidor) { numeroMedidor = it } }
-                                    Column(modifier = Modifier.weight(1f)) { Text("Lectura", fontSize = 12.sp); EscribirParametro(lecturaMedidor) { lecturaMedidor = it } }
+
+                            if (!conexionNoUbicada) {
+
+                                TarjetaSeccion(numero = "02", titulo = "Situación de la conexión de agua") {
+                                    Checklist(
+                                        titulo = "Seleccionar situación",
+                                        items = situacionConexion,
+                                        seleccionadoExterno = situacionSeleccionada,
+                                        onSeleccionado = { id -> situacionSeleccionada = id; guardarConexion() }
+                                    )
+                                    Spacer(modifier = Modifier.height(8.dp))
+                                    EvidenciaLabel()
+                                    UtilizarCamara("Evidencia situación conexión $N_predio")
                                 }
-                                Button(onClick = { guardarMedidor() }, modifier = Modifier.fillMaxWidth()) { Text("Guardar Datos Medidor") }
-                                UtilizarCamara("Evidencia medidor libre acceso $N_predio")
-                                Checklist("Seleccionar impedimentos", impedimentos, impedimentoSeleccionado) { id -> impedimentoSeleccionado = id; guardarConexion() }
-                                Spacer(modifier = Modifier.height(8.dp)); EvidenciaLabel(); UtilizarCamara("Evidencia impedimentos $N_predio")
+
+                                TarjetaSeccion(numero = "03", titulo = "Calificación del estado") {
+                                    Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                                        Column(modifier = Modifier.weight(1f)) {
+                                            Checklist("Estado de caja", calificacionEstadoCaja, estadoCajaSeleccionado) { id -> estadoCajaSeleccionado = id; guardarConexion() }
+                                        }
+                                        Column(modifier = Modifier.weight(1f)) {
+                                            Checklist("Estado de marco y tapa", calificacionEstadoCaja, marcoTapaSeleccionado) { id -> marcoTapaSeleccionado = id; guardarConexion() }
+                                        }
+                                    }
+                                }
+
+                                TarjetaSeccion(numero = "04", titulo = "Ubicación de la conexión del desagüe") {
+                                    Checklist("Seleccionar ubicación", ubicacionConexionDesague, ubicacionDesague) { id -> ubicacionDesague = id; guardarConexion() }
+                                }
+
+                                TarjetaSeccion(numero = "05", titulo = "Material de la pista frente al predio") {
+                                    EscribirParametro(
+                                        valorExterno = materialPistaTexto,
+                                        onGuardado = { materialPistaTexto = it; guardarConexion() }
+                                    )
+                                    Spacer(modifier = Modifier.height(8.dp))
+                                    EvidenciaLabel()
+                                    UtilizarCamara("Evidencia material pista $N_predio")
+                                }
+
+                                TarjetaSeccion(numero = "06", titulo = "Material de vereda del predio") {
+                                    EscribirParametro(
+                                        valorExterno = materialVeredaTexto,
+                                        onGuardado = { materialVeredaTexto = it; guardarConexion() }
+                                    )
+                                }
+
+                                TarjetaSeccion(numero = "07", titulo = "Datos de conexión, medidor e impedimentos") {
+                                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                                        Column(modifier = Modifier.weight(1f)) { Text("Número", fontSize = 12.sp); EscribirParametro(numeroMedidor) { numeroMedidor = it } }
+                                        Column(modifier = Modifier.weight(1f)) { Text("Lectura", fontSize = 12.sp); EscribirParametro(lecturaMedidor) { lecturaMedidor = it } }
+                                    }
+                                    Button(onClick = { guardarMedidor() }, modifier = Modifier.fillMaxWidth()) { Text("Guardar Datos Medidor") }
+                                    UtilizarCamara("Evidencia medidor libre acceso $N_predio")
+                                    Checklist("Seleccionar impedimentos", impedimentos, impedimentoSeleccionado) { id -> impedimentoSeleccionado = id; guardarConexion() }
+                                    Spacer(modifier = Modifier.height(8.dp))
+                                    EvidenciaLabel()
+                                    UtilizarCamara("Evidencia impedimentos $N_predio")
+                                }
                             }
+
                             Spacer(modifier = Modifier.height(24.dp))
                         }
                     }

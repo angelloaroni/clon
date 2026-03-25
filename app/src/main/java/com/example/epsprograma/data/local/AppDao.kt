@@ -39,6 +39,9 @@ interface FichaDao {
     @Insert(onConflict = OnConflictStrategy.REPLACE)
     suspend fun insertGeoDesague(geo: GeoreferenciaDesague): Long
 
+    @Insert(onConflict = OnConflictStrategy.REPLACE)
+    suspend fun insertEvidencias(evidencias: evidencia)
+
     // -------- QUERIES DE LECTURA --------
 
     @Query("SELECT * FROM condicion_del_predio WHERE id_ficha = :idFicha")
@@ -68,10 +71,17 @@ interface FichaDao {
     @Query("DELETE FROM ficha WHERE estaAcabado = 0 AND id_ficha != :idUltima")
     suspend fun borrarFichasIncompletasMenos(idUltima: Int)
 
+    @Query("SELECT MAX(id_ficha) FROM ficha")
+    suspend fun getUltimaFicha(): Int?
+
+    @Query("SELECT * FROM evidencia")
+    suspend fun getAllEvidencias(): List<evidencia>
+
     @Transaction
     @Query("SELECT * FROM ficha WHERE id_ficha = :idFicha")
     suspend fun obtenerFichaFull(idFicha: Int): FichaFullCompleta?
 
+    // -------- TRANSACCIONES --------
 
     @Transaction
     suspend fun guardarFichaCompleta(
@@ -85,16 +95,14 @@ interface FichaDao {
         val idFicha = insertFicha(ficha).toInt()
 
         condicion?.let { insertCondicion(it.copy(id_ficha = idFicha)) }
-        conexion?.let  { insertConexionAgua(it.copy(id_ficha = idFicha)) }
-        desague?.let   { insertDesague(it.copy(id_ficha = idFicha)) }
+        conexion?.let { insertConexionAgua(it.copy(id_ficha = idFicha)) }
+        desague?.let { insertDesague(it.copy(id_ficha = idFicha)) }
         verificado?.let { insertVerificado(it.copy(id_ficha = idFicha)) }
         medidores?.let { insertMedidores(it.map { m -> m.copy(id_ficha = idFicha) }) }
     }
-
-
 }
 
-
+// ---------------- REPOSITORY ----------------
 
 class FichaRepository(private val dao: FichaDao) {
 
@@ -110,7 +118,7 @@ class FichaRepository(private val dao: FichaDao) {
     }
 }
 
-
+// ---------------- VIEWMODEL ----------------
 
 class FichaViewModel(private val repo: FichaRepository) : ViewModel() {
 

@@ -25,6 +25,7 @@ import com.example.epsprograma.data.api.RetrofitClient
 import com.example.epsprograma.data.local.Usuario
 import kotlinx.coroutines.launch
 import com.google.gson.Gson
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 
 private val AzulOscuro = Color(0xFF0D3B66)
@@ -181,25 +182,38 @@ class MainActivity : ComponentActivity() {
                                                     val infoChecklist = RetrofitClient.api.getInformacion(
                                                         respuesta.data.id_eps
                                                     )
-                                                    usuarioDao.eliminarTodos()
-                                                    usuarioDao.insertUsuario(respuesta.data)
+                                                    val datosUsuario = respuesta.data
+
+
 
                                                     val rol            = respuesta.data.cargo_usuario
                                                     val nombreCompleto = respuesta.data.nombre_completo ?: ""
-
+                                                    val infoResponse = try {
+                                                        RetrofitClient.api.getInformacion(datosUsuario.id_eps)
+                                                    } catch (e: Exception) {
+                                                        Log.e("API_ERROR", "No se pudo obtener la info de la EPS: ${e.message}")
+                                                        null
+                                                    }
+                                                    val json2 = Gson().toJson(infoResponse?.data)
+                                                    withContext(Dispatchers.IO) {
+                                                        usuarioDao.eliminarTodos()
+                                                        usuarioDao.insertUsuario(datosUsuario)
+                                                    }
                                                     val destino = when (rol) {
                                                         "verificador" -> Intent(context, MenuVerificador::class.java).apply {
                                                             putExtra("rol", rol)
                                                             putExtra("nombre_usuario", nombreCompleto)
                                                             val json = Gson().toJson(infoChecklist)
-                                                            putExtra("infoChecklist", json)
+                                                            putExtra("infoChecklist", json2)
+                                                            Log.d("MainActivity", "infoChecklist: $json2")
+
                                                         }
                                                         else -> Intent(context, MenuFiche::class.java).apply {
                                                             putExtra("rol", "inspector")
                                                             putExtra("nombre_usuario", nombreCompleto)
                                                             val json = Gson().toJson(infoChecklist)
-                                                            putExtra("infoChecklist", json)
-                                                            Log.d("MainActivity", "infoChecklist: $json")
+                                                            putExtra("infoChecklist", json2)
+                                                            Log.d("MainActivity", "infoChecklist: $json2")
                                                         }
                                                     }
                                                     destino.flags = Intent.FLAG_ACTIVITY_CLEAR_TOP or
