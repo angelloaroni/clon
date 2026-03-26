@@ -19,7 +19,6 @@ import com.example.epsprograma.data.local.*
         UbicacionConexion::class,
         GeoreferenciaConexion::class,
         SituacionConexion::class,
-        EstadoCaja::class,
         LugarConexion::class,
         DatosConexionImpedimentos::class,
         ConexionAguaPredio::class,
@@ -32,7 +31,7 @@ import com.example.epsprograma.data.local.*
         evidencia::class,
         Suministro::class
     ],
-    version = 10,
+    version = 11,
     exportSchema = false
 )
 abstract class AppDatabase : RoomDatabase() {

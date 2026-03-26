@@ -59,6 +59,7 @@ class Ventana2 : ComponentActivity() {
             var situacionSeleccionada   by remember { mutableStateOf<Int?>(null) }
             var ubicacionDesague        by remember { mutableStateOf<Int?>(null) }
             var impedimentoSeleccionado by remember { mutableStateOf<Int?>(null) }
+            var lugarSeleccionado       by remember { mutableStateOf<Int?>(null) }
 
             var estadoCajaTexto   by remember { mutableStateOf("") }
             var marcoTapaTexto    by remember { mutableStateOf("") }
@@ -92,6 +93,7 @@ class Ventana2 : ComponentActivity() {
                     materialVeredaTexto     = it.material_vereda ?: ""
                     ubicacionDesague        = it.id_UCdesague_agua
                     impedimentoSeleccionado = it.id_Dconexion
+                    lugarSeleccionado       = it.id_Lconexion
                 }
 
                 val medidorGuardado = db.fichaDao().obtenerMedidor(idFicha)
@@ -110,8 +112,8 @@ class Ventana2 : ComponentActivity() {
                             id_Uconexion             = ubicacionSeleccionada,
                             id_geoConexion           = null,
                             id_Sconexion             = situacionSeleccionada,
-                            id_estado_caja           = null,
-                            id_Lconexion             = null,
+                            id_estado_caja           = 1,
+                            id_Lconexion             = lugarSeleccionado,
                             id_Dconexion             = impedimentoSeleccionado,
                             id_UCdesague_agua        = ubicacionDesague,
                             material_pista           = materialPistaTexto.ifBlank { null },
@@ -165,6 +167,9 @@ class Ventana2 : ComponentActivity() {
                 val impedimentos = remember(json2) {
                     json2?.datosConexionImpedimentos?.associate { it.id_Dconexion to (it.nombre_Dconexion ?: "") } ?: emptyMap()
                 }
+                val lugarConexion = remember(json2) {
+                    json2?.lugarConexion?.associate { it.id_Lconexion to (it.nombre_Lconexion ?: "") } ?: emptyMap()
+                }
 
                 val ubicacionConexionDesague = mapOf(1 to "Vereda", 2 to "Tierra", 3 to "Otro")
 
@@ -211,6 +216,7 @@ class Ventana2 : ComponentActivity() {
                                             marcoTapaTexto          = ""
                                             ubicacionDesague        = null
                                             impedimentoSeleccionado = null
+                                            lugarSeleccionado       = null
                                         }
                                         guardarConexion()
                                     }
@@ -298,11 +304,37 @@ class Ventana2 : ComponentActivity() {
                                     }
                                 }
 
-                                TarjetaSeccion(numero = "04", titulo = "Ubicación de la conexión del desagüe") {
+                                TarjetaSeccion(numero = "04", titulo = "Lugar de la conexión") {
+                                    Checklist(
+                                        titulo = "Seleccionar lugar",
+                                        items = lugarConexion,
+                                        seleccionadoExterno = lugarSeleccionado,
+                                        onSeleccionado = { id ->
+                                            lugarSeleccionado = id
+                                            guardarConexion()
+                                        }
+                                    )
+                                    Spacer(modifier = Modifier.height(8.dp))
+                                    EvidenciaLabel()
+                                    UtilizarCamara(
+                                        texto = "Evidencia lugar conexión $N_predio",
+                                        idFicha = idFicha,
+                                        tipoEvidencia = "foto_lugar_conexion",
+                                        onFotoTomada = { ruta ->
+                                            scope.launch {
+                                                AppDatabase.getInstance(context).fichaDao().insertEvidencias(
+                                                    com.example.epsprograma.data.local.evidencia(tipo_evidencia = "foto_lugar_conexion", ruta_evidencia = ruta, url_archivo = null, peso_archivo_kb = null, hash_integridad = null, fecha_registo = null, id_ficha = idFicha)
+                                                )
+                                            }
+                                        }
+                                    )
+                                }
+
+                                TarjetaSeccion(numero = "05", titulo = "Ubicación de la conexión del desagüe") {
                                     Checklist("Seleccionar ubicación", ubicacionConexionDesague, ubicacionDesague) { id -> ubicacionDesague = id; guardarConexion() }
                                 }
 
-                                TarjetaSeccion(numero = "05", titulo = "Material de la pista frente al predio") {
+                                TarjetaSeccion(numero = "06", titulo = "Material de la pista frente al predio") {
                                     EscribirParametro(
                                         valorExterno = materialPistaTexto,
                                         onGuardado = { nuevoValor ->
@@ -326,7 +358,7 @@ class Ventana2 : ComponentActivity() {
                                     )
                                 }
 
-                                TarjetaSeccion(numero = "06", titulo = "Material de vereda del predio") {
+                                TarjetaSeccion(numero = "07", titulo = "Material de vereda del predio") {
                                     EscribirParametro(
                                         valorExterno = materialVeredaTexto,
                                         onGuardado = { nuevoValor ->
@@ -336,7 +368,7 @@ class Ventana2 : ComponentActivity() {
                                     )
                                 }
 
-                                TarjetaSeccion(numero = "07", titulo = "Datos de conexión, medidor e impedimentos") {
+                                TarjetaSeccion(numero = "08", titulo = "Datos de conexión, medidor e impedimentos") {
                                     Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                                         Column(modifier = Modifier.weight(1f)) {
                                             Text("Número", fontSize = 12.sp)

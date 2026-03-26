@@ -198,16 +198,6 @@ data class SituacionConexion(
 )
 
 @Entity(
-    tableName = "estado_caja",
-    primaryKeys = ["id_estado_caja"]
-)
-data class EstadoCaja(
-    val id_estado_caja: Int = 0,
-    val caja: String?,
-    val marco_tapa: String?
-)
-
-@Entity(
     tableName = "lugar_conexion",
     primaryKeys = ["id_Lconexion"]
 )
@@ -254,21 +244,15 @@ data class DatosConexionImpedimentos(
             onDelete = ForeignKey.SET_NULL
         ),
         ForeignKey(
-            entity = EstadoCaja::class,
-            parentColumns = ["id_estado_caja"],
-            childColumns = ["id_estado_caja"],
+            entity = DatosConexionImpedimentos::class,
+            parentColumns = ["id_Dconexion"],
+            childColumns = ["id_Dconexion"],
             onDelete = ForeignKey.SET_NULL
         ),
         ForeignKey(
             entity = LugarConexion::class,
             parentColumns = ["id_Lconexion"],
             childColumns = ["id_Lconexion"],
-            onDelete = ForeignKey.SET_NULL
-        ),
-        ForeignKey(
-            entity = DatosConexionImpedimentos::class,
-            parentColumns = ["id_Dconexion"],
-            childColumns = ["id_Dconexion"],
             onDelete = ForeignKey.SET_NULL
         )
     ]
@@ -278,13 +262,12 @@ data class ConexionAguaPredio(
     val id_Uconexion: Int?,
     val id_geoConexion: Int?,
     val id_Sconexion: Int?,
-    val id_estado_caja: Int?,
+    val id_estado_caja: Int?,       // sin FK — valor hardcodeado, el servidor lo necesita
     val id_Lconexion: Int?,
     val id_Dconexion: Int?,
     val id_UCdesague_agua: Int?,
     val material_pista: String?,
     val material_vereda: String?,
-    // Calificación del estado (texto libre)
     val calificacion_estado_caja: String?,
     val calificacion_marco_tapa: String?,
     val id_eps: Int
@@ -337,12 +320,6 @@ data class UsoDesague(
             onDelete = ForeignKey.CASCADE
         ),
         ForeignKey(
-            entity = EstadoCajaDesague::class,
-            parentColumns = ["id_Cdesague"],
-            childColumns = ["id_Cdesague"],
-            onDelete = ForeignKey.SET_NULL
-        ),
-        ForeignKey(
             entity = UbicacionConexionDesague::class,
             parentColumns = ["id_UCdesague"],
             childColumns = ["id_UCdesague"],
@@ -362,7 +339,6 @@ data class UsoDesague(
         )
     ],
     indices = [
-        Index("id_Cdesague"),
         Index("id_UCdesague"),
         Index("id_geoDesague"),
         Index("id_Udesague"),
@@ -371,13 +347,12 @@ data class UsoDesague(
 )
 data class InspeccionDesague(
     val id_ficha: Int,
-    val id_Cdesague: Int?,
-    val marco_tapa_desague: Int?,
+    val id_Cdesague: Int?,          // sin FK — valor hardcodeado, el servidor lo necesita
+    val marco_tapa_desague: Int?,   // sin FK — valor hardcodeado, el servidor lo necesita
     val id_UCdesague: Int?,
     val id_geoDesague: Int?,
     val id_Udesague: Int?,
     val id_eps: Int,
-    // Calificación del estado (texto libre, no FK)
     val calificacion_estado_caja: String?,
     val calificacion_marco_tapa: String?
 )

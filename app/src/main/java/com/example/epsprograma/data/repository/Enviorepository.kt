@@ -1,122 +1,97 @@
 package com.example.epsprograma.data.repository
 
 import android.content.Context
-import android.util.Log
 import com.example.epsprograma.data.api.RetrofitClient
 import com.example.epsprograma.data.model.AppDatabase
-import com.example.epsprograma.data.remote.*
-
+import com.example.epsprograma.data.remote.ConexionAguaRequest
+import com.example.epsprograma.data.remote.EvidenciaRequest
+import com.example.epsprograma.data.remote.FichaEnvioRequest
+import com.example.epsprograma.data.remote.GeoReferenciaRequest
+import com.example.epsprograma.data.remote.InspeccionDesagueRequest
 
 class EnvioRepository(private val context: Context) {
 
-    private val db  = AppDatabase.getInstance(context)
-    private val api = RetrofitClient.api
-
-    suspend fun enviar(idFicha: Int): Result<String> {
+    suspend fun enviar(idFicha: Int): Result<Unit> {
         return try {
+            val db  = AppDatabase.getInstance(context)
+            val dao = db.fichaDao()
 
-            val fichaFull = db.fichaDao().obtenerFichaFull(idFicha)
-                ?: return Result.failure(Exception("No se encontró la ficha $idFicha en la base de datos local"))
+            // ── 1. Leer todos los datos de Room ──────────────────────────────
+            val ficha      = dao.obtenerFichaFull(idFicha)?.ficha
+                ?: return Result.failure(Exception("Ficha $idFicha no encontrada"))
 
-            val ficha     = fichaFull.ficha
-            val condicion = fichaFull.condicion?.condicion
-                ?: return Result.failure(Exception("La ficha no tiene condición de predio"))
+            val condicion  = dao.obtenerCondicion(idFicha)
+                ?: return Result.failure(Exception("Condición del predio no encontrada"))
 
-            val conexionAgua   = fichaFull.conexionAgua?.conexion
-            val desague        = fichaFull.desague?.inspeccion
-            val medidor        = db.fichaDao().obtenerMedidor(idFicha)
-            val todasEvidencias = db.fichaDao().getAllEvidencias()
-                .filter { it.id_ficha == idFicha }
+            val conexion   = dao.obtenerConexionAgua(idFicha)
+            val desague    = dao.obtenerDesague(idFicha)
+            val medidor    = dao.obtenerMedidor(idFicha)
+            val evidencias = dao.getAllEvidencias().filter { it.id_ficha == idFicha }
 
+            // ── 2. Construir el request ───────────────────────────────────────
 
-            val fichaPayload = FichaPayload(
-                id_ficha        = ficha.id_ficha,
-                nombre_inspector = ficha.nombre_inspector,
-                id_inspector    = ficha.id_inspector,
-                DNI_inspector   = ficha.DNI_inspector,
-                firma_inspector = ficha.firma_inspector,
-                id_eps          = ficha.id_eps,
-                id_suministro   = ficha.id_suministro
+            // Georeferencia siempre presente (coords null si no hay GPS)
+            val geoRequest = GeoReferenciaRequest(
+                latitud_predio  = null,
+                longitud_predio = null
             )
 
-            val condicionPayload = CondicionPayload(
-                id_ficha        = condicion.id_ficha,
-                id_tPredio      = condicion.id_tPredio,
-                predio_habitado = condicion.predio_habitado,
-                id_acPredio     = condicion.id_acPredio,
-                id_geoPredio    = null,   // GPS pendiente
-                id_eps          = condicion.id_eps
-            )
-
-            val geoPayload: GeoPayload? = null
-
-            val conexionAguaList: List<ConexionAguaPayload> = if (conexionAgua != null) {
+            // Conexión de agua como lista de 1 elemento (o vacía)
+            val conexionRequest: List<ConexionAguaRequest>? = conexion?.let {
                 listOf(
-                    ConexionAguaPayload(
-                        id_ficha        = conexionAgua.id_ficha,
-                        id_Uconexion    = conexionAgua.id_Uconexion,
-                        id_Sconexion    = conexionAgua.id_Sconexion,
-                        id_estado_caja  = conexionAgua.id_estado_caja,
-                        id_Lconexion    = conexionAgua.id_Lconexion,
-                        id_Dconexion    = conexionAgua.id_Dconexion,
-                        material_pista  = conexionAgua.material_pista,
-                        material_vereda = conexionAgua.material_vereda,
-                        latitud_conexion  = null,   // GPS pendiente
-                        longitud_conexion = null,
-                        id_eps          = conexionAgua.id_eps
+                    ConexionAguaRequest(
+                        id_Uconexion     = it.id_Uconexion,
+                        id_Sconexion     = it.id_Sconexion,
+                        id_estado_caja   = it.id_estado_caja,
+                        id_Lconexion     = it.id_Lconexion,
+                        id_Dconexion     = it.id_Dconexion,
+                        id_UCdesague_agua = it.id_UCdesague_agua,
+                        material_pista   = it.material_pista,
+                        material_vereda  = it.material_vereda
                     )
                 )
-            } else emptyList()
-
-            val desaguePayload = InspeccionDesaguePayload(
-                id_ficha           = desague?.id_ficha ?: idFicha,
-                id_Cdesague        = desague?.id_Cdesague,
-                marco_tapa_desague = desague?.marco_tapa_desague,
-                id_UCdesague       = desague?.id_UCdesague,
-                id_Udesague        = desague?.id_Udesague,
-                latitud_desague    = null,   // GPS pendiente
-                longitud_desague   = null,
-                id_eps             = desague?.id_eps ?: ficha.id_eps
-            )
-
-            val medidoresPayload: List<MedidorPayload> = if (medidor != null) {
-                listOf(
-                    MedidorPayload(
-                        id_ficha        = medidor.id_ficha,
-                        numero_medidor  = medidor.numero_medidor,
-                        lectura_medidor = medidor.lectura_medidor,
-                        id_eps          = medidor.id_eps
-                    )
-                )
-            } else emptyList()
-
-            val evidenciasPayload: List<String> = todasEvidencias.mapNotNull {
-                it.ruta_evidencia ?: it.url_archivo
             }
 
-            val request = FichaEnvioRequest(
-                ficha                = fichaPayload,
-                condicion_del_predio = condicionPayload,
-                georeferencia_predio = geoPayload,
-                conexion_agua        = conexionAguaList,
-                inspeccion_desague   = desaguePayload,
-                medidores            = medidoresPayload,
-                evidencias           = evidenciasPayload
+            // Inspección desagüe
+            val desagueRequest: InspeccionDesagueRequest? = desague?.let {
+                InspeccionDesagueRequest(
+                    id_UCdesague = it.id_UCdesague,
+                    id_Udesague  = it.id_Udesague
+                )
+            }
+
+            // Medidores
+            val medidoresRequest = if (medidor != null) listOf(medidor) else null
+
+            // Evidencias: mapear a EvidenciaRequest
+            val evidenciasRequest = if (evidencias.isNotEmpty()) {
+                evidencias.map { ev ->
+                    EvidenciaRequest(
+                        tipo_evidencia = ev.tipo_evidencia,
+                        ruta_evidencia = ev.ruta_evidencia
+                    )
+                }
+            } else null
+
+            // ── 3. Armar y enviar ─────────────────────────────────────────────
+            val body = FichaEnvioRequest(
+                ficha                = ficha,
+                condicion_del_predio = condicion,
+                georeferencia_predio = geoRequest,
+                conexion_agua        = conexionRequest,
+                inspeccion_desague   = desagueRequest,
+                medidores            = medidoresRequest,
+                evidencias           = evidenciasRequest
             )
 
-            Log.d("EnvioRepository", "Enviando ficha $idFicha: $request")
+            RetrofitClient.api.enviarFicha(body)
 
-            val response = api.enviarFicha(request)
+            // ── 4. Marcar como enviada y limpiar ─────────────────────────────
+            dao.eliminarFicha(idFicha)
 
-            Log.d("EnvioRepository", "Respuesta: ${response.message}")
-
-            db.fichaDao().eliminarFicha(idFicha)
-            Log.d("EnvioRepository", "Ficha $idFicha eliminada de Room tras envío exitoso")
-
-            Result.success(response.message)
+            Result.success(Unit)
 
         } catch (e: Exception) {
-            Log.e("EnvioRepository", "Error al enviar ficha $idFicha", e)
             Result.failure(e)
         }
     }

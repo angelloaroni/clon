@@ -94,33 +94,21 @@ data class ConexionAguaCompleta(
     val situacion: SituacionConexion?,
 
     @Relation(
-        parentColumn = "id_estado_caja",
-        entityColumn = "id_estado_caja"
+        parentColumn = "id_Dconexion",
+        entityColumn = "id_Dconexion"
     )
-    val estadoCaja: EstadoCaja?,
+    val impedimentos: DatosConexionImpedimentos?,
 
     @Relation(
         parentColumn = "id_Lconexion",
         entityColumn = "id_Lconexion"
     )
-    val lugar: LugarConexion?,
-
-    @Relation(
-        parentColumn = "id_Dconexion",
-        entityColumn = "id_Dconexion"
-    )
-    val impedimentos: DatosConexionImpedimentos?
+    val lugar: LugarConexion?
 )
 
 data class InspeccionDesagueCompleta(
 
     @Embedded val inspeccion: InspeccionDesague,
-
-    @Relation(
-        parentColumn = "id_Cdesague",
-        entityColumn = "id_Cdesague"
-    )
-    val estadoCaja: EstadoCajaDesague?,
 
     @Relation(
         parentColumn = "id_UCdesague",
