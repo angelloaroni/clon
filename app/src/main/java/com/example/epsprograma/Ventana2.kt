@@ -55,17 +55,24 @@ class Ventana2 : ComponentActivity() {
             var json2 by remember { mutableStateOf<InfoPredioData?>(null) }
             var mostrarContenido by remember { mutableStateOf(false) }
 
-            // Estado local
+            // Selecciones de checklist
             var ubicacionSeleccionada   by remember { mutableStateOf<Int?>(null) }
             var situacionSeleccionada   by remember { mutableStateOf<Int?>(null) }
-            var estadoCajaSeleccionado  by remember { mutableStateOf<Int?>(null) }
-            var marcoTapaSeleccionado   by remember { mutableStateOf<Int?>(null) }
             var ubicacionDesague        by remember { mutableStateOf<Int?>(null) }
-            var materialPistaTexto      by remember { mutableStateOf("") }
-            var materialVeredaTexto     by remember { mutableStateOf("") }
             var impedimentoSeleccionado by remember { mutableStateOf<Int?>(null) }
-            var numeroMedidor           by remember { mutableStateOf("") }
-            var lecturaMedidor          by remember { mutableStateOf("") }
+
+            // ── CAMPOS DE TEXTO (antes eran Checklist) ──
+            // Estado de caja y Marco y tapa ahora son texto libre
+            var estadoCajaTexto   by remember { mutableStateOf("") }
+            var marcoTapaTexto    by remember { mutableStateOf("") }
+
+            // Textos de material
+            var materialPistaTexto  by remember { mutableStateOf("") }
+            var materialVeredaTexto by remember { mutableStateOf("") }
+
+            // Medidor
+            var numeroMedidor  by remember { mutableStateOf("") }
+            var lecturaMedidor by remember { mutableStateOf("") }
 
             LaunchedEffect(Unit) {
                 val db = AppDatabase.getInstance(context)
@@ -84,11 +91,11 @@ class Ventana2 : ComponentActivity() {
                 guardado?.let {
                     ubicacionSeleccionada   = it.id_Uconexion
                     situacionSeleccionada   = it.id_Sconexion
-                    estadoCajaSeleccionado  = it.id_estado_caja
+                    // Estado de caja y marco/tapa se almacenan como texto en material_pista / material_vereda
+                    // Los campos originales id_estado_caja / marcoTapa eran Int: los recuperamos como texto
+                    estadoCajaTexto         = it.material_pista ?: ""
+                    marcoTapaTexto          = it.material_vereda ?: ""
                     ubicacionDesague        = it.id_UCdesague_agua
-                    materialPistaTexto      = it.material_pista ?: ""
-                    // material_vereda se guarda como texto libre
-                    materialVeredaTexto     = it.material_vereda ?: ""
                     impedimentoSeleccionado = it.id_Dconexion
                 }
 
@@ -99,6 +106,7 @@ class Ventana2 : ComponentActivity() {
                 }
             }
 
+            // Guarda la fila ConexionAguaPredio completa con los valores actuales
             fun guardarConexion() {
                 scope.launch {
                     val dao = AppDatabase.getInstance(context).fichaDao()
@@ -108,12 +116,14 @@ class Ventana2 : ComponentActivity() {
                             id_Uconexion      = ubicacionSeleccionada,
                             id_geoConexion    = null,
                             id_Sconexion      = situacionSeleccionada,
-                            id_estado_caja    = estadoCajaSeleccionado,
+                            // id_estado_caja se deja null porque ahora es texto libre
+                            id_estado_caja    = null,
                             id_Lconexion      = null,
                             id_Dconexion      = impedimentoSeleccionado,
                             id_UCdesague_agua = ubicacionDesague,
-                            material_pista    = materialPistaTexto.ifBlank { null },
-                            material_vereda   = materialVeredaTexto.ifBlank { null },
+                            // Reutilizamos material_pista / material_vereda para estado caja y marco/tapa
+                            material_pista    = estadoCajaTexto.ifBlank { null },
+                            material_vereda   = marcoTapaTexto.ifBlank { null },
                             id_eps            = 1
                         )
                     )
@@ -122,15 +132,33 @@ class Ventana2 : ComponentActivity() {
 
             fun guardarMedidor() {
                 scope.launch {
-                    val dao = AppDatabase.getInstance(context).medidorPredioDao()
-                    dao.upsert(
+                    val db = AppDatabase.getInstance(context)
+
+                    // Garantizar fila padre en condicion_del_predio antes de insertar medidor
+                    val condicionExistente = db.condicionPredioDao().obtenerPorFicha(idFicha)
+                    if (condicionExistente == null) {
+                        db.condicionPredioDao().upsert(
+                            com.example.epsprograma.data.local.CondicionPredio(
+                                id_ficha        = idFicha,
+                                id_tPredio      = null,
+                                predio_habitado = false,
+                                id_acPredio     = null,
+                                id_geoPredio    = null,
+                                id_eps          = 1
+                            )
+                        )
+                        Log.d("Medidor", "CondicionPredio placeholder creado V2 id_ficha=$idFicha")
+                    }
+
+                    db.medidorPredioDao().upsert(
                         MedidorPredio(
                             id_ficha        = idFicha,
-                            numero_medidor  = numeroMedidor,
+                            numero_medidor  = numeroMedidor.ifBlank { null },
                             lectura_medidor = lecturaMedidor.toDoubleOrNull(),
                             id_eps          = 1
                         )
                     )
+                    Log.d("Medidor", "Guardado V2: numero=$numeroMedidor lectura=$lecturaMedidor")
                 }
             }
 
@@ -145,14 +173,11 @@ class Ventana2 : ComponentActivity() {
                     json2?.datosConexionImpedimentos?.associate { it.id_Dconexion to (it.nombre_Dconexion ?: "") } ?: emptyMap()
                 }
 
-                val calificacionEstadoCaja   = mapOf(1 to "B", 2 to "R", 3 to "M", 4 to "NT")
                 val ubicacionConexionDesague = mapOf(1 to "Vereda", 2 to "Tierra", 3 to "Otro")
 
-                // ID del primer elemento = "No se ubica conexión de agua"
                 val idNoUbicadaAgua = remember(existeConexion) {
                     existeConexion.keys.minOrNull()
                 }
-                // true cuando el inspector eligió "No se ubica" (primer id)
                 val conexionNoUbicada = ubicacionSeleccionada != null &&
                         ubicacionSeleccionada == idNoUbicadaAgua
 
@@ -189,14 +214,11 @@ class Ventana2 : ComponentActivity() {
                                     seleccionadoExterno = ubicacionSeleccionada,
                                     onSeleccionado = { id ->
                                         ubicacionSeleccionada = id
-                                        // Si elige "No ubicada", limpiamos el resto
                                         if (id == idNoUbicadaAgua) {
                                             situacionSeleccionada   = null
-                                            estadoCajaSeleccionado  = null
-                                            marcoTapaSeleccionado   = null
+                                            estadoCajaTexto         = ""
+                                            marcoTapaTexto          = ""
                                             ubicacionDesague        = null
-                                            materialPistaTexto      = ""
-                                            materialVeredaTexto     = ""
                                             impedimentoSeleccionado = null
                                         }
                                         guardarConexion()
@@ -223,13 +245,44 @@ class Ventana2 : ComponentActivity() {
                                     UtilizarCamara("Evidencia situación conexión $N_predio")
                                 }
 
+                                // ── 03 Calificación del estado — ahora TextFields ──
                                 TarjetaSeccion(numero = "03", titulo = "Calificación del estado") {
-                                    Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                                    Row(
+                                        horizontalArrangement = Arrangement.spacedBy(10.dp),
+                                        modifier = Modifier.fillMaxWidth()
+                                    ) {
                                         Column(modifier = Modifier.weight(1f)) {
-                                            Checklist("Estado de caja", calificacionEstadoCaja, estadoCajaSeleccionado) { id -> estadoCajaSeleccionado = id; guardarConexion() }
+                                            Text(
+                                                text = "Estado de caja",
+                                                fontSize = 13.sp,
+                                                fontWeight = FontWeight.Medium,
+                                                color = GrisTexto
+                                            )
+                                            Spacer(modifier = Modifier.height(4.dp))
+                                            // onGuardado se llama al perder foco → persiste sin botón
+                                            EscribirParametro(
+                                                valorExterno = estadoCajaTexto,
+                                                onGuardado = { nuevoValor ->
+                                                    estadoCajaTexto = nuevoValor
+                                                    guardarConexion()
+                                                }
+                                            )
                                         }
                                         Column(modifier = Modifier.weight(1f)) {
-                                            Checklist("Estado de marco y tapa", calificacionEstadoCaja, marcoTapaSeleccionado) { id -> marcoTapaSeleccionado = id; guardarConexion() }
+                                            Text(
+                                                text = "Marco y tapa",
+                                                fontSize = 13.sp,
+                                                fontWeight = FontWeight.Medium,
+                                                color = GrisTexto
+                                            )
+                                            Spacer(modifier = Modifier.height(4.dp))
+                                            EscribirParametro(
+                                                valorExterno = marcoTapaTexto,
+                                                onGuardado = { nuevoValor ->
+                                                    marcoTapaTexto = nuevoValor
+                                                    guardarConexion()
+                                                }
+                                            )
                                         }
                                     }
                                 }
@@ -241,7 +294,10 @@ class Ventana2 : ComponentActivity() {
                                 TarjetaSeccion(numero = "05", titulo = "Material de la pista frente al predio") {
                                     EscribirParametro(
                                         valorExterno = materialPistaTexto,
-                                        onGuardado = { materialPistaTexto = it; guardarConexion() }
+                                        onGuardado = { nuevoValor ->
+                                            materialPistaTexto = nuevoValor
+                                            guardarConexion()
+                                        }
                                     )
                                     Spacer(modifier = Modifier.height(8.dp))
                                     EvidenciaLabel()
@@ -251,18 +307,49 @@ class Ventana2 : ComponentActivity() {
                                 TarjetaSeccion(numero = "06", titulo = "Material de vereda del predio") {
                                     EscribirParametro(
                                         valorExterno = materialVeredaTexto,
-                                        onGuardado = { materialVeredaTexto = it; guardarConexion() }
+                                        onGuardado = { nuevoValor ->
+                                            materialVeredaTexto = nuevoValor
+                                            guardarConexion()
+                                        }
                                     )
                                 }
 
                                 TarjetaSeccion(numero = "07", titulo = "Datos de conexión, medidor e impedimentos") {
                                     Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                                        Column(modifier = Modifier.weight(1f)) { Text("Número", fontSize = 12.sp); EscribirParametro(numeroMedidor) { numeroMedidor = it } }
-                                        Column(modifier = Modifier.weight(1f)) { Text("Lectura", fontSize = 12.sp); EscribirParametro(lecturaMedidor) { lecturaMedidor = it } }
+                                        Column(modifier = Modifier.weight(1f)) {
+                                            Text("Número", fontSize = 12.sp)
+                                            EscribirParametro(
+                                                valorExterno = numeroMedidor,
+                                                onGuardado = { nuevoValor ->
+                                                    numeroMedidor = nuevoValor
+                                                    guardarMedidor()
+                                                }
+                                            )
+                                        }
+                                        Column(modifier = Modifier.weight(1f)) {
+                                            Text("Lectura", fontSize = 12.sp)
+                                            EscribirParametro(
+                                                valorExterno = lecturaMedidor,
+                                                onGuardado = { nuevoValor ->
+                                                    lecturaMedidor = nuevoValor
+                                                    guardarMedidor()
+                                                }
+                                            )
+                                        }
                                     }
-                                    Button(onClick = { guardarMedidor() }, modifier = Modifier.fillMaxWidth()) { Text("Guardar Datos Medidor") }
+                                    Button(
+                                        onClick = { guardarMedidor() },
+                                        modifier = Modifier.fillMaxWidth()
+                                    ) {
+                                        Text("Guardar Datos Medidor")
+                                    }
                                     UtilizarCamara("Evidencia medidor libre acceso $N_predio")
-                                    Checklist("Seleccionar impedimentos", impedimentos, impedimentoSeleccionado) { id -> impedimentoSeleccionado = id; guardarConexion() }
+                                    Checklist(
+                                        titulo = "Seleccionar impedimentos",
+                                        items = impedimentos,
+                                        seleccionadoExterno = impedimentoSeleccionado,
+                                        onSeleccionado = { id -> impedimentoSeleccionado = id; guardarConexion() }
+                                    )
                                     Spacer(modifier = Modifier.height(8.dp))
                                     EvidenciaLabel()
                                     UtilizarCamara("Evidencia impedimentos $N_predio")

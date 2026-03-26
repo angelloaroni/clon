@@ -179,6 +179,7 @@ class MainActivity : ComponentActivity() {
 
 
                                                 if (respuesta.status == 200 && respuesta.data != null) {
+
                                                     val infoChecklist = RetrofitClient.api.getInformacion(
                                                         respuesta.data.id_eps
                                                     )
@@ -193,6 +194,17 @@ class MainActivity : ComponentActivity() {
                                                     } catch (e: Exception) {
                                                         Log.e("API_ERROR", "No se pudo obtener la info de la EPS: ${e.message}")
                                                         null
+                                                    }
+                                                    withContext(Dispatchers.IO) {
+                                                        // 2. GUARDAMOS EL USUARIO
+                                                        usuarioDao.eliminarTodos()
+                                                        usuarioDao.insertUsuario(datosUsuario)
+
+                                                        if (infoResponse?.data != null) {
+                                                            val infoFichaDao = RetrofitClient.getDatabase(context).InfoFichaDao()
+                                                            infoFichaDao.insertarTodaLaInformacion(infoResponse.data)
+                                                            Log.d("LOGIN", "Base de datos local sincronizada con catálogos")
+                                                        }
                                                     }
                                                     val json2 = Gson().toJson(infoResponse?.data)
                                                     withContext(Dispatchers.IO) {

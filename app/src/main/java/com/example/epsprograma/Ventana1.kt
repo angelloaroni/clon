@@ -58,6 +58,7 @@ class Ventana1 : ComponentActivity() {
         })
         val context = this
         val json = intent.getStringExtra("infoChecklist")
+
         Log.d("Ventana1", "JSON recibido: $json")
 
         setContent {
@@ -77,16 +78,16 @@ class Ventana1 : ComponentActivity() {
                 val infoFichaDao = db.InfoFichaDao()
 
                 json2 = infoFichaDao.getTodoMiCausa()
+                Log.d("json2", "JSON recibido: $json")
 
-                // Restaurar condición del predio guardada previamente
                 val guardado = db.condicionPredioDao().obtenerPorFicha(idFicha)
                 guardado?.let {
-                    tipoPredioId   = it.id_tPredio
-                    predioHabitado = it.predio_habitado
+                    tipoPredioId      = it.id_tPredio
+                    predioHabitado    = it.predio_habitado
                     actividadPredioId = it.id_acPredio
                 }
 
-                // FIX: restaurar datos del medidor guardados previamente
+                // Cargar medidor guardado para mostrar en los campos
                 val medidorGuardado = db.medidorPredioDao().obtenerPorFicha(idFicha)
                 medidorGuardado?.let {
                     numeroMedidor  = it.numero_medidor ?: ""
@@ -94,6 +95,43 @@ class Ventana1 : ComponentActivity() {
                 }
 
                 Log.d("PeoplePCausa", json2.toString())
+            }
+
+            // Función centralizada para guardar medidor
+            // IMPORTANTE: MedidorPredio tiene FK → condicion_del_predio.id_ficha
+            // Si el usuario llena el medidor antes de seleccionar tipo de predio,
+            // la fila padre no existe y SQLite lanza FOREIGN KEY constraint failed.
+            // Solución: insertar un CondicionPredio vacío si todavía no hay uno.
+            fun guardarMedidor() {
+                scope.launch {
+                    val db = AppDatabase.getInstance(context)
+
+                    // Garantizar que existe la fila padre en condicion_del_predio
+                    val condicionExistente = db.condicionPredioDao().obtenerPorFicha(idFicha)
+                    if (condicionExistente == null) {
+                        db.condicionPredioDao().upsert(
+                            CondicionPredio(
+                                id_ficha        = idFicha,
+                                id_tPredio      = tipoPredioId,
+                                predio_habitado = predioHabitado ?: false,
+                                id_acPredio     = actividadPredioId,
+                                id_geoPredio    = null,
+                                id_eps          = 1
+                            )
+                        )
+                        Log.d("Medidor", "CondicionPredio placeholder creado para id_ficha=$idFicha")
+                    }
+
+                    db.medidorPredioDao().upsert(
+                        MedidorPredio(
+                            id_ficha        = idFicha,
+                            numero_medidor  = numeroMedidor.ifBlank { null },
+                            lectura_medidor = lecturaMedidor.toDoubleOrNull(),
+                            id_eps          = 1
+                        )
+                    )
+                    Log.d("Medidor", "Guardado: numero=$numeroMedidor lectura=$lecturaMedidor")
+                }
             }
 
             val N_predio = intent.getIntExtra("N_predio", 0)
@@ -166,8 +204,6 @@ class Ventana1 : ComponentActivity() {
                                 onSeleccionado = { id ->
                                     tipoPredioId = id
 
-                                    // Si es ID 1 (Predio No Ubicado), habitabilidad es false.
-                                    // De lo contrario, por defecto asumimos habitado o mantenemos estado.
                                     val esHabitado = (id != 1)
                                     if (!esHabitado) predioHabitado = false
 
@@ -187,7 +223,6 @@ class Ventana1 : ComponentActivity() {
                                 }
                             )
 
-                            // Evidencia especial si es ID 1
                             if (tipoPredioId == 1) {
                                 Spacer(modifier = Modifier.height(12.dp))
                                 EvidenciaLabel1()
@@ -207,16 +242,12 @@ class Ventana1 : ComponentActivity() {
                                             )
                                             db.fichaDao().insertEvidencias(evObj)
                                             Log.d("EVIDENCIA_TEST", "Ruta guardada (tipo 1): $ruta")
-                                            val lista = db.fichaDao().getAllEvidencias()
-                                            Log.d("EVIDENCIA_TEST", lista.toString())
-                                            Log.d("ROOM_TEST", "Evidencia predio tipo 1 guardada: $ruta")
                                         }
                                     }
                                 )
                             }
                         }
 
-                        // LÓGICA DE VISIBILIDAD: Se muestra si es null (default) o si NO es ID 1
                         if (tipoPredioId == null || tipoPredioId != 1) {
 
                             TarjetaSeccion1(numero = "02", titulo = "Predio habitado") {
@@ -266,13 +297,10 @@ class Ventana1 : ComponentActivity() {
                                 Spacer(modifier = Modifier.height(8.dp))
                                 EvidenciaLabel1()
                                 val db = AppDatabase.getInstance(context)
-
                                 UtilizarCamara(
                                     texto = "Evidencia_predio$N_predio",
                                     onFotoTomada = { ruta ->
-
                                         scope.launch {
-
                                             val evObj = evidencia(
                                                 tipo_evidencia  = "foto_predio",
                                                 ruta_evidencia  = ruta,
@@ -280,9 +308,8 @@ class Ventana1 : ComponentActivity() {
                                                 peso_archivo_kb = null,
                                                 hash_integridad = null,
                                                 fecha_registo   = null,
-                                                id_ficha        = idFicha // 🔥 CLAVE
+                                                id_ficha        = idFicha
                                             )
-
                                             db.fichaDao().insertEvidencias(evObj)
                                             Log.d("EVIDENCIA_TEST", "Ruta guardada: $ruta")
                                             val lista = db.fichaDao().getAllEvidencias()
@@ -295,34 +322,29 @@ class Ventana1 : ComponentActivity() {
 
                             TarjetaSeccion1(numero = "04", titulo = "Datos de medidor de energía") {
                                 CampoMedidor(label = "Número") {
+                                    // onGuardado se dispara al perder foco → persistencia automática
                                     EscribirParametro(
                                         valorExterno = numeroMedidor,
-                                        onGuardado   = { numeroMedidor = it }
+                                        onGuardado   = { nuevoValor ->
+                                            numeroMedidor = nuevoValor
+                                            guardarMedidor()
+                                        }
                                     )
                                 }
                                 Spacer(modifier = Modifier.height(8.dp))
                                 CampoMedidor(label = "Lectura actual") {
                                     EscribirParametro(
                                         valorExterno = lecturaMedidor,
-                                        onGuardado   = { lecturaMedidor = it }
+                                        onGuardado   = { nuevoValor ->
+                                            lecturaMedidor = nuevoValor
+                                            guardarMedidor()
+                                        }
                                     )
                                 }
 
+                                // Botón adicional por si el usuario quiere forzar guardado manual
                                 Button(
-                                    onClick = {
-                                        scope.launch {
-                                            val dao = AppDatabase.getInstance(context).medidorPredioDao()
-                                            dao.upsert(
-                                                MedidorPredio(
-                                                    id_ficha        = idFicha,
-                                                    numero_medidor  = numeroMedidor,
-                                                    lectura_medidor = lecturaMedidor.toDoubleOrNull(),
-                                                    id_eps          = 1
-                                                )
-                                            )
-                                            Log.d("Medidor", "Datos del medidor guardados")
-                                        }
-                                    },
+                                    onClick = { guardarMedidor() },
                                     modifier = Modifier
                                         .fillMaxWidth()
                                         .padding(vertical = 8.dp),
@@ -336,9 +358,8 @@ class Ventana1 : ComponentActivity() {
                                 UtilizarCamara(
                                     texto = "Evidencia_medidor$N_predio",
                                     onFotoTomada = { ruta ->
-
                                         scope.launch {
-
+                                            val db = AppDatabase.getInstance(context)
                                             val evObj = evidencia(
                                                 tipo_evidencia  = "foto_medidor",
                                                 ruta_evidencia  = ruta,
@@ -348,7 +369,7 @@ class Ventana1 : ComponentActivity() {
                                                 fecha_registo   = null,
                                                 id_ficha        = idFicha
                                             )
-
+                                            db.fichaDao().insertEvidencias(evObj)
                                             Log.d("ROOM_TEST", "Evidencia medidor guardada")
                                         }
                                     }

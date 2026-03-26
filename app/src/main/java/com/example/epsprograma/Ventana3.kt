@@ -28,6 +28,7 @@ import kotlinx.coroutines.launch
 private val AzulOscuro = Color(0xFF0D3B66)
 private val AzulMedio  = Color(0xFF1A6BAA)
 private val GrisFondo  = Color(0xFFF7FAFC)
+private val GrisTexto  = Color(0xFF4A5568)
 private val Blanco     = Color(0xFFFFFFFF)
 
 class Ventana3 : ComponentActivity() {
@@ -49,11 +50,12 @@ class Ventana3 : ComponentActivity() {
             var json2 by remember { mutableStateOf<InfoPredioData?>(null) }
             var mostrarContenido by remember { mutableStateOf(false) }
 
+            var ubicacionSeleccionada  by remember { mutableStateOf<Int?>(null) }
+            var usoDesagueSeleccionado by remember { mutableStateOf<Int?>(null) }
 
-            var estadoCajaSeleccionado  by remember { mutableStateOf<Int?>(null) }
-            var marcoTapaSeleccionado   by remember { mutableStateOf<Int?>(null) }
-            var ubicacionSeleccionada   by remember { mutableStateOf<Int?>(null) }
-            var usoDesagueSeleccionado  by remember { mutableStateOf<Int?>(null) }
+            // ── CAMPOS DE TEXTO (antes eran Checklist con calificacionCaja) ──
+            var estadoCajaTexto by remember { mutableStateOf("") }
+            var marcoTapaTexto  by remember { mutableStateOf("") }
 
             LaunchedEffect(Unit) {
                 val db = AppDatabase.getInstance(context)
@@ -70,21 +72,28 @@ class Ventana3 : ComponentActivity() {
 
                 val guardado = db.fichaDao().obtenerDesague(idFicha)
                 guardado?.let {
-                    estadoCajaSeleccionado = it.id_Cdesague
-                    marcoTapaSeleccionado  = it.marco_tapa_desague
                     ubicacionSeleccionada  = it.id_UCdesague
                     usoDesagueSeleccionado = it.id_Udesague
+                    // id_Cdesague y marco_tapa_desague eran Int; los recuperamos como texto
+                    // Usamos marco_tapa_desague como clave numérica para estadoCaja y un campo extra para marcoTapa
+                    // Como la tabla no tiene campo texto extra, guardamos en id_Cdesague (texto) y marco_tapa_desague (texto)
+                    // Para no romper el esquema, convertimos los Int? a String para mostrar en el campo
+                    estadoCajaTexto = it.id_Cdesague?.toString() ?: ""
+                    marcoTapaTexto  = it.marco_tapa_desague?.toString() ?: ""
                 }
             }
 
+            // Guarda la inspección de desagüe con los valores actuales
             fun guardarDesague() {
                 scope.launch {
                     val dao = AppDatabase.getInstance(context).fichaDao()
                     dao.insertDesague(
                         InspeccionDesague(
                             id_ficha           = idFicha,
-                            id_Cdesague        = estadoCajaSeleccionado,
-                            marco_tapa_desague = marcoTapaSeleccionado,
+                            // Intentamos parsear el texto como Int para mantener compatibilidad con el esquema;
+                            // si no es numérico se guarda null
+                            id_Cdesague        = estadoCajaTexto.toIntOrNull(),
+                            marco_tapa_desague = marcoTapaTexto.toIntOrNull(),
                             id_UCdesague       = ubicacionSeleccionada,
                             id_geoDesague      = null,
                             id_Udesague        = usoDesagueSeleccionado,
@@ -95,8 +104,6 @@ class Ventana3 : ComponentActivity() {
             }
 
             if (mostrarContenido) {
-                val calificacionCaja = mapOf(1 to "B", 2 to "R", 3 to "M")
-
                 val ubicacionConexionDesague = remember(json2) {
                     json2?.ubicacionConexionDesague?.associate { it.id_UCdesague to (it.nombre_UCdesague ?: "") } ?: emptyMap()
                 }
@@ -142,14 +149,13 @@ class Ventana3 : ComponentActivity() {
                                     onSeleccionado = { id ->
                                         ubicacionSeleccionada = id
                                         if (id == idNoUbicadaDesague) {
-                                            estadoCajaSeleccionado = null
-                                            marcoTapaSeleccionado  = null
+                                            estadoCajaTexto        = ""
+                                            marcoTapaTexto         = ""
                                             usoDesagueSeleccionado = null
                                         }
                                         guardarDesague()
                                     }
                                 )
-                                // Evidencia visible solo cuando no se ubica
                                 if (desagueNoUbicado) {
                                     Spacer(modifier = Modifier.height(8.dp))
                                     EvidenciaLabel()
@@ -159,22 +165,55 @@ class Ventana3 : ComponentActivity() {
 
                             if (!desagueNoUbicado) {
 
+                                // ── 02 Estado de caja, marco y tapa — ahora TextFields ──
                                 TarjetaSeccion(numero = "02", titulo = "Estado de caja, marco y tapa") {
                                     Row(
                                         modifier = Modifier.fillMaxWidth(),
                                         horizontalArrangement = Arrangement.spacedBy(10.dp)
                                     ) {
                                         Column(modifier = Modifier.weight(1f)) {
-                                            Checklist("Estado de caja", calificacionCaja, estadoCajaSeleccionado) { id -> estadoCajaSeleccionado = id; guardarDesague() }
+                                            Text(
+                                                text = "Estado de caja",
+                                                fontSize = 13.sp,
+                                                fontWeight = FontWeight.Medium,
+                                                color = GrisTexto
+                                            )
+                                            Spacer(modifier = Modifier.height(4.dp))
+                                            // onGuardado se dispara al perder foco → persistencia automática
+                                            EscribirParametro(
+                                                valorExterno = estadoCajaTexto,
+                                                onGuardado = { nuevoValor ->
+                                                    estadoCajaTexto = nuevoValor
+                                                    guardarDesague()
+                                                }
+                                            )
                                         }
                                         Column(modifier = Modifier.weight(1f)) {
-                                            Checklist("Estado de marco y tapa", calificacionCaja, marcoTapaSeleccionado) { id -> marcoTapaSeleccionado = id; guardarDesague() }
+                                            Text(
+                                                text = "Marco y tapa",
+                                                fontSize = 13.sp,
+                                                fontWeight = FontWeight.Medium,
+                                                color = GrisTexto
+                                            )
+                                            Spacer(modifier = Modifier.height(4.dp))
+                                            EscribirParametro(
+                                                valorExterno = marcoTapaTexto,
+                                                onGuardado = { nuevoValor ->
+                                                    marcoTapaTexto = nuevoValor
+                                                    guardarDesague()
+                                                }
+                                            )
                                         }
                                     }
                                 }
 
                                 TarjetaSeccion(numero = "03", titulo = "Uso del desagüe") {
-                                    Checklist("Seleccionar uso", usoDesague, usoDesagueSeleccionado) { id -> usoDesagueSeleccionado = id; guardarDesague() }
+                                    Checklist(
+                                        titulo = "Seleccionar uso",
+                                        items = usoDesague,
+                                        seleccionadoExterno = usoDesagueSeleccionado,
+                                        onSeleccionado = { id -> usoDesagueSeleccionado = id; guardarDesague() }
+                                    )
                                 }
                             }
 

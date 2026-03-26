@@ -8,7 +8,6 @@ import kotlinx.coroutines.launch
 @Dao
 interface FichaDao {
 
-    // -------- INSERTS BASE --------
 
     @Insert(onConflict = OnConflictStrategy.REPLACE)
     suspend fun insertFicha(ficha: Ficha): Long

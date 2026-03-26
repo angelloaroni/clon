@@ -25,10 +25,10 @@ interface InfoFichaDao {
     suspend fun SacarTiposPredio(): List<TipoPredio>
 
 
-    @Query("INSERT INTO ACTIVIDAD_DEL_PREDIO (id_acPredio, nombre_acPredio) VALUES (:id, :nombre)")
+    @Query("INSERT INTO actividad_del_predio (id_acPredio, nombre_acPredio) VALUES (:id, :nombre)")
     suspend fun InsertarActividadPredio(id: Int, nombre: String): Unit
 
-    @Query("SELECT * FROM ACTIVIDAD_DEL_PREDIO")
+    @Query("SELECT * FROM actividad_del_predio")
     suspend fun SacarActividadPredio(): List<ActividadPredio>
     @Query("INSERT INTO ubicacion_conexion (id_Uconexion, nombre_Uconexion) VALUES (:id, :nombre)")
     suspend fun InsertarUbicacionConexionAgua(id: Int, nombre: String): Unit
@@ -129,6 +129,19 @@ interface InfoFichaDao {
         deleteEstadoCajaDesague()
         deleteUsoDesague()
         deleteDatosConexion()
+    }
+    @Transaction
+    suspend fun insertarTodaLaInformacion(data: InfoPredioData){
+        borrarTodoMiCausa()
+
+        data.condicionPredio.forEach { InstertarTiposPredio(it.id_tPredio, it.nombre_tPredio ?: "") }
+        data.actividadPredio.forEach { InsertarActividadPredio(it.id_acPredio, it.nombre_acPredio ?: "") }
+        data.ubicacionConexionAgua.forEach { InsertarUbicacionConexionAgua(it.id_Uconexion, it.nombre_Uconexion ?: "") }
+        data.situacionConexionAgua.forEach { InsertarSituacionConexion(it.id_Sconexion, it.nombre_Sconexion ?: "") }
+        data.lugarConexion.forEach { InsertarLugarConexion(it.id_Lconexion, it.nombre_Lconexion ?: "") }
+        data.datosConexionImpedimentos.forEach { InsertarDatosConexion(it.id_Dconexion, it.nombre_Dconexion ?: "") }
+        data.ubicacionConexionDesague.forEach { InsertarUbicacionDesague(it.id_UCdesague, it.nombre_UCdesague ?: "") }
+        data.usoDesague.forEach { InsertarUsoDesague(it.id_Udesague, it.nombre_Udesague ?: "")  }
     }
 
     @Transaction

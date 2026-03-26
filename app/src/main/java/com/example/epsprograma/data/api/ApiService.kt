@@ -20,7 +20,6 @@ interface ApiService {
         @Query("id_eps") idEps: Int
     ): InfoPE
 
-    // 📤 CREAR FICHA
     @POST("api/fichas")
     suspend fun crearFicha(
         @Body ficha: Ficha
