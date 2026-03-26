@@ -284,6 +284,9 @@ data class ConexionAguaPredio(
     val id_UCdesague_agua: Int?,
     val material_pista: String?,
     val material_vereda: String?,
+    // Calificación del estado (texto libre)
+    val calificacion_estado_caja: String?,
+    val calificacion_marco_tapa: String?,
     val id_eps: Int
 )
 
@@ -373,7 +376,10 @@ data class InspeccionDesague(
     val id_UCdesague: Int?,
     val id_geoDesague: Int?,
     val id_Udesague: Int?,
-    val id_eps: Int
+    val id_eps: Int,
+    // Calificación del estado (texto libre, no FK)
+    val calificacion_estado_caja: String?,
+    val calificacion_marco_tapa: String?
 )
 
 @Entity(
@@ -434,4 +440,3 @@ data class FichaEnvio(
     val medidores: List<MedidorPredio>?,
     val evidencias: List<evidencia>?
 )
-

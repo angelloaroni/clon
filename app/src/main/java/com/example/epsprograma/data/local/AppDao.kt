@@ -8,7 +8,6 @@ import kotlinx.coroutines.launch
 @Dao
 interface FichaDao {
 
-
     @Insert(onConflict = OnConflictStrategy.REPLACE)
     suspend fun insertFicha(ficha: Ficha): Long
 
@@ -41,7 +40,7 @@ interface FichaDao {
     @Insert(onConflict = OnConflictStrategy.REPLACE)
     suspend fun insertEvidencias(evidencias: evidencia)
 
-    // -------- QUERIES DE LECTURA --------
+    // --------  DE LECTURA --------
 
     @Query("SELECT * FROM condicion_del_predio WHERE id_ficha = :idFicha")
     suspend fun obtenerCondicion(idFicha: Int): CondicionPredio?
@@ -75,6 +74,16 @@ interface FichaDao {
 
     @Query("SELECT * FROM evidencia")
     suspend fun getAllEvidencias(): List<evidencia>
+
+
+    @Query("SELECT * FROM evidencia WHERE id_ficha = :idFicha AND tipo_evidencia = :tipo LIMIT 1")
+    suspend fun obtenerEvidenciaPorTipo(idFicha: Int, tipo: String): evidencia?
+
+    // NUEVO: eliminar registros de medidor previos antes de insertar uno limpio.
+    // Necesario porque id_medidor_predio es autoGenerate=true, lo que hace que
+    // cada upsert con id=0 inserte una fila nueva en lugar de actualizar.
+    @Query("DELETE FROM medidor_predio WHERE id_ficha = :idFicha")
+    suspend fun borrarMedidoresDeFicha(idFicha: Int)
 
     @Transaction
     @Query("SELECT * FROM ficha WHERE id_ficha = :idFicha")

@@ -1,10 +1,9 @@
 package com.example.epsprograma.data.api
 
-
-
-import com.example.epsprograma.data.local.Ficha
 import com.example.epsprograma.data.local.InfoPE
 import com.example.epsprograma.data.local.usuarioPE
+import com.example.epsprograma.data.remote.FichaEnvioRequest
+import com.example.epsprograma.data.remote.FichaEnvioResponse
 import retrofit2.http.*
 
 interface ApiService {
@@ -21,8 +20,7 @@ interface ApiService {
     ): InfoPE
 
     @POST("api/fichas")
-    suspend fun crearFicha(
-        @Body ficha: Ficha
-    ): Map<String, Any>
-
+    suspend fun enviarFicha(
+        @Body body: FichaEnvioRequest
+    ): FichaEnvioResponse
 }

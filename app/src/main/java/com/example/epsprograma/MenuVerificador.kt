@@ -42,9 +42,8 @@ class MenuVerificador : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
 
-        // Botón físico de retroceso no hace nada desde el menú principal
         onBackPressedDispatcher.addCallback(this, object : OnBackPressedCallback(true) {
-            override fun handleOnBackPressed() { /* sin acción */ }
+            override fun handleOnBackPressed() { }
         })
 
         setContent {

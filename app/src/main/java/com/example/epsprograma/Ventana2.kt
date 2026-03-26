@@ -55,22 +55,17 @@ class Ventana2 : ComponentActivity() {
             var json2 by remember { mutableStateOf<InfoPredioData?>(null) }
             var mostrarContenido by remember { mutableStateOf(false) }
 
-            // Selecciones de checklist
             var ubicacionSeleccionada   by remember { mutableStateOf<Int?>(null) }
             var situacionSeleccionada   by remember { mutableStateOf<Int?>(null) }
             var ubicacionDesague        by remember { mutableStateOf<Int?>(null) }
             var impedimentoSeleccionado by remember { mutableStateOf<Int?>(null) }
 
-            // ── CAMPOS DE TEXTO (antes eran Checklist) ──
-            // Estado de caja y Marco y tapa ahora son texto libre
             var estadoCajaTexto   by remember { mutableStateOf("") }
             var marcoTapaTexto    by remember { mutableStateOf("") }
 
-            // Textos de material
             var materialPistaTexto  by remember { mutableStateOf("") }
             var materialVeredaTexto by remember { mutableStateOf("") }
 
-            // Medidor
             var numeroMedidor  by remember { mutableStateOf("") }
             var lecturaMedidor by remember { mutableStateOf("") }
 
@@ -91,10 +86,10 @@ class Ventana2 : ComponentActivity() {
                 guardado?.let {
                     ubicacionSeleccionada   = it.id_Uconexion
                     situacionSeleccionada   = it.id_Sconexion
-                    // Estado de caja y marco/tapa se almacenan como texto en material_pista / material_vereda
-                    // Los campos originales id_estado_caja / marcoTapa eran Int: los recuperamos como texto
-                    estadoCajaTexto         = it.material_pista ?: ""
-                    marcoTapaTexto          = it.material_vereda ?: ""
+                    estadoCajaTexto         = it.calificacion_estado_caja ?: ""
+                    marcoTapaTexto          = it.calificacion_marco_tapa ?: ""
+                    materialPistaTexto      = it.material_pista ?: ""
+                    materialVeredaTexto     = it.material_vereda ?: ""
                     ubicacionDesague        = it.id_UCdesague_agua
                     impedimentoSeleccionado = it.id_Dconexion
                 }
@@ -106,25 +101,24 @@ class Ventana2 : ComponentActivity() {
                 }
             }
 
-            // Guarda la fila ConexionAguaPredio completa con los valores actuales
             fun guardarConexion() {
                 scope.launch {
                     val dao = AppDatabase.getInstance(context).fichaDao()
                     dao.insertConexionAgua(
                         ConexionAguaPredio(
-                            id_ficha          = idFicha,
-                            id_Uconexion      = ubicacionSeleccionada,
-                            id_geoConexion    = null,
-                            id_Sconexion      = situacionSeleccionada,
-                            // id_estado_caja se deja null porque ahora es texto libre
-                            id_estado_caja    = null,
-                            id_Lconexion      = null,
-                            id_Dconexion      = impedimentoSeleccionado,
-                            id_UCdesague_agua = ubicacionDesague,
-                            // Reutilizamos material_pista / material_vereda para estado caja y marco/tapa
-                            material_pista    = estadoCajaTexto.ifBlank { null },
-                            material_vereda   = marcoTapaTexto.ifBlank { null },
-                            id_eps            = 1
+                            id_ficha                 = idFicha,
+                            id_Uconexion             = ubicacionSeleccionada,
+                            id_geoConexion           = null,
+                            id_Sconexion             = situacionSeleccionada,
+                            id_estado_caja           = null,
+                            id_Lconexion             = null,
+                            id_Dconexion             = impedimentoSeleccionado,
+                            id_UCdesague_agua        = ubicacionDesague,
+                            material_pista           = materialPistaTexto.ifBlank { null },
+                            material_vereda          = materialVeredaTexto.ifBlank { null },
+                            calificacion_estado_caja = estadoCajaTexto.ifBlank { null },
+                            calificacion_marco_tapa  = marcoTapaTexto.ifBlank { null },
+                            id_eps                   = 1
                         )
                     )
                 }
@@ -134,7 +128,6 @@ class Ventana2 : ComponentActivity() {
                 scope.launch {
                     val db = AppDatabase.getInstance(context)
 
-                    // Garantizar fila padre en condicion_del_predio antes de insertar medidor
                     val condicionExistente = db.condicionPredioDao().obtenerPorFicha(idFicha)
                     if (condicionExistente == null) {
                         db.condicionPredioDao().upsert(
@@ -184,7 +177,6 @@ class Ventana2 : ComponentActivity() {
                 Box(modifier = Modifier.fillMaxSize().background(GrisFondo)) {
                     Column(modifier = Modifier.fillMaxSize().verticalScroll(rememberScrollState())) {
 
-                        // ── Banner ────────────────────────────────────────────
                         Box(
                             modifier = Modifier
                                 .fillMaxWidth()
@@ -206,7 +198,6 @@ class Ventana2 : ComponentActivity() {
 
                         Column(modifier = Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(14.dp)) {
 
-                            // ── 01 Ubicación de la conexión ───────────────────
                             TarjetaSeccion(numero = "01", titulo = "Ubicación de la conexión") {
                                 Checklist(
                                     titulo = "Seleccionar ubicación",
@@ -227,7 +218,18 @@ class Ventana2 : ComponentActivity() {
                                 if (conexionNoUbicada) {
                                     Spacer(modifier = Modifier.height(8.dp))
                                     EvidenciaLabel()
-                                    UtilizarCamara("Evidencia no ubicada agua $N_predio")
+                                    UtilizarCamara(
+                                        texto = "Evidencia no ubicada agua $N_predio",
+                                        idFicha = idFicha,
+                                        tipoEvidencia = "foto_no_ubicada_agua",
+                                        onFotoTomada = { ruta ->
+                                            scope.launch {
+                                                AppDatabase.getInstance(context).fichaDao().insertEvidencias(
+                                                    com.example.epsprograma.data.local.evidencia(tipo_evidencia = "foto_no_ubicada_agua", ruta_evidencia = ruta, url_archivo = null, peso_archivo_kb = null, hash_integridad = null, fecha_registo = null, id_ficha = idFicha)
+                                                )
+                                            }
+                                        }
+                                    )
                                 }
                             }
 
@@ -242,10 +244,20 @@ class Ventana2 : ComponentActivity() {
                                     )
                                     Spacer(modifier = Modifier.height(8.dp))
                                     EvidenciaLabel()
-                                    UtilizarCamara("Evidencia situación conexión $N_predio")
+                                    UtilizarCamara(
+                                        texto = "Evidencia situación conexión $N_predio",
+                                        idFicha = idFicha,
+                                        tipoEvidencia = "foto_situacion_conexion",
+                                        onFotoTomada = { ruta ->
+                                            scope.launch {
+                                                AppDatabase.getInstance(context).fichaDao().insertEvidencias(
+                                                    com.example.epsprograma.data.local.evidencia(tipo_evidencia = "foto_situacion_conexion", ruta_evidencia = ruta, url_archivo = null, peso_archivo_kb = null, hash_integridad = null, fecha_registo = null, id_ficha = idFicha)
+                                                )
+                                            }
+                                        }
+                                    )
                                 }
 
-                                // ── 03 Calificación del estado — ahora TextFields ──
                                 TarjetaSeccion(numero = "03", titulo = "Calificación del estado") {
                                     Row(
                                         horizontalArrangement = Arrangement.spacedBy(10.dp),
@@ -259,7 +271,6 @@ class Ventana2 : ComponentActivity() {
                                                 color = GrisTexto
                                             )
                                             Spacer(modifier = Modifier.height(4.dp))
-                                            // onGuardado se llama al perder foco → persiste sin botón
                                             EscribirParametro(
                                                 valorExterno = estadoCajaTexto,
                                                 onGuardado = { nuevoValor ->
@@ -301,7 +312,18 @@ class Ventana2 : ComponentActivity() {
                                     )
                                     Spacer(modifier = Modifier.height(8.dp))
                                     EvidenciaLabel()
-                                    UtilizarCamara("Evidencia material pista $N_predio")
+                                    UtilizarCamara(
+                                        texto = "Evidencia material pista $N_predio",
+                                        idFicha = idFicha,
+                                        tipoEvidencia = "foto_material_pista",
+                                        onFotoTomada = { ruta ->
+                                            scope.launch {
+                                                AppDatabase.getInstance(context).fichaDao().insertEvidencias(
+                                                    com.example.epsprograma.data.local.evidencia(tipo_evidencia = "foto_material_pista", ruta_evidencia = ruta, url_archivo = null, peso_archivo_kb = null, hash_integridad = null, fecha_registo = null, id_ficha = idFicha)
+                                                )
+                                            }
+                                        }
+                                    )
                                 }
 
                                 TarjetaSeccion(numero = "06", titulo = "Material de vereda del predio") {
@@ -337,13 +359,19 @@ class Ventana2 : ComponentActivity() {
                                             )
                                         }
                                     }
-                                    Button(
-                                        onClick = { guardarMedidor() },
-                                        modifier = Modifier.fillMaxWidth()
-                                    ) {
-                                        Text("Guardar Datos Medidor")
-                                    }
-                                    UtilizarCamara("Evidencia medidor libre acceso $N_predio")
+
+                                    UtilizarCamara(
+                                        texto = "Evidencia medidor libre acceso $N_predio",
+                                        idFicha = idFicha,
+                                        tipoEvidencia = "foto_medidor_acceso",
+                                        onFotoTomada = { ruta ->
+                                            scope.launch {
+                                                AppDatabase.getInstance(context).fichaDao().insertEvidencias(
+                                                    com.example.epsprograma.data.local.evidencia(tipo_evidencia = "foto_medidor_acceso", ruta_evidencia = ruta, url_archivo = null, peso_archivo_kb = null, hash_integridad = null, fecha_registo = null, id_ficha = idFicha)
+                                                )
+                                            }
+                                        }
+                                    )
                                     Checklist(
                                         titulo = "Seleccionar impedimentos",
                                         items = impedimentos,
@@ -352,7 +380,18 @@ class Ventana2 : ComponentActivity() {
                                     )
                                     Spacer(modifier = Modifier.height(8.dp))
                                     EvidenciaLabel()
-                                    UtilizarCamara("Evidencia impedimentos $N_predio")
+                                    UtilizarCamara(
+                                        texto = "Evidencia impedimentos $N_predio",
+                                        idFicha = idFicha,
+                                        tipoEvidencia = "foto_impedimentos",
+                                        onFotoTomada = { ruta ->
+                                            scope.launch {
+                                                AppDatabase.getInstance(context).fichaDao().insertEvidencias(
+                                                    com.example.epsprograma.data.local.evidencia(tipo_evidencia = "foto_impedimentos", ruta_evidencia = ruta, url_archivo = null, peso_archivo_kb = null, hash_integridad = null, fecha_registo = null, id_ficha = idFicha)
+                                                )
+                                            }
+                                        }
+                                    )
                                 }
                             }
 

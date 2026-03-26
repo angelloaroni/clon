@@ -14,22 +14,36 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.core.content.FileProvider
+import com.example.epsprograma.data.model.AppDatabase
 import java.io.File
 
 private val AzulOscuro = Color(0xFF0D3B66)
 private val AzulMedio  = Color(0xFF1A6BAA)
 
+
 @Composable
 fun UtilizarCamara(
     texto: String,
-    fotoTomadaExterna: Boolean = false,
+    idFicha: Int = 0,
+    tipoEvidencia: String = texto,
     onFotoTomada: ((String) -> Unit)? = null
 ) {
     val context = LocalContext.current
 
-    var imagePath by remember { mutableStateOf("") }
-    var imageUri by remember { mutableStateOf<Uri?>(null) }
-    var fotoTomada by remember(fotoTomadaExterna) { mutableStateOf(fotoTomadaExterna) }
+    var imagePath  by remember { mutableStateOf("") }
+    var imageUri   by remember { mutableStateOf<Uri?>(null) }
+    var fotoTomada by remember { mutableStateOf(false) }
+
+
+    LaunchedEffect(idFicha, tipoEvidencia) {
+        if (idFicha > 0 && !fotoTomada) {
+            val db = AppDatabase.getInstance(context)
+            val existente = db.fichaDao().obtenerEvidenciaPorTipo(idFicha, tipoEvidencia)
+            if (existente != null) {
+                fotoTomada = true
+            }
+        }
+    }
 
     val launcher = rememberLauncherForActivityResult(
         contract = ActivityResultContracts.TakePicture()
@@ -73,7 +87,6 @@ fun UtilizarCamara(
                 color = AzulMedio
             )
         }
-
     }
 }
 

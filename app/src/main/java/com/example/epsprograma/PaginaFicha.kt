@@ -24,6 +24,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.example.epsprograma.data.local.FichaFullCompleta
 import com.example.epsprograma.data.model.AppDatabase
+import com.example.epsprograma.data.repository.EnvioRepository
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
@@ -45,84 +46,117 @@ class PaginaFicha : ComponentActivity() {
         val rol           = intent.getStringExtra("rol") ?: "inspector"
         val nombreUsuario = intent.getStringExtra("nombre_usuario") ?: ""
 
-
         onBackPressedDispatcher.addCallback(this, object : OnBackPressedCallback(true) {
             override fun handleOnBackPressed() {
-                val destino = Intent(this@PaginaFicha, MenuFiche::class.java).apply {
+                startActivity(Intent(this@PaginaFicha, MenuFiche::class.java).apply {
                     putExtra("rol", rol)
                     putExtra("nombre_usuario", nombreUsuario)
                     flags = Intent.FLAG_ACTIVITY_CLEAR_TOP or Intent.FLAG_ACTIVITY_SINGLE_TOP
-                }
-                startActivity(destino)
+                })
                 finish()
             }
         })
 
         setContent {
-
             val context  = LocalContext.current
             val db       = remember { AppDatabase.getInstance(context) }
             val N_predio = intent.getIntExtra("N_predio", 0)
             val json     = intent.getStringExtra("infoChecklist")
 
-            val scope = rememberCoroutineScope()
+            val scope             = rememberCoroutineScope()
             val snackbarHostState = remember { SnackbarHostState() }
 
-            var s1Completado by remember { mutableStateOf(false) }
-            var s2Completado by remember { mutableStateOf(false) }
-            var s3Completado by remember { mutableStateOf(false) }
-
+            var s1Completado     by remember { mutableStateOf(false) }
+            var s2Completado     by remember { mutableStateOf(false) }
+            var s3Completado     by remember { mutableStateOf(false) }
             var ocultarSecciones by remember { mutableStateOf(false) }
+            var enviando         by remember { mutableStateOf(false) }
+
+
+            suspend fun evaluarCompletitud() {
+                withContext(Dispatchers.IO) {
+                    val condicion = db.fichaDao().obtenerCondicion(idFicha)
+                    val esTipo1   = condicion?.id_tPredio == 1
+                    ocultarSecciones = esTipo1
+
+                    s1Completado = when {
+                        condicion == null            -> false
+                        esTipo1                      ->
+                            fotoExiste(context, "Evidencia_predio$N_predio")
+                        condicion.id_tPredio == null -> false
+                        condicion.id_acPredio == null -> false
+                        else ->
+                            fotoExiste(context, "Evidencia_predio$N_predio")
+                    }
+
+                    val agua = db.fichaDao().obtenerConexionAgua(idFicha)
+                    s2Completado = if (agua == null) {
+                        false
+                    } else {
+                        val infoFichaDao = db.InfoFichaDao()
+                        val json2 = infoFichaDao.getTodoMiCausa()
+                        val minIdAgua = json2?.ubicacionConexionAgua
+                            ?.mapNotNull { it.id_Uconexion }
+                            ?.minOrNull()
+
+                        val esNoUbicadaAgua = agua.id_Uconexion != null &&
+                                agua.id_Uconexion == minIdAgua
+
+                        if (esNoUbicadaAgua) {
+                            true
+                        } else {
+                            agua.id_Uconexion != null && agua.id_Sconexion != null
+                        }
+                    }
+
+                    val desague = db.fichaDao().obtenerDesague(idFicha)
+                    s3Completado = if (desague == null) {
+                        false
+                    } else {
+                        val infoFichaDao = db.InfoFichaDao()
+                        val json2 = infoFichaDao.getTodoMiCausa()
+                        val minIdDesague = json2?.ubicacionConexionDesague
+                            ?.mapNotNull { it.id_UCdesague }
+                            ?.minOrNull()
+
+                        val esNoUbicadoDesague = desague.id_UCdesague != null &&
+                                desague.id_UCdesague == minIdDesague
+
+                        if (esNoUbicadoDesague) {
+                            // "No ubicado": con solo marcar la ubicación es suficiente
+                            true
+                        } else {
+                            // Normal: necesita ubicación + uso
+                            desague.id_UCdesague != null && desague.id_Udesague != null
+                        }
+                    }
+                }
+            }
+
             val lifecycleOwner = androidx.lifecycle.compose.LocalLifecycleOwner.current
             DisposableEffect(lifecycleOwner) {
                 val observer = androidx.lifecycle.LifecycleEventObserver { _, event ->
-                    if (event == androidx.lifecycle.Lifecycle.Event.ON_RESUME) {
-                        // Cargar datos cada vez que la pantalla sea visible
-                        scope.launch {
-                            withContext(Dispatchers.IO) {
-                                val condicion = db.fichaDao().obtenerCondicion(idFicha)
-                                s1Completado = condicion != null
-                                s2Completado = db.fichaDao().obtenerConexionAgua(idFicha) != null
-                                s3Completado = db.fichaDao().obtenerDesague(idFicha) != null
-
-                                // Actualizamos el estado de ocultamiento
-                                ocultarSecciones = condicion?.id_tPredio == 1
-                            }
-                        }
-                    }
+                    if (event == androidx.lifecycle.Lifecycle.Event.ON_RESUME)
+                        scope.launch { evaluarCompletitud() }
                 }
                 lifecycleOwner.lifecycle.addObserver(observer)
                 onDispose { lifecycleOwner.lifecycle.removeObserver(observer) }
             }
 
-            LaunchedEffect(Unit) {
-                withContext(Dispatchers.IO) {
-                    val condicion = db.fichaDao().obtenerCondicion(idFicha)
-                    s1Completado = condicion != null
-                    s2Completado = db.fichaDao().obtenerConexionAgua(idFicha) != null
-                    s3Completado = db.fichaDao().obtenerDesague(idFicha) != null
-
-                    ocultarSecciones = condicion?.id_tPredio == 1
-                }
-            }
+            LaunchedEffect(Unit) { evaluarCompletitud() }
 
             Scaffold(
                 snackbarHost = { SnackbarHost(snackbarHostState) },
                 modifier = Modifier.fillMaxSize()
             ) { padding ->
-                Box(modifier = Modifier
-                    .fillMaxSize()
-                    .padding(padding)
-                    .background(GrisFondo)
-                ) {
-                    Column(modifier = Modifier
-                        .fillMaxSize()
-                        .verticalScroll(rememberScrollState())
-                    ) {
-                        Box(modifier = Modifier
-                            .fillMaxWidth()
-                            .background(Brush.horizontalGradient(listOf(AzulOscuro, AzulMedio)))
-                            .padding(horizontal = 24.dp, vertical = 28.dp)
+                Box(modifier = Modifier.fillMaxSize().padding(padding).background(GrisFondo)) {
+                    Column(modifier = Modifier.fillMaxSize().verticalScroll(rememberScrollState())) {
+
+                        Box(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .background(Brush.horizontalGradient(listOf(AzulOscuro, AzulMedio)))
+                                .padding(horizontal = 24.dp, vertical = 28.dp)
                         ) {
                             Column {
                                 Text(text = "Predio N° $N_predio", color = Color(0xFF90CAF9), fontSize = 13.sp, fontWeight = FontWeight.Medium)
@@ -133,45 +167,22 @@ class PaginaFicha : ComponentActivity() {
                         Column(modifier = Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
                             Text(text = "Selecciona una sección para completar", fontSize = 13.sp, color = GrisTexto)
 
-                            BotonSeccion(
-                                numero = "01",
-                                titulo = "Condición del predio",
-                                subtitulo = "Tipo, habitabilidad y medidor",
-                                completado = s1Completado
-                            ) {
-                                val i = Intent(context, Ventana1::class.java).apply {
-                                    putExtra("id_ficha", idFicha)
-                                    putExtra("N_predio", N_predio)
-                                    putExtra("infoChecklist", json)
-                                }
-                                context.startActivity(i)
+                            BotonSeccion("01", "Condición del predio", "Tipo, habitabilidad y medidor", s1Completado) {
+                                context.startActivity(Intent(context, Ventana1::class.java).apply {
+                                    putExtra("id_ficha", idFicha); putExtra("N_predio", N_predio); putExtra("infoChecklist", json)
+                                })
                             }
 
                             if (!ocultarSecciones) {
-                                BotonSeccion(
-                                    numero = "02",
-                                    titulo = "Inspección conexión de agua",
-                                    subtitulo = "Ubicación, situación y estado",
-                                    completado = s2Completado
-                                ) {
-                                    val i = Intent(context, Ventana2::class.java).apply {
-                                        putExtra("id_ficha", idFicha)
-                                        putExtra("N_predio", N_predio)
-                                    }
-                                    context.startActivity(i)
+                                BotonSeccion("02", "Inspección conexión de agua", "Ubicación, situación y estado", s2Completado) {
+                                    context.startActivity(Intent(context, Ventana2::class.java).apply {
+                                        putExtra("id_ficha", idFicha); putExtra("N_predio", N_predio)
+                                    })
                                 }
-
-                                BotonSeccion(
-                                    numero = "03",
-                                    titulo = "Inspección conexión desagüe",
-                                    subtitulo = "Ubicación y material",
-                                    completado = s3Completado
-                                ) {
-                                    val i = Intent(context, Ventana3::class.java).apply {
-                                        putExtra("id_ficha", idFicha)
-                                        putExtra("N_predio", N_predio)
-                                    }
-                                    context.startActivity(i)
+                                BotonSeccion("03", "Inspección conexión desagüe", "Ubicación y material", s3Completado) {
+                                    context.startActivity(Intent(context, Ventana3::class.java).apply {
+                                        putExtra("id_ficha", idFicha); putExtra("N_predio", N_predio)
+                                    })
                                 }
                             }
 
@@ -184,29 +195,56 @@ class PaginaFicha : ComponentActivity() {
                                             db.fichaDao().obtenerFichaFull(idFicha)
                                         }
 
-                                        val error = validarFicha(context, fichaFull)
-
-                                        if (error == null) {
-                                            withContext(Dispatchers.IO) {
-                                                db.fichaDao().marcarComoAcabado(idFicha)
-                                            }
-                                            val i = Intent(context, FormularioEnviado::class.java)
-                                            i.flags = Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TASK
-                                            context.startActivity(i)
-                                        } else {
-                                            snackbarHostState.showSnackbar(
-                                                message = "No se puede enviar, falta: $error"
-                                            )
+                                        val faltantes = validarSecciones(context, fichaFull, N_predio, ocultarSecciones, db)
+                                        if (faltantes.isNotEmpty()) {
+                                            val msg = if (faltantes.size == 1)
+                                                "Falta completar la ${faltantes.first()}"
+                                            else
+                                                "Faltan completar: ${faltantes.dropLast(1).joinToString(", ")} y ${faltantes.last()}"
+                                            snackbarHostState.showSnackbar(msg)
+                                            return@launch
                                         }
+
+                                        withContext(Dispatchers.IO) { db.fichaDao().marcarComoAcabado(idFicha) }
+
+                                        enviando = true
+                                        val resultado = withContext(Dispatchers.IO) {
+                                            EnvioRepository(context).enviar(idFicha)
+                                        }
+                                        enviando = false
+
+                                        resultado.fold(
+                                            onSuccess = {
+                                                context.startActivity(Intent(context, FormularioEnviado::class.java).apply {
+                                                    putExtra("enviado_servidor", true)
+                                                    flags = Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TASK
+                                                })
+                                            },
+                                            onFailure = {
+                                                snackbarHostState.showSnackbar(
+                                                    "Sin conexión. La ficha se guardó localmente.",
+                                                    duration = SnackbarDuration.Long
+                                                )
+                                                context.startActivity(Intent(context, FormularioEnviado::class.java).apply {
+                                                    putExtra("enviado_servidor", false)
+                                                    flags = Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TASK
+                                                })
+                                            }
+                                        )
                                     }
                                 },
-                                modifier = Modifier
-                                    .fillMaxWidth()
-                                    .height(56.dp),
+                                enabled = !enviando,
+                                modifier = Modifier.fillMaxWidth().height(56.dp),
                                 shape = RoundedCornerShape(12.dp),
                                 colors = ButtonDefaults.buttonColors(containerColor = AzulMedio)
                             ) {
-                                Text("Enviar Formulario", fontWeight = FontWeight.Bold, fontSize = 16.sp)
+                                if (enviando) {
+                                    CircularProgressIndicator(color = Blanco, modifier = Modifier.size(22.dp), strokeWidth = 2.dp)
+                                    Spacer(modifier = Modifier.width(10.dp))
+                                    Text("Enviando…", fontWeight = FontWeight.Bold, fontSize = 16.sp)
+                                } else {
+                                    Text("Enviar Formulario", fontWeight = FontWeight.Bold, fontSize = 16.sp)
+                                }
                             }
                         }
                     }
@@ -215,44 +253,60 @@ class PaginaFicha : ComponentActivity() {
         }
     }
 
-    private fun validarFicha(context: Context, full: FichaFullCompleta?): String? {
-        if (full == null) return "la información base de la ficha"
-        val nPredio = full.ficha.id_suministro
-        val cond = full.condicion?.condicion
-
-        if (cond == null || cond.id_tPredio == 0 || cond.id_tPredio == null)
-            return "seleccionar el Tipo de Predio en la Sección 1"
-
-        // NUEVO: Si es ID 1, solo pedimos foto de S1 y permitimos enviar
-        if (cond.id_tPredio == 1) {
-            if (!verificarFoto(context, "Evidencia_predio$nPredio"))
-                return "la foto de evidencia en la Sección 1"
-            return null
-        }
-
-        if (cond.id_acPredio == 0 || cond.id_acPredio == null)
-            return "seleccionar la Actividad en la Sección 1"
-
-        if (!verificarFoto(context, "Evidencia_predio$nPredio"))
-            return "la foto de evidencia en la Sección 1"
-
-        val agua = full.conexionAgua?.conexion
-        if (agua == null || agua.id_Uconexion == null)
-            return "la Ubicación de Conexión en la Sección 2"
-
-        if (!verificarFoto(context, "Evidencia situación conexión $nPredio"))
-            return "la foto de situación en la Sección 2"
-
-        val desague = full.desague?.inspeccion
-        if (desague == null || desague.id_UCdesague == null)
-            return "la Ubicación del Desagüe en la Sección 3"
-
-        return null
+    private fun fotoExiste(context: Context, nombre: String): Boolean {
+        val carpeta = File(context.getExternalFilesDir(null), "Pictures/MiApp")
+        return carpeta.exists() &&
+                carpeta.listFiles()?.any {
+                    it.name.startsWith("foto_$nombre") && it.length() > 0
+                } == true
     }
 
-    private fun verificarFoto(context: Context, nombre: String): Boolean {
-        val file = File(context.filesDir, "fotos/foto_$nombre.jpg")
-        return file.exists() && file.length() > 0
+    private suspend fun validarSecciones(
+        context: Context,
+        full: FichaFullCompleta?,
+        nPredio: Int,
+        ocultarSecciones: Boolean,
+        db: AppDatabase
+    ): List<String> {
+        val faltantes = mutableListOf<String>()
+        if (full == null) { faltantes.add("Sección 1"); return faltantes }
+
+        val cond = full.condicion?.condicion
+        val esTipo1 = cond?.id_tPredio == 1
+        val s1Ok = when {
+            cond == null             -> false
+            esTipo1                  -> fotoExiste(context, "Evidencia_predio$nPredio")
+            cond.id_tPredio == null  -> false
+            cond.id_acPredio == null -> false
+            else                     -> fotoExiste(context, "Evidencia_predio$nPredio")
+        }
+        if (!s1Ok) faltantes.add("Sección 1")
+
+        if (!ocultarSecciones) {
+            val json2 = withContext(Dispatchers.IO) { db.InfoFichaDao().getTodoMiCausa() }
+
+            val agua = full.conexionAgua?.conexion
+            val minIdAgua = json2?.ubicacionConexionAgua
+                ?.mapNotNull { it.id_Uconexion }?.minOrNull()
+            val s2Ok = when {
+                agua == null -> false
+                agua.id_Uconexion != null && agua.id_Uconexion == minIdAgua -> true
+                else -> agua.id_Uconexion != null && agua.id_Sconexion != null
+            }
+            if (!s2Ok) faltantes.add("Sección 2")
+
+            val desague = full.desague?.inspeccion
+            val minIdDesague = json2?.ubicacionConexionDesague
+                ?.mapNotNull { it.id_UCdesague }?.minOrNull()
+            val s3Ok = when {
+                desague == null -> false
+                desague.id_UCdesague != null && desague.id_UCdesague == minIdDesague -> true
+                else -> desague.id_UCdesague != null && desague.id_Udesague != null
+            }
+            if (!s3Ok) faltantes.add("Sección 3")
+        }
+
+        return faltantes
     }
 
     @Composable
@@ -272,9 +326,7 @@ class PaginaFicha : ComponentActivity() {
                     Text(text = titulo, fontSize = 15.sp, fontWeight = FontWeight.SemiBold, color = AzulOscuro)
                     Text(text = subtitulo, fontSize = 12.sp, color = GrisTexto)
                 }
-                if (completado) {
-                    Text(text = "✅", fontSize = 16.sp)
-                }
+                if (completado) Text(text = "✅", fontSize = 16.sp)
                 Text(text = "›", fontSize = 22.sp, color = AzulMedio)
             }
         }

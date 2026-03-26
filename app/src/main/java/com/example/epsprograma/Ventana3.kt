@@ -74,30 +74,25 @@ class Ventana3 : ComponentActivity() {
                 guardado?.let {
                     ubicacionSeleccionada  = it.id_UCdesague
                     usoDesagueSeleccionado = it.id_Udesague
-                    // id_Cdesague y marco_tapa_desague eran Int; los recuperamos como texto
-                    // Usamos marco_tapa_desague como clave numérica para estadoCaja y un campo extra para marcoTapa
-                    // Como la tabla no tiene campo texto extra, guardamos en id_Cdesague (texto) y marco_tapa_desague (texto)
-                    // Para no romper el esquema, convertimos los Int? a String para mostrar en el campo
-                    estadoCajaTexto = it.id_Cdesague?.toString() ?: ""
-                    marcoTapaTexto  = it.marco_tapa_desague?.toString() ?: ""
+                    estadoCajaTexto = it.calificacion_estado_caja ?: ""
+                    marcoTapaTexto  = it.calificacion_marco_tapa ?: ""
                 }
             }
 
-            // Guarda la inspección de desagüe con los valores actuales
             fun guardarDesague() {
                 scope.launch {
                     val dao = AppDatabase.getInstance(context).fichaDao()
                     dao.insertDesague(
                         InspeccionDesague(
-                            id_ficha           = idFicha,
-                            // Intentamos parsear el texto como Int para mantener compatibilidad con el esquema;
-                            // si no es numérico se guarda null
-                            id_Cdesague        = estadoCajaTexto.toIntOrNull(),
-                            marco_tapa_desague = marcoTapaTexto.toIntOrNull(),
-                            id_UCdesague       = ubicacionSeleccionada,
-                            id_geoDesague      = null,
-                            id_Udesague        = usoDesagueSeleccionado,
-                            id_eps             = 1
+                            id_ficha                 = idFicha,
+                            id_Cdesague              = null,
+                            marco_tapa_desague       = null,
+                            id_UCdesague             = ubicacionSeleccionada,
+                            id_geoDesague            = null,
+                            id_Udesague              = usoDesagueSeleccionado,
+                            id_eps                   = 1,
+                            calificacion_estado_caja = estadoCajaTexto.ifBlank { null },
+                            calificacion_marco_tapa  = marcoTapaTexto.ifBlank { null }
                         )
                     )
                 }
@@ -159,13 +154,23 @@ class Ventana3 : ComponentActivity() {
                                 if (desagueNoUbicado) {
                                     Spacer(modifier = Modifier.height(8.dp))
                                     EvidenciaLabel()
-                                    UtilizarCamara("Evidencia no ubicada desague $N_predio")
+                                    UtilizarCamara(
+                                        texto = "Evidencia no ubicada desague $N_predio",
+                                        idFicha = idFicha,
+                                        tipoEvidencia = "foto_no_ubicada_desague",
+                                        onFotoTomada = { ruta ->
+                                            scope.launch {
+                                                AppDatabase.getInstance(context).fichaDao().insertEvidencias(
+                                                    com.example.epsprograma.data.local.evidencia(tipo_evidencia = "foto_no_ubicada_desague", ruta_evidencia = ruta, url_archivo = null, peso_archivo_kb = null, hash_integridad = null, fecha_registo = null, id_ficha = idFicha)
+                                                )
+                                            }
+                                        }
+                                    )
                                 }
                             }
 
                             if (!desagueNoUbicado) {
 
-                                // ── 02 Estado de caja, marco y tapa — ahora TextFields ──
                                 TarjetaSeccion(numero = "02", titulo = "Estado de caja, marco y tapa") {
                                     Row(
                                         modifier = Modifier.fillMaxWidth(),
@@ -179,7 +184,6 @@ class Ventana3 : ComponentActivity() {
                                                 color = GrisTexto
                                             )
                                             Spacer(modifier = Modifier.height(4.dp))
-                                            // onGuardado se dispara al perder foco → persistencia automática
                                             EscribirParametro(
                                                 valorExterno = estadoCajaTexto,
                                                 onGuardado = { nuevoValor ->

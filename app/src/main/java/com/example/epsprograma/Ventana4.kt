@@ -46,6 +46,8 @@ class Ventana4 : ComponentActivity() {
             var estadoEnvio by remember { mutableStateOf<String?>(null) }
             var errorObservacion by remember { mutableStateOf("") }
 
+            // fotoEvidenciaTomada sigue usándose solo para mostrarlo en la tarjeta
+            // de resultado. El tick del botón de cámara lo maneja UtilizarCamara internamente.
             var fotoEvidenciaTomada by remember { mutableStateOf(false) }
 
             Box(
@@ -172,14 +174,15 @@ class Ventana4 : ComponentActivity() {
                                     lineHeight = 18.sp
                                 )
 
-                                // Foto general de verificación
+                                // CORREGIDO: ya no usa fotoTomadaExterna (parámetro eliminado).
+                                // onFotoTomada sigue actualizando fotoEvidenciaTomada para
+                                // mostrarlo en la tarjeta de resultado al confirmar/rechazar.
                                 UtilizarCamara(
                                     texto = "Evidencia verificacion predio $N_predio",
-                                    fotoTomadaExterna = fotoEvidenciaTomada,
                                     onFotoTomada = { fotoEvidenciaTomada = true }
                                 )
 
-                                // Foto adicional (hallazgo específico)
+                                // Foto de hallazgo — sin callback, solo para registro
                                 UtilizarCamara(
                                     texto = "Hallazgo verificacion predio $N_predio"
                                 )

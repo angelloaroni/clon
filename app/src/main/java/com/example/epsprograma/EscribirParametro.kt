@@ -1,9 +1,5 @@
 package com.example.epsprograma
 
-// ✅ ACTUALIZADO — restaurados los parámetros valorExterno y onGuardado
-// para que el texto escrito se guarde en FormularioEstado y no se pierda
-// al navegar entre ventanas.
-
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.*
@@ -21,8 +17,16 @@ fun EscribirParametro(
     valorExterno: String = "",
     onGuardado: ((String) -> Unit)? = null
 ) {
-    var parametro by remember(valorExterno) { mutableStateOf(valorExterno) }
-    var guardado  by remember(valorExterno) { mutableStateOf(valorExterno.isNotBlank()) }
+
+    var parametro by remember { mutableStateOf(valorExterno) }
+    var guardado  by remember { mutableStateOf(valorExterno.isNotBlank()) }
+
+    LaunchedEffect(valorExterno) {
+        if (parametro.isBlank() && valorExterno.isNotBlank()) {
+            parametro = valorExterno
+            guardado  = true
+        }
+    }
 
     Column(
         modifier = Modifier.padding(horizontal = 10.dp),
@@ -30,7 +34,10 @@ fun EscribirParametro(
     ) {
         OutlinedTextField(
             value = parametro,
-            onValueChange = { parametro = it },
+            onValueChange = { nuevoValor ->
+                parametro = nuevoValor
+                if (nuevoValor.isBlank()) guardado = false
+            },
             label = { Text("Escribe un parámetro") },
             shape = RoundedCornerShape(8.dp),
             colors = OutlinedTextFieldDefaults.colors(
