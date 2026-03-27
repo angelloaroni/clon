@@ -16,10 +16,14 @@ import androidx.compose.ui.unit.sp
 import androidx.core.content.FileProvider
 import com.example.epsprograma.data.model.AppDatabase
 import java.io.File
+import okhttp3.MediaType.Companion.toMediaTypeOrNull
+import okhttp3.RequestBody.Companion.asRequestBody
+import okhttp3.MultipartBody
+import okhttp3.OkHttpClient
+import okhttp3.Request
 
 private val AzulOscuro = Color(0xFF0D3B66)
 private val AzulMedio  = Color(0xFF1A6BAA)
-
 
 @Composable
 fun UtilizarCamara(
@@ -28,12 +32,10 @@ fun UtilizarCamara(
     tipoEvidencia: String = texto,
     onFotoTomada: ((String) -> Unit)? = null
 ) {
-    val context = LocalContext.current
-
+    val context    = LocalContext.current
     var imagePath  by remember { mutableStateOf("") }
     var imageUri   by remember { mutableStateOf<Uri?>(null) }
     var fotoTomada by remember { mutableStateOf(false) }
-
 
     LaunchedEffect(idFicha, tipoEvidencia) {
         if (idFicha > 0 && !fotoTomada) {
@@ -90,17 +92,12 @@ fun UtilizarCamara(
     }
 }
 
-// -------- ARCHIVO DE IMAGEN --------
-
 fun crearArchivoImagen(context: Context, texto: String): File {
     val baseDir = context.getExternalFilesDir(null)
         ?: throw IllegalStateException("No se pudo acceder al almacenamiento")
 
     val carpeta = File(baseDir, "Pictures/MiApp")
     if (!carpeta.exists()) carpeta.mkdirs()
-
-    return File(
-        carpeta,
-        "foto_${texto}_${System.currentTimeMillis()}.jpg"
-    )
+    return File(carpeta, "foto_${texto}_${System.currentTimeMillis()}.jpg")
 }
+

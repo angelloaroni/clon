@@ -22,6 +22,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.example.epsprograma.data.local.InfoPredioData
 import com.example.epsprograma.data.local.InspeccionDesague
+import com.example.epsprograma.data.local.evidencia
 import com.example.epsprograma.data.model.AppDatabase
 import kotlinx.coroutines.launch
 
@@ -53,7 +54,6 @@ class Ventana3 : ComponentActivity() {
             var ubicacionSeleccionada  by remember { mutableStateOf<Int?>(null) }
             var usoDesagueSeleccionado by remember { mutableStateOf<Int?>(null) }
 
-            // ── CAMPOS DE TEXTO (antes eran Checklist con calificacionCaja) ──
             var estadoCajaTexto by remember { mutableStateOf("") }
             var marcoTapaTexto  by remember { mutableStateOf("") }
 
@@ -154,15 +154,27 @@ class Ventana3 : ComponentActivity() {
                                 if (desagueNoUbicado) {
                                     Spacer(modifier = Modifier.height(8.dp))
                                     EvidenciaLabel()
+                                    val db = AppDatabase.getInstance(context)
                                     UtilizarCamara(
                                         texto = "Evidencia no ubicada desague $N_predio",
                                         idFicha = idFicha,
                                         tipoEvidencia = "foto_no_ubicada_desague",
                                         onFotoTomada = { ruta ->
                                             scope.launch {
-                                                AppDatabase.getInstance(context).fichaDao().insertEvidencias(
-                                                    com.example.epsprograma.data.local.evidencia(tipo_evidencia = "foto_no_ubicada_desague", ruta_evidencia = ruta, url_archivo = null, peso_archivo_kb = null, hash_integridad = null, fecha_registo = null, id_ficha = idFicha)
+                                                val evidencia = evidencia(
+                                                    tipo_evidencia  = "foto_no_ubicada_desague",
+                                                    ruta_evidencia  = ruta,
+                                                    url_archivo     = null,
+                                                    peso_archivo_kb = null,
+                                                    hash_integridad = null,
+                                                    fecha_registo   = null,
+                                                    id_ficha        = idFicha
                                                 )
+                                                db.fichaDao().insertEvidencias(evidencia)
+                                                Log.d("EVIDENCIA_TEST", "Ruta guardada: $ruta")
+                                                val lista = db.fichaDao().getAllEvidencias()
+                                                Log.d("EVIDENCIA_TEST", lista.toString())
+                                                Log.d("ROOM_TEST", "Evidencia guardada: $ruta")
                                             }
                                         }
                                     )

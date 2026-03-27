@@ -31,7 +31,7 @@ import com.example.epsprograma.data.local.*
         evidencia::class,
         Suministro::class
     ],
-    version = 11,
+    version = 12,
     exportSchema = false
 )
 abstract class AppDatabase : RoomDatabase() {

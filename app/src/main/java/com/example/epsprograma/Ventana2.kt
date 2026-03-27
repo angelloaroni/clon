@@ -24,6 +24,7 @@ import androidx.compose.ui.unit.sp
 import com.example.epsprograma.data.local.ConexionAguaPredio
 import com.example.epsprograma.data.local.InfoPredioData
 import com.example.epsprograma.data.local.MedidorPredio
+import com.example.epsprograma.data.local.evidencia
 import com.example.epsprograma.data.model.AppDatabase
 import kotlinx.coroutines.launch
 
@@ -112,7 +113,7 @@ class Ventana2 : ComponentActivity() {
                             id_Uconexion             = ubicacionSeleccionada,
                             id_geoConexion           = null,
                             id_Sconexion             = situacionSeleccionada,
-                            id_estado_caja           = 1,
+                            id_estado_caja           = null, // CORRECCIÓN: era 1, violaba FK en servidor (tabla estado_caja)
                             id_Lconexion             = lugarSeleccionado,
                             id_Dconexion             = impedimentoSeleccionado,
                             id_UCdesague_agua        = ubicacionDesague,
@@ -224,15 +225,27 @@ class Ventana2 : ComponentActivity() {
                                 if (conexionNoUbicada) {
                                     Spacer(modifier = Modifier.height(8.dp))
                                     EvidenciaLabel()
+                                    val db = AppDatabase.getInstance(context)
                                     UtilizarCamara(
                                         texto = "Evidencia no ubicada agua $N_predio",
                                         idFicha = idFicha,
                                         tipoEvidencia = "foto_no_ubicada_agua",
                                         onFotoTomada = { ruta ->
                                             scope.launch {
-                                                AppDatabase.getInstance(context).fichaDao().insertEvidencias(
-                                                    com.example.epsprograma.data.local.evidencia(tipo_evidencia = "foto_no_ubicada_agua", ruta_evidencia = ruta, url_archivo = null, peso_archivo_kb = null, hash_integridad = null, fecha_registo = null, id_ficha = idFicha)
+                                                val evidencia = evidencia(
+                                                    tipo_evidencia  = "foto_no_ubicada_agua",
+                                                    ruta_evidencia  = ruta,
+                                                    url_archivo     = null,
+                                                    peso_archivo_kb = null,
+                                                    hash_integridad = null,
+                                                    fecha_registo   = null,
+                                                    id_ficha        = idFicha
                                                 )
+                                                db.fichaDao().insertEvidencias(evidencia)
+                                                Log.d("EVIDENCIA_TEST", "Ruta guardada: $ruta")
+                                                val lista = db.fichaDao().getAllEvidencias()
+                                                Log.d("EVIDENCIA_TEST", lista.toString())
+                                                Log.d("ROOM_TEST", "Evidencia guardada: $ruta")
                                             }
                                         }
                                     )
@@ -250,15 +263,27 @@ class Ventana2 : ComponentActivity() {
                                     )
                                     Spacer(modifier = Modifier.height(8.dp))
                                     EvidenciaLabel()
+                                    val db = AppDatabase.getInstance(context)
                                     UtilizarCamara(
                                         texto = "Evidencia situación conexión $N_predio",
                                         idFicha = idFicha,
                                         tipoEvidencia = "foto_situacion_conexion",
                                         onFotoTomada = { ruta ->
                                             scope.launch {
-                                                AppDatabase.getInstance(context).fichaDao().insertEvidencias(
-                                                    com.example.epsprograma.data.local.evidencia(tipo_evidencia = "foto_situacion_conexion", ruta_evidencia = ruta, url_archivo = null, peso_archivo_kb = null, hash_integridad = null, fecha_registo = null, id_ficha = idFicha)
+                                                val evidencia = evidencia(
+                                                    tipo_evidencia  = "foto_situacion_conexion",
+                                                    ruta_evidencia  = ruta,
+                                                    url_archivo     = null,
+                                                    peso_archivo_kb = null,
+                                                    hash_integridad = null,
+                                                    fecha_registo   = null,
+                                                    id_ficha        = idFicha
                                                 )
+                                                db.fichaDao().insertEvidencias(evidencia)
+                                                Log.d("EVIDENCIA_TEST", "Ruta guardada: $ruta")
+                                                val lista = db.fichaDao().getAllEvidencias()
+                                                Log.d("EVIDENCIA_TEST", lista.toString())
+                                                Log.d("ROOM_TEST", "Evidencia guardada: $ruta")
                                             }
                                         }
                                     )
@@ -316,15 +341,27 @@ class Ventana2 : ComponentActivity() {
                                     )
                                     Spacer(modifier = Modifier.height(8.dp))
                                     EvidenciaLabel()
+                                    val db = AppDatabase.getInstance(context)
                                     UtilizarCamara(
                                         texto = "Evidencia lugar conexión $N_predio",
                                         idFicha = idFicha,
                                         tipoEvidencia = "foto_lugar_conexion",
                                         onFotoTomada = { ruta ->
                                             scope.launch {
-                                                AppDatabase.getInstance(context).fichaDao().insertEvidencias(
-                                                    com.example.epsprograma.data.local.evidencia(tipo_evidencia = "foto_lugar_conexion", ruta_evidencia = ruta, url_archivo = null, peso_archivo_kb = null, hash_integridad = null, fecha_registo = null, id_ficha = idFicha)
+                                                val evidencia = evidencia(
+                                                    tipo_evidencia  = "foto_lugar_conexion",
+                                                    ruta_evidencia  = ruta,
+                                                    url_archivo     = null,
+                                                    peso_archivo_kb = null,
+                                                    hash_integridad = null,
+                                                    fecha_registo   = null,
+                                                    id_ficha        = idFicha
                                                 )
+                                                db.fichaDao().insertEvidencias(evidencia)
+                                                Log.d("EVIDENCIA_TEST", "Ruta guardada: $ruta")
+                                                val lista = db.fichaDao().getAllEvidencias()
+                                                Log.d("EVIDENCIA_TEST", lista.toString())
+                                                Log.d("ROOM_TEST", "Evidencia guardada: $ruta")
                                             }
                                         }
                                     )
@@ -344,15 +381,27 @@ class Ventana2 : ComponentActivity() {
                                     )
                                     Spacer(modifier = Modifier.height(8.dp))
                                     EvidenciaLabel()
+                                    val db = AppDatabase.getInstance(context)
                                     UtilizarCamara(
                                         texto = "Evidencia material pista $N_predio",
                                         idFicha = idFicha,
                                         tipoEvidencia = "foto_material_pista",
                                         onFotoTomada = { ruta ->
                                             scope.launch {
-                                                AppDatabase.getInstance(context).fichaDao().insertEvidencias(
-                                                    com.example.epsprograma.data.local.evidencia(tipo_evidencia = "foto_material_pista", ruta_evidencia = ruta, url_archivo = null, peso_archivo_kb = null, hash_integridad = null, fecha_registo = null, id_ficha = idFicha)
+                                                val evidencia = evidencia(
+                                                    tipo_evidencia  = "foto_material_pista",
+                                                    ruta_evidencia  = ruta,
+                                                    url_archivo     = null,
+                                                    peso_archivo_kb = null,
+                                                    hash_integridad = null,
+                                                    fecha_registo   = null,
+                                                    id_ficha        = idFicha
                                                 )
+                                                db.fichaDao().insertEvidencias(evidencia)
+                                                Log.d("EVIDENCIA_TEST", "Ruta guardada: $ruta")
+                                                val lista = db.fichaDao().getAllEvidencias()
+                                                Log.d("EVIDENCIA_TEST", lista.toString())
+                                                Log.d("ROOM_TEST", "Evidencia guardada: $ruta")
                                             }
                                         }
                                     )
@@ -392,15 +441,27 @@ class Ventana2 : ComponentActivity() {
                                         }
                                     }
 
+                                    val dbMedidor = AppDatabase.getInstance(context)
                                     UtilizarCamara(
                                         texto = "Evidencia medidor libre acceso $N_predio",
                                         idFicha = idFicha,
                                         tipoEvidencia = "foto_medidor_acceso",
                                         onFotoTomada = { ruta ->
                                             scope.launch {
-                                                AppDatabase.getInstance(context).fichaDao().insertEvidencias(
-                                                    com.example.epsprograma.data.local.evidencia(tipo_evidencia = "foto_medidor_acceso", ruta_evidencia = ruta, url_archivo = null, peso_archivo_kb = null, hash_integridad = null, fecha_registo = null, id_ficha = idFicha)
+                                                val evidencia = evidencia(
+                                                    tipo_evidencia  = "foto_medidor_acceso",
+                                                    ruta_evidencia  = ruta,
+                                                    url_archivo     = null,
+                                                    peso_archivo_kb = null,
+                                                    hash_integridad = null,
+                                                    fecha_registo   = null,
+                                                    id_ficha        = idFicha
                                                 )
+                                                dbMedidor.fichaDao().insertEvidencias(evidencia)
+                                                Log.d("EVIDENCIA_TEST", "Ruta guardada: $ruta")
+                                                val lista = dbMedidor.fichaDao().getAllEvidencias()
+                                                Log.d("EVIDENCIA_TEST", lista.toString())
+                                                Log.d("ROOM_TEST", "Evidencia guardada: $ruta")
                                             }
                                         }
                                     )
@@ -412,15 +473,27 @@ class Ventana2 : ComponentActivity() {
                                     )
                                     Spacer(modifier = Modifier.height(8.dp))
                                     EvidenciaLabel()
+                                    val dbImpedimentos = AppDatabase.getInstance(context)
                                     UtilizarCamara(
                                         texto = "Evidencia impedimentos $N_predio",
                                         idFicha = idFicha,
                                         tipoEvidencia = "foto_impedimentos",
                                         onFotoTomada = { ruta ->
                                             scope.launch {
-                                                AppDatabase.getInstance(context).fichaDao().insertEvidencias(
-                                                    com.example.epsprograma.data.local.evidencia(tipo_evidencia = "foto_impedimentos", ruta_evidencia = ruta, url_archivo = null, peso_archivo_kb = null, hash_integridad = null, fecha_registo = null, id_ficha = idFicha)
+                                                val evidencia = evidencia(
+                                                    tipo_evidencia  = "foto_impedimentos",
+                                                    ruta_evidencia  = ruta,
+                                                    url_archivo     = null,
+                                                    peso_archivo_kb = null,
+                                                    hash_integridad = null,
+                                                    fecha_registo   = null,
+                                                    id_ficha        = idFicha
                                                 )
+                                                dbImpedimentos.fichaDao().insertEvidencias(evidencia)
+                                                Log.d("EVIDENCIA_TEST", "Ruta guardada: $ruta")
+                                                val lista = dbImpedimentos.fichaDao().getAllEvidencias()
+                                                Log.d("EVIDENCIA_TEST", lista.toString())
+                                                Log.d("ROOM_TEST", "Evidencia guardada: $ruta")
                                             }
                                         }
                                     )

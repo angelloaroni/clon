@@ -56,15 +56,14 @@ class Ventana1 : ComponentActivity() {
         val context = this
 
         setContent {
-            val scope   = rememberCoroutineScope()
-            val idFicha = intent.getIntExtra("id_ficha", 0)
+            val scope    = rememberCoroutineScope()
+            val idFicha  = intent.getIntExtra("id_ficha", 0)
             val N_predio = intent.getIntExtra("N_predio", 0)
 
             var actividadPredioId by remember { mutableStateOf<Int?>(null) }
             var tipoPredioId      by remember { mutableStateOf<Int?>(null) }
             var json2             by remember { mutableStateOf<InfoPredioData?>(null) }
             var predioHabitado    by remember { mutableStateOf<Boolean?>(null) }
-
 
             var numeroMedidor  by remember { mutableStateOf("") }
             var lecturaMedidor by remember { mutableStateOf("") }
@@ -85,12 +84,10 @@ class Ventana1 : ComponentActivity() {
                 }
             }
 
-
             fun guardarMedidor(numero: String, lectura: String) {
                 scope.launch {
                     val db = AppDatabase.getInstance(context)
 
-                    // Garantizar fila padre
                     if (db.condicionPredioDao().obtenerPorFicha(idFicha) == null) {
                         db.condicionPredioDao().upsert(
                             CondicionPredio(
@@ -174,15 +171,27 @@ class Ventana1 : ComponentActivity() {
                             if (tipoPredioId == 1) {
                                 Spacer(Modifier.height(12.dp))
                                 EvidenciaLabel1()
+                                val db = AppDatabase.getInstance(context)
                                 UtilizarCamara(
                                     texto = "Evidencia_predio$N_predio",
                                     idFicha = idFicha,
                                     tipoEvidencia = "foto_predio",
                                     onFotoTomada = { ruta ->
                                         scope.launch {
-                                            AppDatabase.getInstance(context).fichaDao().insertEvidencias(
-                                                evidencia(tipo_evidencia = "foto_predio", ruta_evidencia = ruta, url_archivo = null, peso_archivo_kb = null, hash_integridad = null, fecha_registo = null, id_ficha = idFicha)
+                                            val evidencia = evidencia(
+                                                tipo_evidencia  = "foto_predio",
+                                                ruta_evidencia  = ruta,
+                                                url_archivo     = null,
+                                                peso_archivo_kb = null,
+                                                hash_integridad = null,
+                                                fecha_registo   = null,
+                                                id_ficha        = idFicha
                                             )
+                                            db.fichaDao().insertEvidencias(evidencia)
+                                            Log.d("EVIDENCIA_TEST", "Ruta guardada: $ruta")
+                                            val lista = db.fichaDao().getAllEvidencias()
+                                            Log.d("EVIDENCIA_TEST", lista.toString())
+                                            Log.d("ROOM_TEST", "Evidencia guardada: $ruta")
                                         }
                                     }
                                 )
@@ -221,15 +230,27 @@ class Ventana1 : ComponentActivity() {
                                 )
                                 Spacer(Modifier.height(8.dp))
                                 EvidenciaLabel1()
+                                val db = AppDatabase.getInstance(context)
                                 UtilizarCamara(
                                     texto = "Evidencia_predio$N_predio",
                                     idFicha = idFicha,
                                     tipoEvidencia = "foto_predio",
                                     onFotoTomada = { ruta ->
                                         scope.launch {
-                                            AppDatabase.getInstance(context).fichaDao().insertEvidencias(
-                                                evidencia(tipo_evidencia = "foto_predio", ruta_evidencia = ruta, url_archivo = null, peso_archivo_kb = null, hash_integridad = null, fecha_registo = null, id_ficha = idFicha)
+                                            val evidencia = evidencia(
+                                                tipo_evidencia  = "foto_predio",
+                                                ruta_evidencia  = ruta,
+                                                url_archivo     = null,
+                                                peso_archivo_kb = null,
+                                                hash_integridad = null,
+                                                fecha_registo   = null,
+                                                id_ficha        = idFicha
                                             )
+                                            db.fichaDao().insertEvidencias(evidencia)
+                                            Log.d("EVIDENCIA_TEST", "Ruta guardada: $ruta")
+                                            val lista = db.fichaDao().getAllEvidencias()
+                                            Log.d("EVIDENCIA_TEST", lista.toString())
+                                            Log.d("ROOM_TEST", "Evidencia guardada: $ruta")
                                         }
                                     }
                                 )
@@ -241,8 +262,6 @@ class Ventana1 : ComponentActivity() {
                                         valorExterno = numeroMedidor,
                                         onGuardado   = { nuevoValor ->
                                             numeroMedidor = nuevoValor
-                                            // Pasamos ambos valores actuales explícitamente
-                                            // para evitar la race condition del closure
                                             guardarMedidor(nuevoValor, lecturaMedidor)
                                         }
                                     )
@@ -259,15 +278,27 @@ class Ventana1 : ComponentActivity() {
                                 }
                                 Spacer(Modifier.height(8.dp))
                                 EvidenciaLabel1()
+                                val db = AppDatabase.getInstance(context)
                                 UtilizarCamara(
                                     texto = "Evidencia_medidor$N_predio",
                                     idFicha = idFicha,
                                     tipoEvidencia = "foto_medidor",
                                     onFotoTomada = { ruta ->
                                         scope.launch {
-                                            AppDatabase.getInstance(context).fichaDao().insertEvidencias(
-                                                evidencia(tipo_evidencia = "foto_medidor", ruta_evidencia = ruta, url_archivo = null, peso_archivo_kb = null, hash_integridad = null, fecha_registo = null, id_ficha = idFicha)
+                                            val evidencia = evidencia(
+                                                tipo_evidencia  = "foto_medidor",
+                                                ruta_evidencia  = ruta,
+                                                url_archivo     = null,
+                                                peso_archivo_kb = null,
+                                                hash_integridad = null,
+                                                fecha_registo   = null,
+                                                id_ficha        = idFicha
                                             )
+                                            db.fichaDao().insertEvidencias(evidencia)
+                                            Log.d("EVIDENCIA_TEST", "Ruta guardada: $ruta")
+                                            val lista = db.fichaDao().getAllEvidencias()
+                                            Log.d("EVIDENCIA_TEST", lista.toString())
+                                            Log.d("ROOM_TEST", "Evidencia guardada: $ruta")
                                         }
                                     }
                                 )

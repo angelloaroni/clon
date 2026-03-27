@@ -79,9 +79,7 @@ interface FichaDao {
     @Query("SELECT * FROM evidencia WHERE id_ficha = :idFicha AND tipo_evidencia = :tipo LIMIT 1")
     suspend fun obtenerEvidenciaPorTipo(idFicha: Int, tipo: String): evidencia?
 
-    // NUEVO: eliminar registros de medidor previos antes de insertar uno limpio.
-    // Necesario porque id_medidor_predio es autoGenerate=true, lo que hace que
-    // cada upsert con id=0 inserte una fila nueva en lugar de actualizar.
+
     @Query("DELETE FROM medidor_predio WHERE id_ficha = :idFicha")
     suspend fun borrarMedidoresDeFicha(idFicha: Int)
 

@@ -28,6 +28,11 @@ import com.example.epsprograma.data.repository.EnvioRepository
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
+import okhttp3.MediaType.Companion.toMediaTypeOrNull
+import okhttp3.MultipartBody
+import okhttp3.OkHttpClient
+import okhttp3.Request
+import okhttp3.RequestBody.Companion.asRequestBody
 import java.io.File
 
 private val AzulOscuro = Color(0xFF0D3B66)
@@ -123,7 +128,6 @@ class PaginaFicha : ComponentActivity() {
                                 desague.id_UCdesague == minIdDesague
 
                         if (esNoUbicadoDesague) {
-                            // "No ubicado": con solo marcar la ubicación es suficiente
                             true
                         } else {
                             // Normal: necesita ubicación + uso
@@ -206,6 +210,16 @@ class PaginaFicha : ComponentActivity() {
                                         }
 
                                         withContext(Dispatchers.IO) { db.fichaDao().marcarComoAcabado(idFicha) }
+
+
+                                        withContext(Dispatchers.IO) {
+                                            val evidencias = db.fichaDao().getAllEvidencias()
+                                                .filter { it.id_ficha == idFicha }
+                                            for (ev in evidencias) {
+                                                val ruta = ev.ruta_evidencia ?: continue
+                                                subirImagenAlServidor(ruta)
+                                            }
+                                        }
 
                                         enviando = true
                                         val resultado = withContext(Dispatchers.IO) {
@@ -308,7 +322,35 @@ class PaginaFicha : ComponentActivity() {
 
         return faltantes
     }
+    fun subirImagenAlServidor(imagePath: String) {
+        Thread {
+            try {
+                val file = File(imagePath)
 
+                val requestBody = MultipartBody.Builder()
+                    .setType(MultipartBody.FORM)
+                    .addFormDataPart(
+                        "foto",
+                        file.name,
+                        file.asRequestBody("image/*".toMediaTypeOrNull())
+                    )
+                    .build()
+
+                val request = Request.Builder()
+                    .url("http://10.0.2.2:5000/api/upload")
+                    .post(requestBody)
+                    .build()
+
+                val client = OkHttpClient()
+                val response = client.newCall(request).execute()
+
+                println("RESPUESTA: ${response.body?.string()}")
+
+            } catch (e: Exception) {
+                e.printStackTrace()
+            }
+        }.start()
+    }
     @Composable
     fun BotonSeccion(numero: String, titulo: String, subtitulo: String, completado: Boolean, onClick: () -> Unit) {
         Card(
