@@ -8,19 +8,19 @@ import androidx.activity.compose.setContent
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.example.epsprograma.Componentes.Checklist
+import com.example.epsprograma.Componentes.EscribirParametro
+import com.example.epsprograma.Componentes.UtilizarCamara
 import com.example.epsprograma.data.local.ConexionAguaPredio
 import com.example.epsprograma.data.local.InfoPredioData
 import com.example.epsprograma.data.local.MedidorPredio
@@ -212,12 +212,12 @@ class Ventana2 : ComponentActivity() {
                                     onSeleccionado = { id ->
                                         ubicacionSeleccionada = id
                                         if (id == idNoUbicadaAgua) {
-                                            situacionSeleccionada   = null
-                                            estadoCajaTexto         = ""
-                                            marcoTapaTexto          = ""
-                                            ubicacionDesague        = null
+                                            situacionSeleccionada = null
+                                            estadoCajaTexto = ""
+                                            marcoTapaTexto = ""
+                                            ubicacionDesague = null
                                             impedimentoSeleccionado = null
-                                            lugarSeleccionado       = null
+                                            lugarSeleccionado = null
                                         }
                                         guardarConexion()
                                     }
@@ -233,13 +233,13 @@ class Ventana2 : ComponentActivity() {
                                         onFotoTomada = { ruta ->
                                             scope.launch {
                                                 val evidencia = evidencia(
-                                                    tipo_evidencia  = "foto_no_ubicada_agua",
-                                                    ruta_evidencia  = ruta,
-                                                    url_archivo     = null,
+                                                    tipo_evidencia = "foto_no_ubicada_agua",
+                                                    ruta_evidencia = ruta,
+                                                    url_archivo = null,
                                                     peso_archivo_kb = null,
                                                     hash_integridad = null,
-                                                    fecha_registo   = null,
-                                                    id_ficha        = idFicha
+                                                    fecha_registo = null,
+                                                    id_ficha = idFicha
                                                 )
                                                 db.fichaDao().insertEvidencias(evidencia)
                                                 Log.d("EVIDENCIA_TEST", "Ruta guardada: $ruta")
@@ -259,7 +259,9 @@ class Ventana2 : ComponentActivity() {
                                         titulo = "Seleccionar situación",
                                         items = situacionConexion,
                                         seleccionadoExterno = situacionSeleccionada,
-                                        onSeleccionado = { id -> situacionSeleccionada = id; guardarConexion() }
+                                        onSeleccionado = { id ->
+                                            situacionSeleccionada = id; guardarConexion()
+                                        }
                                     )
                                     Spacer(modifier = Modifier.height(8.dp))
                                     EvidenciaLabel()
@@ -271,13 +273,13 @@ class Ventana2 : ComponentActivity() {
                                         onFotoTomada = { ruta ->
                                             scope.launch {
                                                 val evidencia = evidencia(
-                                                    tipo_evidencia  = "foto_situacion_conexion",
-                                                    ruta_evidencia  = ruta,
-                                                    url_archivo     = null,
+                                                    tipo_evidencia = "foto_situacion_conexion",
+                                                    ruta_evidencia = ruta,
+                                                    url_archivo = null,
                                                     peso_archivo_kb = null,
                                                     hash_integridad = null,
-                                                    fecha_registo   = null,
-                                                    id_ficha        = idFicha
+                                                    fecha_registo = null,
+                                                    id_ficha = idFicha
                                                 )
                                                 db.fichaDao().insertEvidencias(evidencia)
                                                 Log.d("EVIDENCIA_TEST", "Ruta guardada: $ruta")
@@ -349,13 +351,13 @@ class Ventana2 : ComponentActivity() {
                                         onFotoTomada = { ruta ->
                                             scope.launch {
                                                 val evidencia = evidencia(
-                                                    tipo_evidencia  = "foto_lugar_conexion",
-                                                    ruta_evidencia  = ruta,
-                                                    url_archivo     = null,
+                                                    tipo_evidencia = "foto_lugar_conexion",
+                                                    ruta_evidencia = ruta,
+                                                    url_archivo = null,
                                                     peso_archivo_kb = null,
                                                     hash_integridad = null,
-                                                    fecha_registo   = null,
-                                                    id_ficha        = idFicha
+                                                    fecha_registo = null,
+                                                    id_ficha = idFicha
                                                 )
                                                 db.fichaDao().insertEvidencias(evidencia)
                                                 Log.d("EVIDENCIA_TEST", "Ruta guardada: $ruta")
@@ -368,7 +370,11 @@ class Ventana2 : ComponentActivity() {
                                 }
 
                                 TarjetaSeccion(numero = "05", titulo = "Ubicación de la conexión del desagüe") {
-                                    Checklist("Seleccionar ubicación", ubicacionConexionDesague, ubicacionDesague) { id -> ubicacionDesague = id; guardarConexion() }
+                                    Checklist(
+                                        "Seleccionar ubicación",
+                                        ubicacionConexionDesague,
+                                        ubicacionDesague
+                                    ) { id -> ubicacionDesague = id; guardarConexion() }
                                 }
 
                                 TarjetaSeccion(numero = "06", titulo = "Material de la pista frente al predio") {
@@ -389,13 +395,13 @@ class Ventana2 : ComponentActivity() {
                                         onFotoTomada = { ruta ->
                                             scope.launch {
                                                 val evidencia = evidencia(
-                                                    tipo_evidencia  = "foto_material_pista",
-                                                    ruta_evidencia  = ruta,
-                                                    url_archivo     = null,
+                                                    tipo_evidencia = "foto_material_pista",
+                                                    ruta_evidencia = ruta,
+                                                    url_archivo = null,
                                                     peso_archivo_kb = null,
                                                     hash_integridad = null,
-                                                    fecha_registo   = null,
-                                                    id_ficha        = idFicha
+                                                    fecha_registo = null,
+                                                    id_ficha = idFicha
                                                 )
                                                 db.fichaDao().insertEvidencias(evidencia)
                                                 Log.d("EVIDENCIA_TEST", "Ruta guardada: $ruta")
@@ -449,13 +455,13 @@ class Ventana2 : ComponentActivity() {
                                         onFotoTomada = { ruta ->
                                             scope.launch {
                                                 val evidencia = evidencia(
-                                                    tipo_evidencia  = "foto_medidor_acceso",
-                                                    ruta_evidencia  = ruta,
-                                                    url_archivo     = null,
+                                                    tipo_evidencia = "foto_medidor_acceso",
+                                                    ruta_evidencia = ruta,
+                                                    url_archivo = null,
                                                     peso_archivo_kb = null,
                                                     hash_integridad = null,
-                                                    fecha_registo   = null,
-                                                    id_ficha        = idFicha
+                                                    fecha_registo = null,
+                                                    id_ficha = idFicha
                                                 )
                                                 dbMedidor.fichaDao().insertEvidencias(evidencia)
                                                 Log.d("EVIDENCIA_TEST", "Ruta guardada: $ruta")
@@ -469,7 +475,9 @@ class Ventana2 : ComponentActivity() {
                                         titulo = "Seleccionar impedimentos",
                                         items = impedimentos,
                                         seleccionadoExterno = impedimentoSeleccionado,
-                                        onSeleccionado = { id -> impedimentoSeleccionado = id; guardarConexion() }
+                                        onSeleccionado = { id ->
+                                            impedimentoSeleccionado = id; guardarConexion()
+                                        }
                                     )
                                     Spacer(modifier = Modifier.height(8.dp))
                                     EvidenciaLabel()
@@ -481,17 +489,19 @@ class Ventana2 : ComponentActivity() {
                                         onFotoTomada = { ruta ->
                                             scope.launch {
                                                 val evidencia = evidencia(
-                                                    tipo_evidencia  = "foto_impedimentos",
-                                                    ruta_evidencia  = ruta,
-                                                    url_archivo     = null,
+                                                    tipo_evidencia = "foto_impedimentos",
+                                                    ruta_evidencia = ruta,
+                                                    url_archivo = null,
                                                     peso_archivo_kb = null,
                                                     hash_integridad = null,
-                                                    fecha_registo   = null,
-                                                    id_ficha        = idFicha
+                                                    fecha_registo = null,
+                                                    id_ficha = idFicha
                                                 )
-                                                dbImpedimentos.fichaDao().insertEvidencias(evidencia)
+                                                dbImpedimentos.fichaDao()
+                                                    .insertEvidencias(evidencia)
                                                 Log.d("EVIDENCIA_TEST", "Ruta guardada: $ruta")
-                                                val lista = dbImpedimentos.fichaDao().getAllEvidencias()
+                                                val lista =
+                                                    dbImpedimentos.fichaDao().getAllEvidencias()
                                                 Log.d("EVIDENCIA_TEST", lista.toString())
                                                 Log.d("ROOM_TEST", "Evidencia guardada: $ruta")
                                             }

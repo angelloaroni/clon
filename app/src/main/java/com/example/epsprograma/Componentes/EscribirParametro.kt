@@ -1,4 +1,4 @@
-package com.example.epsprograma
+package com.example.epsprograma.Componentes
 
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.shape.RoundedCornerShape

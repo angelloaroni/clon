@@ -8,7 +8,6 @@ import androidx.activity.compose.setContent
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
@@ -16,10 +15,12 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.example.epsprograma.Componentes.Checklist
+import com.example.epsprograma.Componentes.EscribirParametro
+import com.example.epsprograma.Componentes.UtilizarCamara
 import com.example.epsprograma.data.local.InfoPredioData
 import com.example.epsprograma.data.local.InspeccionDesague
 import com.example.epsprograma.data.local.evidencia
@@ -144,8 +145,8 @@ class Ventana3 : ComponentActivity() {
                                     onSeleccionado = { id ->
                                         ubicacionSeleccionada = id
                                         if (id == idNoUbicadaDesague) {
-                                            estadoCajaTexto        = ""
-                                            marcoTapaTexto         = ""
+                                            estadoCajaTexto = ""
+                                            marcoTapaTexto = ""
                                             usoDesagueSeleccionado = null
                                         }
                                         guardarDesague()
@@ -162,13 +163,13 @@ class Ventana3 : ComponentActivity() {
                                         onFotoTomada = { ruta ->
                                             scope.launch {
                                                 val evidencia = evidencia(
-                                                    tipo_evidencia  = "foto_no_ubicada_desague",
-                                                    ruta_evidencia  = ruta,
-                                                    url_archivo     = null,
+                                                    tipo_evidencia = "foto_no_ubicada_desague",
+                                                    ruta_evidencia = ruta,
+                                                    url_archivo = null,
                                                     peso_archivo_kb = null,
                                                     hash_integridad = null,
-                                                    fecha_registo   = null,
-                                                    id_ficha        = idFicha
+                                                    fecha_registo = null,
+                                                    id_ficha = idFicha
                                                 )
                                                 db.fichaDao().insertEvidencias(evidencia)
                                                 Log.d("EVIDENCIA_TEST", "Ruta guardada: $ruta")
@@ -228,7 +229,9 @@ class Ventana3 : ComponentActivity() {
                                         titulo = "Seleccionar uso",
                                         items = usoDesague,
                                         seleccionadoExterno = usoDesagueSeleccionado,
-                                        onSeleccionado = { id -> usoDesagueSeleccionado = id; guardarDesague() }
+                                        onSeleccionado = { id ->
+                                            usoDesagueSeleccionado = id; guardarDesague()
+                                        }
                                     )
                                 }
                             }

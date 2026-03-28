@@ -179,10 +179,6 @@ class MainActivity : ComponentActivity() {
 
 
                                                 if (respuesta.status == 200 && respuesta.data != null) {
-
-                                                    val infoChecklist = RetrofitClient.api.getInformacion(
-                                                        respuesta.data.id_eps
-                                                    )
                                                     val datosUsuario = respuesta.data
 
 
@@ -215,7 +211,6 @@ class MainActivity : ComponentActivity() {
                                                         "verificador" -> Intent(context, MenuVerificador::class.java).apply {
                                                             putExtra("rol", rol)
                                                             putExtra("nombre_usuario", nombreCompleto)
-                                                            val json = Gson().toJson(infoChecklist)
                                                             putExtra("infoChecklist", json2)
                                                             Log.d("MainActivity", "infoChecklist: $json2")
 
@@ -223,7 +218,6 @@ class MainActivity : ComponentActivity() {
                                                         else -> Intent(context, MenuFiche::class.java).apply {
                                                             putExtra("rol", "inspector")
                                                             putExtra("nombre_usuario", nombreCompleto)
-                                                            val json = Gson().toJson(infoChecklist)
                                                             putExtra("infoChecklist", json2)
                                                             Log.d("MainActivity", "infoChecklist: $json2")
                                                         }

@@ -88,7 +88,6 @@ interface FichaDao {
     suspend fun obtenerFichaFull(idFicha: Int): FichaFullCompleta?
 
     // -------- TRANSACCIONES --------
-
     @Transaction
     suspend fun guardarFichaCompleta(
         ficha: Ficha,
@@ -109,6 +108,7 @@ interface FichaDao {
 }
 
 // ---------------- REPOSITORY ----------------
+
 
 class FichaRepository(private val dao: FichaDao) {
 

@@ -28,7 +28,10 @@ import androidx.compose.ui.unit.sp
 import com.example.epsprograma.data.local.InfoPredioData
 import kotlin.collections.emptyMap
 import androidx.compose.runtime.setValue
-import androidx.compose.ui.platform.LocalContext
+import com.example.epsprograma.Componentes.Checklist
+import com.example.epsprograma.Componentes.EscribirParametro
+import com.example.epsprograma.Componentes.UtilizarCamara
+import com.example.epsprograma.Componentes.ValorTrueOFalse
 import com.example.epsprograma.data.local.CondicionPredio
 import com.example.epsprograma.data.local.MedidorPredio
 import com.example.epsprograma.data.local.evidencia
@@ -155,16 +158,17 @@ class Ventana1 : ComponentActivity() {
                                     tipoPredioId = id
                                     if (id == 1) predioHabitado = false
                                     scope.launch {
-                                        AppDatabase.getInstance(context).condicionPredioDao().upsert(
-                                            CondicionPredio(
-                                                id_ficha        = idFicha,
-                                                id_tPredio      = id,
-                                                predio_habitado = predioHabitado ?: true,
-                                                id_acPredio     = if (id != 1) actividadPredioId else null,
-                                                id_geoPredio    = null,
-                                                id_eps          = 1
+                                        AppDatabase.getInstance(context).condicionPredioDao()
+                                            .upsert(
+                                                CondicionPredio(
+                                                    id_ficha = idFicha,
+                                                    id_tPredio = id,
+                                                    predio_habitado = predioHabitado ?: true,
+                                                    id_acPredio = if (id != 1) actividadPredioId else null,
+                                                    id_geoPredio = null,
+                                                    id_eps = 1
+                                                )
                                             )
-                                        )
                                     }
                                 }
                             )
@@ -179,13 +183,13 @@ class Ventana1 : ComponentActivity() {
                                     onFotoTomada = { ruta ->
                                         scope.launch {
                                             val evidencia = evidencia(
-                                                tipo_evidencia  = "foto_predio",
-                                                ruta_evidencia  = ruta,
-                                                url_archivo     = null,
+                                                tipo_evidencia = "foto_predio",
+                                                ruta_evidencia = ruta,
+                                                url_archivo = null,
                                                 peso_archivo_kb = null,
                                                 hash_integridad = null,
-                                                fecha_registo   = null,
-                                                id_ficha        = idFicha
+                                                fecha_registo = null,
+                                                id_ficha = idFicha
                                             )
                                             db.fichaDao().insertEvidencias(evidencia)
                                             Log.d("EVIDENCIA_TEST", "Ruta guardada: $ruta")
@@ -206,9 +210,17 @@ class Ventana1 : ComponentActivity() {
                                     onSeleccionado = { valor ->
                                         predioHabitado = valor
                                         scope.launch {
-                                            AppDatabase.getInstance(context).condicionPredioDao().upsert(
-                                                CondicionPredio(idFicha, tipoPredioId, valor, actividadPredioId, null, 1)
-                                            )
+                                            AppDatabase.getInstance(context).condicionPredioDao()
+                                                .upsert(
+                                                    CondicionPredio(
+                                                        idFicha,
+                                                        tipoPredioId,
+                                                        valor,
+                                                        actividadPredioId,
+                                                        null,
+                                                        1
+                                                    )
+                                                )
                                         }
                                     }
                                 )
@@ -222,9 +234,17 @@ class Ventana1 : ComponentActivity() {
                                     onSeleccionado = { id ->
                                         actividadPredioId = id
                                         scope.launch {
-                                            AppDatabase.getInstance(context).condicionPredioDao().upsert(
-                                                CondicionPredio(idFicha, tipoPredioId, predioHabitado ?: true, id, null, 1)
-                                            )
+                                            AppDatabase.getInstance(context).condicionPredioDao()
+                                                .upsert(
+                                                    CondicionPredio(
+                                                        idFicha,
+                                                        tipoPredioId,
+                                                        predioHabitado ?: true,
+                                                        id,
+                                                        null,
+                                                        1
+                                                    )
+                                                )
                                         }
                                     }
                                 )
@@ -238,13 +258,13 @@ class Ventana1 : ComponentActivity() {
                                     onFotoTomada = { ruta ->
                                         scope.launch {
                                             val evidencia = evidencia(
-                                                tipo_evidencia  = "foto_predio",
-                                                ruta_evidencia  = ruta,
-                                                url_archivo     = null,
+                                                tipo_evidencia = "foto_predio",
+                                                ruta_evidencia = ruta,
+                                                url_archivo = null,
                                                 peso_archivo_kb = null,
                                                 hash_integridad = null,
-                                                fecha_registo   = null,
-                                                id_ficha        = idFicha
+                                                fecha_registo = null,
+                                                id_ficha = idFicha
                                             )
                                             db.fichaDao().insertEvidencias(evidencia)
                                             Log.d("EVIDENCIA_TEST", "Ruta guardada: $ruta")
@@ -260,7 +280,7 @@ class Ventana1 : ComponentActivity() {
                                 CampoMedidor(label = "Número") {
                                     EscribirParametro(
                                         valorExterno = numeroMedidor,
-                                        onGuardado   = { nuevoValor ->
+                                        onGuardado = { nuevoValor ->
                                             numeroMedidor = nuevoValor
                                             guardarMedidor(nuevoValor, lecturaMedidor)
                                         }
@@ -270,7 +290,7 @@ class Ventana1 : ComponentActivity() {
                                 CampoMedidor(label = "Lectura actual") {
                                     EscribirParametro(
                                         valorExterno = lecturaMedidor,
-                                        onGuardado   = { nuevoValor ->
+                                        onGuardado = { nuevoValor ->
                                             lecturaMedidor = nuevoValor
                                             guardarMedidor(numeroMedidor, nuevoValor)
                                         }
@@ -286,13 +306,13 @@ class Ventana1 : ComponentActivity() {
                                     onFotoTomada = { ruta ->
                                         scope.launch {
                                             val evidencia = evidencia(
-                                                tipo_evidencia  = "foto_medidor",
-                                                ruta_evidencia  = ruta,
-                                                url_archivo     = null,
+                                                tipo_evidencia = "foto_medidor",
+                                                ruta_evidencia = ruta,
+                                                url_archivo = null,
                                                 peso_archivo_kb = null,
                                                 hash_integridad = null,
-                                                fecha_registo   = null,
-                                                id_ficha        = idFicha
+                                                fecha_registo = null,
+                                                id_ficha = idFicha
                                             )
                                             db.fichaDao().insertEvidencias(evidencia)
                                             Log.d("EVIDENCIA_TEST", "Ruta guardada: $ruta")

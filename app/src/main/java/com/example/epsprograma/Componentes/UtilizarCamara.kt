@@ -1,4 +1,4 @@
-package com.example.epsprograma
+package com.example.epsprograma.Componentes
 
 import android.content.Context
 import android.net.Uri
@@ -16,11 +16,6 @@ import androidx.compose.ui.unit.sp
 import androidx.core.content.FileProvider
 import com.example.epsprograma.data.model.AppDatabase
 import java.io.File
-import okhttp3.MediaType.Companion.toMediaTypeOrNull
-import okhttp3.RequestBody.Companion.asRequestBody
-import okhttp3.MultipartBody
-import okhttp3.OkHttpClient
-import okhttp3.Request
 
 private val AzulOscuro = Color(0xFF0D3B66)
 private val AzulMedio  = Color(0xFF1A6BAA)
