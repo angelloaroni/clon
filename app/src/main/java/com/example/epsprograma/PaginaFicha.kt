@@ -22,7 +22,12 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.example.epsprograma.data.local.CondicionPredio
+import com.example.epsprograma.data.local.ConexionAguaPredio
 import com.example.epsprograma.data.local.FichaFullCompleta
+import com.example.epsprograma.data.local.InspeccionDesague
+import com.example.epsprograma.data.local.MedidorPredio
+import com.example.epsprograma.data.local.evidencia
 import com.example.epsprograma.data.model.AppDatabase
 import com.example.epsprograma.data.repository.EnvioRepository
 import kotlinx.coroutines.Dispatchers
@@ -44,6 +49,92 @@ private val Blanco     = Color(0xFFFFFFFF)
 
 class PaginaFicha : ComponentActivity() {
 
+
+    //todo rellenarDatosDePrueba se puede comentar es solo tmbn para no tener q llenar toda la ficha
+    private suspend fun rellenarDatosDePrueba(db: AppDatabase, idFicha: Int) {
+        withContext(Dispatchers.IO) {
+
+            db.condicionPredioDao().upsert(
+                CondicionPredio(
+                    id_ficha        = idFicha,
+                    id_tPredio      = 2,
+                    predio_habitado = true,
+                    id_acPredio     = 2,
+                    id_geoPredio    = null,
+                    id_eps          = 1
+                )
+            )
+
+            db.fichaDao().borrarMedidoresDeFicha(idFicha)
+            db.medidorPredioDao().upsert(
+                MedidorPredio(
+                    id_ficha        = idFicha,
+                    numero_medidor  = "TEST-001",
+                    lectura_medidor = 123.45,
+                    id_eps          = 1
+                )
+            )
+
+            db.fichaDao().insertConexionAgua(
+                ConexionAguaPredio(
+                    id_ficha                 = idFicha,
+                    id_Uconexion             = 2,
+                    id_geoConexion           = null,
+                    id_Sconexion             = 2,
+                    id_estado_caja           = null,
+                    id_Lconexion             = 2,
+                    id_Dconexion             = 1,
+                    id_UCdesague_agua        = 2,
+                    material_pista           = "Asfalto",
+                    material_vereda          = "Concreto",
+                    calificacion_estado_caja = "Bueno",
+                    calificacion_marco_tapa  = "Regular",
+                    id_eps                   = 1
+                )
+            )
+
+            db.fichaDao().insertDesague(
+                InspeccionDesague(
+                    id_ficha                 = idFicha,
+                    id_Cdesague              = null,
+                    marco_tapa_desague       = null,
+                    id_UCdesague             = 2,
+                    id_geoDesague            = null,
+                    id_Udesague              = 3,
+                    id_eps                   = 1,
+                    calificacion_estado_caja = "Bueno",
+                    calificacion_marco_tapa  = "Regular"
+                )
+            )
+
+            val tiposEvidencia = listOf(
+                "foto_predio",
+                "foto_medidor",
+                "foto_situacion_conexion",
+                "foto_lugar_conexion",
+                "foto_material_pista",
+                "foto_medidor_acceso",
+                "foto_impedimentos"
+            )
+            tiposEvidencia.forEach { tipo ->
+                val yaExiste = db.fichaDao().obtenerEvidenciaPorTipo(idFicha, tipo)
+                if (yaExiste == null) {
+                    db.fichaDao().insertEvidencias(
+                        evidencia(
+                            tipo_evidencia  = tipo,
+                            ruta_evidencia  = "/prueba/$tipo.jpg",
+                            url_archivo     = null,
+                            peso_archivo_kb = null,
+                            hash_integridad = null,
+                            fecha_registo   = null,
+                            id_ficha        = idFicha
+                        )
+                    )
+                }
+            }
+        }
+    }
+//-------------------------------------------------------------------------------------------------
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
 
@@ -130,7 +221,6 @@ class PaginaFicha : ComponentActivity() {
                         if (esNoUbicadoDesague) {
                             true
                         } else {
-                            // Normal: necesita ubicación + uso
                             desague.id_UCdesague != null && desague.id_Udesague != null
                         }
                     }
@@ -195,10 +285,15 @@ class PaginaFicha : ComponentActivity() {
                             Button(
                                 onClick = {
                                     scope.launch {
+
+
+                                        rellenarDatosDePrueba(db, idFicha)
+
                                         val fichaFull: FichaFullCompleta? = withContext(Dispatchers.IO) {
                                             db.fichaDao().obtenerFichaFull(idFicha)
                                         }
-
+                                        //luego hay q descomentar esto de abajo, es que era pesado tener quqe rellenar toda la ficha para una sola prueba
+                                        /*
                                         val faltantes = validarSecciones(context, fichaFull, N_predio, ocultarSecciones, db)
                                         if (faltantes.isNotEmpty()) {
                                             val msg = if (faltantes.size == 1)
@@ -208,15 +303,15 @@ class PaginaFicha : ComponentActivity() {
                                             snackbarHostState.showSnackbar(msg)
                                             return@launch
                                         }
+                                        */
 
                                         withContext(Dispatchers.IO) { db.fichaDao().marcarComoAcabado(idFicha) }
-
 
                                         withContext(Dispatchers.IO) {
                                             val evidencias = db.fichaDao().getAllEvidencias()
                                                 .filter { it.id_ficha == idFicha }
-                                            for (ev in evidencias) {
-                                                val ruta = ev.ruta_evidencia ?: continue
+                                            for (evidencia in evidencias) {
+                                                val ruta = evidencia.ruta_evidencia ?: continue
                                                 subirImagenAlServidor(ruta)
                                             }
                                         }
@@ -322,6 +417,7 @@ class PaginaFicha : ComponentActivity() {
 
         return faltantes
     }
+
     fun subirImagenAlServidor(imagePath: String) {
         Thread {
             try {
@@ -351,6 +447,7 @@ class PaginaFicha : ComponentActivity() {
             }
         }.start()
     }
+
     @Composable
     fun BotonSeccion(numero: String, titulo: String, subtitulo: String, completado: Boolean, onClick: () -> Unit) {
         Card(
