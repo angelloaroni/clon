@@ -32,6 +32,12 @@ data class InfoPE(
     val data: InfoPredioData?,
 )
 
+data class SuministroPE(
+    val status: Int,
+    val message: String?,
+    val data: List<Suministro>?
+)
+
 data class InfoPredioData(
     val condicionPredio: List<TipoPredio>,
     val actividadPredio: List<ActividadPredio>,

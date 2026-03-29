@@ -1,6 +1,7 @@
 package com.example.epsprograma.data.api
 
 import com.example.epsprograma.data.local.InfoPE
+import com.example.epsprograma.data.local.SuministroPE
 import com.example.epsprograma.data.local.usuarioPE
 import com.example.epsprograma.data.remote.FichaEnvioRequest
 import com.example.epsprograma.data.remote.FichaEnvioResponse
@@ -23,4 +24,9 @@ interface ApiService {
     suspend fun enviarFicha(
         @Body body: FichaEnvioRequest
     ): FichaEnvioResponse
+
+    @GET("api/suministros_para_ficha")
+    suspend fun obtenerSuministros(
+        @Query("id_eps") idEps: Int
+    ): SuministroPE
 }

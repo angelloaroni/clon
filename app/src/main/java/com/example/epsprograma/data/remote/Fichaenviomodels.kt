@@ -1,5 +1,7 @@
 package com.example.epsprograma.data.remote
 
+import com.example.epsprograma.data.local.Suministro
+
 // ── Lo que el servidor espera en POST /api/fichas ──────────────────────────
 // Ninguno de estos modelos incluye id_ficha ni id_medidor_predio porque
 // son IDs locales de Room. El servidor genera sus propios IDs al insertar.
@@ -10,6 +12,7 @@ data class FichaRequest(
     val id_inspector:     Int?,
     val DNI_inspector:    String?,
     val firma_inspector:  String?,
+    val id_suministro:    Int?,
     val id_eps:           Int
 )
 

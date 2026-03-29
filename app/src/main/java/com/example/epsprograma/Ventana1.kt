@@ -29,6 +29,7 @@ import com.example.epsprograma.data.local.InfoPredioData
 import kotlin.collections.emptyMap
 import androidx.compose.runtime.setValue
 import com.example.epsprograma.Componentes.Checklist
+import com.example.epsprograma.Componentes.CrearGeoreferencia
 import com.example.epsprograma.Componentes.EscribirParametro
 import com.example.epsprograma.Componentes.UtilizarCamara
 import com.example.epsprograma.Componentes.ValorTrueOFalse
@@ -176,6 +177,11 @@ class Ventana1 : ComponentActivity() {
                                 Spacer(Modifier.height(12.dp))
                                 EvidenciaLabel1()
                                 val db = AppDatabase.getInstance(context)
+                                CrearGeoreferencia (
+                                    onUbicacionObtenida = {lat, lon ->
+                                        println("Capturé la latitud: $lat y la longitud: $lon")
+                                    }
+                                )
                                 UtilizarCamara(
                                     texto = "Evidencia_predio$N_predio",
                                     idFicha = idFicha,

@@ -35,6 +35,7 @@ class EnvioRepository(private val context: Context) {
                 id_inspector     = ficha.id_inspector,
                 DNI_inspector    = ficha.DNI_inspector,
                 firma_inspector  = ficha.firma_inspector,
+                id_suministro    = ficha.id_suministro,
                 id_eps           = ficha.id_eps
             )
 
