@@ -77,8 +77,6 @@ class MenuFiche : ComponentActivity() {
 
             Box(modifier = Modifier.fillMaxSize().background(GrisFondo)) {
                 Column(modifier = Modifier.fillMaxSize()) {
-
-                    // Header
                     Box(
                         modifier = Modifier
                             .fillMaxWidth()

@@ -267,7 +267,6 @@ class PaginaFicha : ComponentActivity() {
 
                                         resultado.fold(
                                             onSuccess = {
-                                                db.fichaDao().
                                                 context.startActivity(Intent(context, MenuFiche::class.java).apply {
                                                     putExtra("enviado_servidor", true)
                                                     flags = Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TASK
