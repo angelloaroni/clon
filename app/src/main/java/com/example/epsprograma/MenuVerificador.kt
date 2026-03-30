@@ -143,17 +143,6 @@ class MenuVerificador : ComponentActivity() {
                                         } else {
                                             Toast.makeText(context, "Selecciona una ficha, causa", Toast.LENGTH_SHORT).show()
                                         }
-                                        val fichaEncontrada = listaFichas.find { it.id_ficha == idFichaSeleccionada }
-                                        if (fichaEncontrada != null) {
-                                            // Convertimos a JSON para no llamar a la API otra vez
-                                            val fichaJson = Gson().toJson(fichaEncontrada)
-                                            val intent = Intent(context, Ventana5::class.java).apply {
-                                                putExtra("ficha_seleccionada_json", fichaJson)
-                                            }
-                                            startActivity(intent)
-                                        } else {
-                                            Toast.makeText(context, "Selecciona una ficha, causa", Toast.LENGTH_SHORT).show()
-                                        }
                                     },
                                     modifier = Modifier.fillMaxWidth(),
                                     enabled = idFichaSeleccionada != null,

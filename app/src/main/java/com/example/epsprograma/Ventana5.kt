@@ -1,5 +1,6 @@
 package com.example.epsprograma
 
+import android.content.Intent
 import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
@@ -79,13 +80,19 @@ class Ventana5 : ComponentActivity() {
                             Text("No se encontró la ficha en la base de datos local", color = Color.Red)
                         }
                     }
+                    Button(onClick = {
+                        context.startActivity(Intent(context, Ventana4::class.java).apply {
+                            putExtra("id_ficha", idFichaRecibido)
+                            flags = Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TASK
+                        })
+                    }) {
+                        Text("Diagnosticar")
+                    }
                 }
             }
         }
     }
 }
-
-// ... Mantener las funciones ItemFichaDetallada e InfoRow que ya tenías
 
 @Composable
 fun ItemFichaDetallada(ficha: FichaPlanoPeMiCausa) {
