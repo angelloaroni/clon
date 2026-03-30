@@ -73,8 +73,9 @@ class MainActivity : ComponentActivity() {
                 LaunchedEffect(Unit) {
                     val sesionActiva = usuarioDao.getUsuarios().firstOrNull()
                     if (sesionActiva != null) {
+
                         val destino = when (sesionActiva.cargo_usuario) {
-                            "verificador" -> Intent(this@MainActivity, MenuVerificador::class.java).apply {
+                            "VERIFICADOR" -> Intent(this@MainActivity, MenuVerificador::class.java).apply {
                                 putExtra("rol", "verificador")
                                 putExtra("nombre_usuario", sesionActiva.nombre_completo ?: "")
                             }
@@ -234,7 +235,7 @@ class MainActivity : ComponentActivity() {
                                                     usuarioDao.insertUsuario(datosUsuario)
                                                 }
                                                 val destino = when (rol) {
-                                                    "verificador" -> Intent(context, MenuVerificador::class.java).apply {
+                                                    "VERIFICADOR" -> Intent(context, MenuVerificador::class.java).apply {
                                                         putExtra("rol", rol)
                                                         putExtra("nombre_usuario", nombreCompleto)
                                                         putExtra("infoChecklist", json2)

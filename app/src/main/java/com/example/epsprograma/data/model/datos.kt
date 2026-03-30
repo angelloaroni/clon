@@ -20,6 +20,22 @@ data class Usuario(
     val firma: String?
 )
 
+data class FichasPEMiCausa(
+    val status: Int,
+    val message: String?,
+    val data: List<FichaEnvioResponse>?
+)
+
+data class FichaEnvioResponse(
+    val id_ficha: Int,
+    val nombre_inspector: String?,
+    val DNI_inspector: String?,
+    val CondicionPredio: CondicionPredio,
+    val ConexionAgua: ConexionAguaPredio?,
+    val InspeccionDesague: InspeccionDesague?,
+    val Medidores: List<MedidorPredio>?
+)
+
 data class usuarioPE(
     val status: Int,
     val message: String,
@@ -170,6 +186,7 @@ data class CondicionPredio(
 data class MedidorPredio(
     @PrimaryKey(autoGenerate = true)
     val id_medidor_predio: Int = 0,
+    val tipo_medidor: String,
     val id_ficha: Int,
     val numero_medidor: String?,
     val lectura_medidor: Double?,

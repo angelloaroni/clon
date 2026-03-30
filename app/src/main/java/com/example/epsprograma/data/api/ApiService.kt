@@ -29,4 +29,10 @@ interface ApiService {
     suspend fun obtenerSuministros(
         @Query("id_eps") idEps: Int
     ): SuministroPE
+
+    @GET("/api/fichas/verificador")
+    suspend fun obtenerFichasVerificador(
+        @Query("id_eps") idEps: Int,
+        @Query("id_usuario") idUsuario: Int
+    ): List<FichaEnvioResponse>
 }
