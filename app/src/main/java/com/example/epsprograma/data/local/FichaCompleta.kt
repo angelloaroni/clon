@@ -30,7 +30,7 @@ data class FichaCompleta(
     // 👤 Verificación (1:1)
     @Relation(
         parentColumn = "id_ficha",
-        entityColumn = "id_ficha"
+        entityColumn = "id_fichas"
     )
     val verificado: Verificado?,
 
@@ -62,7 +62,7 @@ data class CondicionPredioCompleta(
     )
     val georeferencia: GeoPredio?,
 
-    // 🔥 1:N medidores corregido para que Room encuentre la columna en la entidad MedidorPredio
+    // 🔥 1:N medidores corregido para que Room encuentre la column en la entidad MedidorPredio
     @Relation(
         entity = MedidorPredio::class,
         parentColumn = "id_ficha",
@@ -140,7 +140,7 @@ data class VerificadoCompleto(
     val usuario: Usuario,
 
     @Relation(
-        parentColumn = "id_ficha",
+        parentColumn = "id_fichas",
         entityColumn = "id_ficha"
     )
     val ficha: Ficha
@@ -174,7 +174,7 @@ data class FichaFullCompleta(
     @Relation(
         entity = Verificado::class,
         parentColumn = "id_ficha",
-        entityColumn = "id_ficha"
+        entityColumn = "id_fichas"
     )
     val verificado: VerificadoCompleto?
 )

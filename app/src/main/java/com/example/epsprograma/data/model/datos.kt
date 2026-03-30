@@ -415,12 +415,12 @@ data class InspeccionDesague(
 
 @Entity(
     tableName = "verificado",
-    primaryKeys = ["id_ficha"],
+    primaryKeys = ["id_fichas"],
     foreignKeys = [
         ForeignKey(
             entity = FichaPlanoPeMiCausa::class,
             parentColumns = ["id_ficha"],
-            childColumns = ["id_ficha"],
+            childColumns = ["id_fichas"],
             onDelete = ForeignKey.CASCADE
         ),
         ForeignKey(
@@ -436,7 +436,7 @@ data class InspeccionDesague(
     ]
 )
 data class Verificado(
-    val id_ficha: Int,
+    val id_fichas: Int,
     val id_usuario: Int,
     val id_eps: Int,
     val informacion: String?

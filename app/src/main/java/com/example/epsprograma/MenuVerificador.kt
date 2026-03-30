@@ -58,18 +58,33 @@ class MenuVerificador : ComponentActivity() {
             LaunchedEffect(Unit) {
                 cargando = true
                 val db = AppDatabase.getInstance(context)
-                val usuarioActual = withContext(Dispatchers.IO) { db.usuarioDao().getUsuarios().firstOrNull() }
-                
-                if (usuarioActual != null) {
-                    try {
-                        val response = RetrofitClient.api.obtenerFichasVerificador(usuarioActual.id_eps, usuarioActual.id_usuario)
-                        if (response.status == 200 && response.data != null) {
-                            listaFichas = response.data
+
+                // 1. Verificamos si hay datos almacenados localmente
+                var datosLocales = withContext(Dispatchers.IO) { db.verificadoDao().getFichaPlano() }
+
+                if (datosLocales.isEmpty()) {
+                    // 2. Si no hay información, llamamos a la API
+                    val usuarioActual = withContext(Dispatchers.IO) { db.usuarioDao().getUsuarios().firstOrNull() }
+                    if (usuarioActual != null) {
+                        try {
+                            val response = RetrofitClient.api.obtenerFichasVerificador(usuarioActual.id_eps, usuarioActual.id_usuario)
+                            Log.d("Menu_Verificador", "Response: $response")
+                            if (response.status == 200 && response.data != null) {
+                                // 3. Subimos la data recibida a la tabla local
+                                withContext(Dispatchers.IO) {
+                                    response.data.forEach { ficha ->
+                                        db.verificadoDao().insertFichaPlano(ficha)
+                                    }
+                                }
+                                datosLocales = response.data
+                            }
+                        } catch (e: Exception) {
+                            Log.e("MENU_VERIF", "Error API: ${e.message}")
                         }
-                    } catch (e: Exception) {
-                        Log.e("MENU_VERIF", "Error API: ${e.message}")
                     }
                 }
+
+                listaFichas = datosLocales
                 cargando = false
             }
 
@@ -105,7 +120,7 @@ class MenuVerificador : ComponentActivity() {
                                     CircularProgressIndicator(modifier = Modifier.align(Alignment.CenterHorizontally))
                                 } else {
                                     val itemsMap = listaFichas.associate { 
-                                        it.id_ficha to "Ficha #${it.id_ficha} - ${it.nombre_inspector}" 
+                                        it.id_ficha to "Ficha #${it.id_ficha} - ${it.nombre_inspector}"
                                     }
 
                                     Checklist(
@@ -120,6 +135,14 @@ class MenuVerificador : ComponentActivity() {
 
                                 Button(
                                     onClick = {
+                                        if (idFichaSeleccionada != null) {
+                                            val intent = Intent(context, Ventana5::class.java).apply {
+                                                putExtra("id_ficha_seleccionada", idFichaSeleccionada)
+                                            }
+                                            startActivity(intent)
+                                        } else {
+                                            Toast.makeText(context, "Selecciona una ficha, causa", Toast.LENGTH_SHORT).show()
+                                        }
                                         val fichaEncontrada = listaFichas.find { it.id_ficha == idFichaSeleccionada }
                                         if (fichaEncontrada != null) {
                                             // Convertimos a JSON para no llamar a la API otra vez
@@ -146,6 +169,8 @@ class MenuVerificador : ComponentActivity() {
                         Button(
                             onClick = {
                                 scope.launch {
+                                    val db = AppDatabase.getInstance(context)
+                                    db.verificadoDao().eliminarFichasPlano()
                                     withContext(Dispatchers.IO) { AppDatabase.getInstance(context).usuarioDao().eliminarTodos() }
                                     val i = Intent(context, MainActivity::class.java)
                                     i.flags = Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TASK

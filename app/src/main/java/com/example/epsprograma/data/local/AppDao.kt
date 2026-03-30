@@ -102,7 +102,7 @@ interface FichaDao {
         condicion?.let { insertCondicion(it.copy(id_ficha = idFicha)) }
         conexion?.let { insertConexionAgua(it.copy(id_ficha = idFicha)) }
         desague?.let { insertDesague(it.copy(id_ficha = idFicha)) }
-        verificado?.let { insertVerificado(it.copy(id_ficha = idFicha)) }
+        verificado?.let { insertVerificado(it.copy(id_fichas = idFicha)) }
         medidores?.let { insertMedidores(it.map { m -> m.copy(id_ficha = idFicha) }) }
     }
 }

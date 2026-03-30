@@ -29,9 +29,10 @@ import com.example.epsprograma.data.local.*
         InspeccionDesague::class,
         Verificado::class,
         evidencia::class,
-        Suministro::class
+        Suministro::class,
+        FichaPlanoPeMiCausa::class
     ],
-    version = 13,
+    version = 15,
     exportSchema = false
 )
 abstract class AppDatabase : RoomDatabase() {
@@ -41,6 +42,8 @@ abstract class AppDatabase : RoomDatabase() {
     abstract fun condicionPredioDao(): CondicionPredioDAO
     abstract fun medidorPredioDao(): MedidorPredioDAO
     abstract fun suministroDao(): SuministraoDao
+
+    abstract fun verificadoDao(): VerificadorDAO
 
     abstract fun infoGeo(): infoGeo
 
