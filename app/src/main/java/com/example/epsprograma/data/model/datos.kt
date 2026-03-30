@@ -185,7 +185,7 @@ data class CondicionPredio(
 )
 data class MedidorPredio(
     @PrimaryKey(autoGenerate = true)
-    val id_medidor_predio: Int = 0,
+    val id_medidorP: Int = 0,
     val tipo_medidor: String,
     val id_ficha: Int,
     val numero_medidor: String?,
