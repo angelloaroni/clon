@@ -508,6 +508,30 @@ class Ventana2 : ComponentActivity() {
                                         }
                                     )
                                 }
+                                TarjetaSeccion1(numero = "05", titulo ="Foto general de la sección") {
+
+
+                                    val db = AppDatabase.getInstance(context)
+                                    UtilizarCamara(
+                                        texto = "Evidencia conexión de agua$N_predio",
+                                        idFicha = idFicha,
+                                        tipoEvidencia = "evidenciaGeneralConexionA",
+                                        onFotoTomada = { ruta ->
+                                            scope.launch {
+                                                val evidencia = evidencia(
+                                                    tipo_evidencia = "evidenciaGeneralConexionA",
+                                                    ruta_evidencia = ruta,
+                                                    url_archivo = null,
+                                                    peso_archivo_kb = null,
+                                                    hash_integridad = null,
+                                                    fecha_registo = null,
+                                                    id_ficha = idFicha
+                                                )
+                                                db.fichaDao().insertEvidencias(evidencia)
+                                            }
+                                        }
+                                    )
+                                }
                             }
 
                             Spacer(modifier = Modifier.height(24.dp))

@@ -42,6 +42,9 @@ abstract class AppDatabase : RoomDatabase() {
     abstract fun medidorPredioDao(): MedidorPredioDAO
     abstract fun suministroDao(): SuministraoDao
 
+    abstract fun infoGeo(): infoGeo
+
+
     companion object {
         @Volatile
         private var INSTANCE: AppDatabase? = null

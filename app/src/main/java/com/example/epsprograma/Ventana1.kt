@@ -177,12 +177,9 @@ class Ventana1 : ComponentActivity() {
                                 Spacer(Modifier.height(12.dp))
                                 EvidenciaLabel1()
                                 val db = AppDatabase.getInstance(context)
-                                CrearGeoreferencia (
-                                    onUbicacionObtenida = {lat, lon ->
-                                        println("Capturé la latitud: $lat y la longitud: $lon")
-                                    }
-                                )
+
                                 UtilizarCamara(
+
                                     texto = "Evidencia_predio$N_predio",
                                     idFicha = idFicha,
                                     tipoEvidencia = "foto_predio",
@@ -329,12 +326,37 @@ class Ventana1 : ComponentActivity() {
                                     }
                                 )
                             }
+                            TarjetaSeccion1(numero = "05", titulo ="Foto general de la sección") {
+
+
+                                val db = AppDatabase.getInstance(context)
+                                UtilizarCamara(
+                                    texto = "Evidencia_medidor$N_predio",
+                                    idFicha = idFicha,
+                                    tipoEvidencia = "evidenciaGeneralCondicion",
+                                    onFotoTomada = { ruta ->
+                                        scope.launch {
+                                            val evidencia = evidencia(
+                                                tipo_evidencia = "evidenciaGeneralCondicion",
+                                                ruta_evidencia = ruta,
+                                                url_archivo = null,
+                                                peso_archivo_kb = null,
+                                                hash_integridad = null,
+                                                fecha_registo = null,
+                                                id_ficha = idFicha
+                                            )
+                                            db.fichaDao().insertEvidencias(evidencia)
+                                        }
+                                    }
+                                )
+                            }
                         }
 
                         Spacer(Modifier.height(24.dp))
                     }
                 }
             }
+
         }
     }
 }
