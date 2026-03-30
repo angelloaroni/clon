@@ -204,11 +204,8 @@ class MainActivity : ComponentActivity() {
                                             val respuesta = RetrofitClient.api.login(usuario, contrasena)
                                             Log.d("LOGIN", "status=${respuesta.status}")
 
-
                                             if (respuesta.status == 200 && respuesta.data != null) {
                                                 val datosUsuario = respuesta.data
-
-
 
                                                 val rol            = respuesta.data.cargo_usuario
                                                 val nombreCompleto = respuesta.data.nombre_completo ?: ""
@@ -240,7 +237,6 @@ class MainActivity : ComponentActivity() {
                                                         putExtra("nombre_usuario", nombreCompleto)
                                                         putExtra("infoChecklist", json2)
                                                         Log.d("MainActivity", "infoChecklist: $json2")
-
                                                     }
                                                     else -> Intent(context, MenuFiche::class.java).apply {
                                                         putExtra("rol", "inspector")

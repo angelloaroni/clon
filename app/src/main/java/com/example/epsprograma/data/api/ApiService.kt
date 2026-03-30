@@ -1,5 +1,6 @@
 package com.example.epsprograma.data.api
 
+import com.example.epsprograma.data.local.FichasPEMiCausa
 import com.example.epsprograma.data.local.InfoPE
 import com.example.epsprograma.data.local.SuministroPE
 import com.example.epsprograma.data.local.usuarioPE
@@ -34,5 +35,5 @@ interface ApiService {
     suspend fun obtenerFichasVerificador(
         @Query("id_eps") idEps: Int,
         @Query("id_usuario") idUsuario: Int
-    ): List<FichaEnvioResponse>
+    ): FichasPEMiCausa
 }

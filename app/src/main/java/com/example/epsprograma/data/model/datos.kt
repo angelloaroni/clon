@@ -23,17 +23,50 @@ data class Usuario(
 data class FichasPEMiCausa(
     val status: Int,
     val message: String?,
-    val data: List<FichaEnvioResponse>?
+    val data: List<FichaPlanoPeMiCausa>?
 )
 
-data class FichaEnvioResponse(
+@Entity(
+    tableName = "ficha_plano",
+    primaryKeys = ["id_ficha"]
+)
+data class FichaPlanoPeMiCausa(
     val id_ficha: Int,
-    val nombre_inspector: String?,
-    val DNI_inspector: String?,
-    val CondicionPredio: CondicionPredio,
-    val ConexionAgua: ConexionAguaPredio?,
-    val InspeccionDesague: InspeccionDesague?,
-    val Medidores: List<MedidorPredio>?
+    val nombre_inspector: String,
+    val DNI_inspector: String,
+
+    // Condición predio
+    val predio_habitado: String?,
+    val id_acPredio: String?,
+    val tipo_predio: String?,
+    val actividad: String?,
+    val latitud_predio: String?,
+    val longitud_predio: String?,
+
+    // Conexión agua
+    val material_pista: String?,
+    val material_vereda: String?,
+    val ubicacion_conexion: String?,
+    val situacion_conexion: String?,
+    val lugar_conexion: String?,
+    val datos_conexion: String?,
+    val latitud_conexion: String?,
+    val longitud_conexion: String?,
+    val caja: String?,
+    val marco_tapa: String?,
+
+    // Desagüe
+    val ubicacion_desague: String?,
+    val uso_desague: String?,
+    val latitud_desague: String?,
+    val longitud_desague: String?,
+    val estado_desague: String?,
+
+    // Medidor
+    val id_medidorP: String?,
+    val tipo_medidor: String?,
+    val numero_medidor: String?,
+    val lectura_medidor: String?
 )
 
 data class usuarioPE(
@@ -385,7 +418,7 @@ data class InspeccionDesague(
     primaryKeys = ["id_ficha"],
     foreignKeys = [
         ForeignKey(
-            entity = Ficha::class,
+            entity = FichaPlanoPeMiCausa::class,
             parentColumns = ["id_ficha"],
             childColumns = ["id_ficha"],
             onDelete = ForeignKey.CASCADE

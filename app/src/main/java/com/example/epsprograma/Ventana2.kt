@@ -150,6 +150,7 @@ class Ventana2 : ComponentActivity() {
                         MedidorPredio(
                             id_ficha        = idFicha,
                             numero_medidor  = numeroMedidor.ifBlank { null },
+                            tipo_medidor    = "",
                             lectura_medidor = lecturaMedidor.toDoubleOrNull(),
                             id_eps          = 1
                         )
