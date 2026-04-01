@@ -10,14 +10,18 @@ import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
-import androidx.compose.runtime.getValue
-import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.core.content.FileProvider
+import com.example.epsprograma.data.local.CondicionPredio
+import com.example.epsprograma.data.local.ConexionAguaPredio
+import com.example.epsprograma.data.local.GeoPredio
+import com.example.epsprograma.data.local.GeoreferenciaConexion
+import com.example.epsprograma.data.local.GeoreferenciaDesague
+import com.example.epsprograma.data.local.InspeccionDesague
 import com.example.epsprograma.data.model.AppDatabase
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
@@ -29,54 +33,103 @@ private val AzulMedio  = Color(0xFF1A6BAA)
 
 @Composable
 fun UtilizarCamara(
-    texto: String,
-    idFicha: Int = 0,
+    texto:         String,
+    idFicha:       Int    = 0,
     tipoEvidencia: String = texto,
-    id_eps: Int = 1,
-    onFotoTomada: ((String) -> Unit)? = null
+    id_eps:        Int    = 1,
+    onFotoTomada:  ((String) -> Unit)? = null
 ) {
     val context = LocalContext.current
-    val scope = rememberCoroutineScope()
-    var imagePath by remember { mutableStateOf("") }
-    var imageUri by remember { mutableStateOf<Uri?>(null) }
+    val scope   = rememberCoroutineScope()
+    var imagePath  by remember { mutableStateOf("") }
+    var imageUri   by remember { mutableStateOf<Uri?>(null) }
     var fotoTomada by remember { mutableStateOf(false) }
 
-    // Función suspendida para insertar en la DB (hilo IO)
+    // Inserta la geo usando @Insert (ID real autogenerado) y vincula el ID a la tabla padre.
+    // BUG ANTERIOR: usaba idFicha como id_geoPredio en raw SQL → colisiones de PK,
+    // y nunca actualizaba el FK en condicion_del_predio/conexion_agua/inspeccion_desague.
     suspend fun guardarInfoGeo(latitud: Double, longitud: Double) {
-        val db = AppDatabase.getInstance(context)
-        val geoDao = db.infoGeo()
+        val db  = AppDatabase.getInstance(context)
+        val dao = db.fichaDao()
 
         try {
             withContext(Dispatchers.IO) {
                 when (tipoEvidencia) {
+
                     "evidenciaGeneralCondicion" -> {
-                        geoDao.InsertarGeoPredio(idFicha, latitud, longitud, id_eps)
+                        val geoId = db.infoGeo().insertarGeoPredioEntidad(
+                            GeoPredio(latitud_predio = latitud, longitud_predio = longitud, id_eps = id_eps)
+                        ).toInt()
+                        val condicion = dao.obtenerCondicion(idFicha)
+                        if (condicion != null) {
+                            db.condicionPredioDao().upsert(condicion.copy(id_geoPredio = geoId))
+                        } else {
+                            db.condicionPredioDao().upsert(
+                                CondicionPredio(
+                                    id_ficha = idFicha, id_tPredio = null, predio_habitado = false,
+                                    id_acPredio = null, id_geoPredio = geoId, id_eps = id_eps
+                                )
+                            )
+                        }
+                        Log.d("GEO", "GeoPredio id=$geoId lat=$latitud lon=$longitud → ficha=$idFicha")
                     }
+
                     "evidenciaGeneralConexionA" -> {
-                        geoDao.insertarGeoConexion(idFicha, latitud, longitud, id_eps)
+                        val geoId = db.infoGeo().insertarGeoConexionEntidad(
+                            GeoreferenciaConexion(latitud_conexion = latitud, longitud_conexion = longitud, id_eps = id_eps)
+                        ).toInt()
+                        val conexion = dao.obtenerConexionAgua(idFicha)
+                        if (conexion != null) {
+                            dao.insertConexionAgua(conexion.copy(id_geoConexion = geoId))
+                        } else {
+                            dao.insertConexionAgua(
+                                ConexionAguaPredio(
+                                    id_ficha = idFicha, id_Uconexion = null, id_geoConexion = geoId,
+                                    id_Sconexion = null, id_estado_caja = null, id_Lconexion = null,
+                                    id_Dconexion = null, id_UCdesague_agua = null, material_pista = null,
+                                    material_vereda = null, calificacion_estado_caja = null,
+                                    calificacion_marco_tapa = null, id_eps = id_eps
+                                )
+                            )
+                        }
+                        Log.d("GEO", "GeoConexion id=$geoId lat=$latitud lon=$longitud → ficha=$idFicha")
                     }
+
                     "evidenciaGeneralConexionD" -> {
-                        geoDao.insertarGeoDesague(idFicha, latitud, longitud, id_eps)
+                        val geoId = db.infoGeo().insertarGeoDesagueEntidad(
+                            GeoreferenciaDesague(latitud_desague = latitud, longitud_desague = longitud, id_eps = id_eps)
+                        ).toInt()
+                        val desague = dao.obtenerDesague(idFicha)
+                        if (desague != null) {
+                            dao.insertDesague(desague.copy(id_geoDesague = geoId))
+                        } else {
+                            dao.insertDesague(
+                                InspeccionDesague(
+                                    id_ficha = idFicha, id_Cdesague = null, marco_tapa_desague = null,
+                                    id_UCdesague = null, id_geoDesague = geoId, id_Udesague = null,
+                                    id_eps = id_eps, calificacion_estado_caja = null, calificacion_marco_tapa = null
+                                )
+                            )
+                        }
+                        Log.d("GEO", "GeoDesague id=$geoId lat=$latitud lon=$longitud → ficha=$idFicha")
                     }
                 }
-                Log.e("UtilizarCamara", "Error al insertar en DB:, la longitud $longitud y la latitud $latitud")
-
             }
             withContext(Dispatchers.Main) {
-                Toast.makeText(context, "📍 Coordenadas guardadas correctamente", Toast.LENGTH_SHORT).show()
+                Toast.makeText(context, "📍 Coordenadas guardadas", Toast.LENGTH_SHORT).show()
             }
         } catch (e: Exception) {
-            Log.e("UtilizarCamara", "Error al insertar en DB: ${e.message}, la longitud $longitud y la latitud $latitud")
+            Log.e("UtilizarCamara", "Error al guardar geo: ${e.message}")
             withContext(Dispatchers.Main) {
-                Toast.makeText(context, "Error DB: ${e.message}", Toast.LENGTH_LONG).show()
+                Toast.makeText(context, "Error GPS: ${e.message}", Toast.LENGTH_LONG).show()
             }
         }
     }
 
     LaunchedEffect(idFicha, tipoEvidencia) {
         if (idFicha > 0 && !fotoTomada) {
-            val db = AppDatabase.getInstance(context)
-            val existente = db.fichaDao().obtenerEvidenciaPorTipo(idFicha, tipoEvidencia)
+            val existente = AppDatabase.getInstance(context)
+                .fichaDao().obtenerEvidenciaPorTipo(idFicha, tipoEvidencia)
             if (existente != null) fotoTomada = true
         }
     }
@@ -96,33 +149,31 @@ fun UtilizarCamara(
     ) {
         Button(
             onClick = {
-                val file = crearArchivoImagen(context, texto)
+                val file  = crearArchivoImagen(context, texto)
                 imagePath = file.absolutePath
-                imageUri = FileProvider.getUriForFile(context, "${context.packageName}.provider", file)
+                imageUri  = FileProvider.getUriForFile(context, "${context.packageName}.provider", file)
                 launcher.launch(imageUri)
             },
-            shape = RoundedCornerShape(8.dp),
+            shape  = RoundedCornerShape(8.dp),
             colors = ButtonDefaults.buttonColors(
                 containerColor = if (fotoTomada) AzulOscuro else AzulMedio,
-                contentColor = Color.White
+                contentColor   = Color.White
             )
         ) {
             Text(if (fotoTomada) "📷 Foto tomada" else "📷 Tomar foto")
         }
 
         if (fotoTomada) {
-            Text(text = "✔ Guardada: $texto", fontSize = 12.sp, color = AzulMedio)
-            Log.e("UtilizarCamara", " la camara fue llamada, tipo evidencia es $tipoEvidencia")
+            Text("✔ Guardada: $texto", fontSize = 12.sp, color = AzulMedio)
 
-            // DISPARADOR DE GEOREFERENCIA
-            val tiposConGeo = listOf("evidenciaGeneralCondicion", "evidenciaGeneralConexionA", "evidenciaGeneralConexionD")
+            val tiposConGeo = listOf(
+                "evidenciaGeneralCondicion",
+                "evidenciaGeneralConexionA",
+                "evidenciaGeneralConexionD"
+            )
             if (tipoEvidencia in tiposConGeo) {
                 CrearGeoreferencia { lat, lon ->
-                    scope.launch {
-                        guardarInfoGeo(lat, lon)
-                    }
-                    Log.e("UtilizarCamara", " el tipo de evidencia fue $tipoEvidencia")
-
+                    scope.launch { guardarInfoGeo(lat, lon) }
                 }
             }
         }

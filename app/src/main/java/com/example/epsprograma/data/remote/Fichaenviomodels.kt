@@ -1,12 +1,7 @@
 package com.example.epsprograma.data.remote
 
-import com.example.epsprograma.data.local.Suministro
+// ── Modelos de envío al servidor POST /api/fichas ─────────────────────────────
 
-// ── Lo que el servidor espera en POST /api/fichas ──────────────────────────
-// Ninguno de estos modelos incluye id_ficha ni id_medidor_predio porque
-// son IDs locales de Room. El servidor genera sus propios IDs al insertar.
-
-// Datos básicos de la ficha — solo lo que el servidor necesita
 data class FichaRequest(
     val nombre_inspector: String?,
     val id_inspector:     Int?,
@@ -16,7 +11,6 @@ data class FichaRequest(
     val id_eps:           Int
 )
 
-// Condición del predio — sin id_ficha ni id_geoPredio (el servidor los genera)
 data class CondicionPredioRequest(
     val id_tPredio:      Int?,
     val predio_habitado: Boolean?,
@@ -32,7 +26,7 @@ data class GeoReferenciaRequest(
 data class ConexionAguaRequest(
     val id_Uconexion:      Int?,
     val id_Sconexion:      Int?,
-    val id_estado_caja:    Int?,
+    val id_estado_caja:    Int?,        // siempre null — evita FK violation
     val id_Lconexion:      Int?,
     val id_Dconexion:      Int?,
     val id_UCdesague_agua: Int?,
@@ -43,16 +37,32 @@ data class ConexionAguaRequest(
 )
 
 data class InspeccionDesagueRequest(
-    val id_UCdesague:    Int?,
-    val id_Udesague:     Int?,
-    val latitud_desague: Double? = null,
+    val id_UCdesague:     Int?,
+    val id_Udesague:      Int?,
+    val latitud_desague:  Double? = null,
     val longitud_desague: Double? = null
 )
 
+// tipo_medidor distingue medidor de predio (Sección 1, tipo="predio")
+// vs medidor de conexión agua (Sección 2, tipo="agua")
 data class MedidorRequest(
     val numero_medidor:  String?,
     val lectura_medidor: Double?,
+    val tipo_medidor:    String?,
     val id_eps:          Int
+)
+
+// Evidencia con tipo + url (null si la foto no se subió aún al servidor)
+// Reemplaza el antiguo List<String> que enviaba rutas locales del dispositivo
+data class EvidenciaRequest(
+    val tipo_evidencia: String?,
+    val url_archivo:    String?
+)
+
+// Tabla `otro` — completamente implementada
+data class OtroRequest(
+    val tipo_otro:  String,
+    val texto_otro: String
 )
 
 data class FichaEnvioRequest(
@@ -62,7 +72,8 @@ data class FichaEnvioRequest(
     val conexion_agua:        List<ConexionAguaRequest>?,
     val inspeccion_desague:   InspeccionDesagueRequest?,
     val medidores:            List<MedidorRequest>?,
-    val evidencias:           List<String>?
+    val evidencias:           List<EvidenciaRequest>?,  // cambiado de List<String>
+    val otros:                List<OtroRequest>? = null
 )
 
 data class FichaEnvioResponse(

@@ -23,7 +23,11 @@ interface FichaDao {
     @Insert(onConflict = OnConflictStrategy.REPLACE)
     suspend fun insertVerificado(verificado: Verificado)
 
-    // -------- SUBTABLAS --------
+    // ── Subtablas ──────────────────────────────────────────────────────────────
+
+    // FIX #3: insert individual para medidores (soporta múltiples por ficha)
+    @Insert(onConflict = OnConflictStrategy.REPLACE)
+    suspend fun insertMedidor(medidor: MedidorPredio): Long
 
     @Insert(onConflict = OnConflictStrategy.REPLACE)
     suspend fun insertMedidores(medidores: List<MedidorPredio>)
@@ -40,7 +44,7 @@ interface FichaDao {
     @Insert(onConflict = OnConflictStrategy.REPLACE)
     suspend fun insertEvidencias(evidencias: evidencia)
 
-    // --------  DE LECTURA --------
+    // ── Lectura ────────────────────────────────────────────────────────────────
 
     @Query("SELECT * FROM condicion_del_predio WHERE id_ficha = :idFicha")
     suspend fun obtenerCondicion(idFicha: Int): CondicionPredio?
@@ -51,8 +55,13 @@ interface FichaDao {
     @Query("SELECT * FROM inspeccion_desague WHERE id_ficha = :idFicha")
     suspend fun obtenerDesague(idFicha: Int): InspeccionDesague?
 
+    // Mantiene compatibilidad con código que pide solo uno (primer registro)
     @Query("SELECT * FROM medidor_predio WHERE id_ficha = :idFicha LIMIT 1")
     suspend fun obtenerMedidor(idFicha: Int): MedidorPredio?
+
+    // FIX #3: nueva función que retorna TODOS los medidores de una ficha
+    @Query("SELECT * FROM medidor_predio WHERE id_ficha = :idFicha")
+    suspend fun obtenerMedidoresDeFicha(idFicha: Int): List<MedidorPredio>
 
     @Query("SELECT * FROM ficha WHERE estaAcabado = 0 ORDER BY id_ficha DESC LIMIT 1")
     suspend fun obtenerUltimaFichaIncompleta(): Ficha?
@@ -75,11 +84,10 @@ interface FichaDao {
     @Query("SELECT * FROM evidencia")
     suspend fun getAllEvidencias(): List<evidencia>
 
-
     @Query("SELECT * FROM evidencia WHERE id_ficha = :idFicha AND tipo_evidencia = :tipo LIMIT 1")
     suspend fun obtenerEvidenciaPorTipo(idFicha: Int, tipo: String): evidencia?
 
-
+    // FIX #3: borra todos los medidores de la ficha antes de reinsertar
     @Query("DELETE FROM medidor_predio WHERE id_ficha = :idFicha")
     suspend fun borrarMedidoresDeFicha(idFicha: Int)
 
@@ -87,54 +95,51 @@ interface FichaDao {
     @Query("SELECT * FROM ficha WHERE id_ficha = :idFicha")
     suspend fun obtenerFichaFull(idFicha: Int): FichaFullCompleta?
 
-    // -------- TRANSACCIONES --------
+    // ── Transacciones ──────────────────────────────────────────────────────────
+
     @Transaction
     suspend fun guardarFichaCompleta(
-        ficha: Ficha,
-        condicion: CondicionPredio?,
-        conexion: ConexionAguaPredio?,
-        desague: InspeccionDesague?,
+        ficha:      Ficha,
+        condicion:  CondicionPredio?,
+        conexion:   ConexionAguaPredio?,
+        desague:    InspeccionDesague?,
         verificado: Verificado?,
-        medidores: List<MedidorPredio>?
+        medidores:  List<MedidorPredio>?
     ) {
         val idFicha = insertFicha(ficha).toInt()
-
-        condicion?.let { insertCondicion(it.copy(id_ficha = idFicha)) }
-        conexion?.let { insertConexionAgua(it.copy(id_ficha = idFicha)) }
-        desague?.let { insertDesague(it.copy(id_ficha = idFicha)) }
+        condicion?.let  { insertCondicion(it.copy(id_ficha  = idFicha)) }
+        conexion?.let   { insertConexionAgua(it.copy(id_ficha = idFicha)) }
+        desague?.let    { insertDesague(it.copy(id_ficha   = idFicha)) }
         verificado?.let { insertVerificado(it.copy(id_fichas = idFicha)) }
-        medidores?.let { insertMedidores(it.map { m -> m.copy(id_ficha = idFicha) }) }
+        medidores?.let  { insertMedidores(it.map { m -> m.copy(id_ficha = idFicha) }) }
     }
 }
 
-// ---------------- REPOSITORY ----------------
-
+// ── Repository ─────────────────────────────────────────────────────────────────
 
 class FichaRepository(private val dao: FichaDao) {
-
     suspend fun guardarTodo(
-        ficha: Ficha,
-        condicion: CondicionPredio?,
-        conexion: ConexionAguaPredio?,
-        desague: InspeccionDesague?,
+        ficha:      Ficha,
+        condicion:  CondicionPredio?,
+        conexion:   ConexionAguaPredio?,
+        desague:    InspeccionDesague?,
         verificado: Verificado?,
-        medidores: List<MedidorPredio>?
+        medidores:  List<MedidorPredio>?
     ) {
         dao.guardarFichaCompleta(ficha, condicion, conexion, desague, verificado, medidores)
     }
 }
 
-// ---------------- VIEWMODEL ----------------
+// ── ViewModel ──────────────────────────────────────────────────────────────────
 
 class FichaViewModel(private val repo: FichaRepository) : ViewModel() {
-
     fun guardar(
-        ficha: Ficha,
-        condicion: CondicionPredio?,
-        conexion: ConexionAguaPredio?,
-        desague: InspeccionDesague?,
+        ficha:      Ficha,
+        condicion:  CondicionPredio?,
+        conexion:   ConexionAguaPredio?,
+        desague:    InspeccionDesague?,
         verificado: Verificado?,
-        medidores: List<MedidorPredio>?
+        medidores:  List<MedidorPredio>?
     ) {
         viewModelScope.launch {
             repo.guardarTodo(ficha, condicion, conexion, desague, verificado, medidores)

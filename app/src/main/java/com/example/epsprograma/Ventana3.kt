@@ -23,14 +23,17 @@ import com.example.epsprograma.Componentes.EscribirParametro
 import com.example.epsprograma.Componentes.UtilizarCamara
 import com.example.epsprograma.data.local.InfoPredioData
 import com.example.epsprograma.data.local.InspeccionDesague
+import com.example.epsprograma.data.local.Otro
 import com.example.epsprograma.data.local.evidencia
 import com.example.epsprograma.data.model.AppDatabase
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 
 private val AzulOscuro = Color(0xFF0D3B66)
 private val AzulMedio  = Color(0xFF1A6BAA)
-private val GrisFondo  = Color(0xFFF7FAFC)
 private val GrisTexto  = Color(0xFF4A5568)
+private val GrisFondo  = Color(0xFFF7FAFC)
 private val Blanco     = Color(0xFFFFFFFF)
 
 class Ventana3 : ComponentActivity() {
@@ -49,53 +52,69 @@ class Ventana3 : ComponentActivity() {
             val N_predio = intent.getIntExtra("N_predio", 0)
             val idFicha  = intent.getIntExtra("id_ficha", 0)
 
-            var json2 by remember { mutableStateOf<InfoPredioData?>(null) }
+            var json2            by remember { mutableStateOf<InfoPredioData?>(null) }
             var mostrarContenido by remember { mutableStateOf(false) }
 
             var ubicacionSeleccionada  by remember { mutableStateOf<Int?>(null) }
             var usoDesagueSeleccionado by remember { mutableStateOf<Int?>(null) }
+            var estadoCajaTexto        by remember { mutableStateOf("") }
+            var marcoTapaTexto         by remember { mutableStateOf("") }
 
-            var estadoCajaTexto by remember { mutableStateOf("") }
-            var marcoTapaTexto  by remember { mutableStateOf("") }
+            var idNoUbicadaDesague by remember { mutableStateOf<Int?>(null) }
 
             LaunchedEffect(Unit) {
                 val db = AppDatabase.getInstance(context)
 
                 val condicion = db.fichaDao().obtenerCondicion(idFicha)
-                if (condicion?.id_tPredio == 1) {
-                    finish()
-                } else {
-                    mostrarContenido = true
-                }
+                if (condicion?.id_tPredio == 1) { finish(); return@LaunchedEffect }
+                mostrarContenido = true
 
-                val infoFichaDao = db.InfoFichaDao()
-                json2 = infoFichaDao.getTodoMiCausa()
+                json2 = db.InfoFichaDao().getTodoMiCausa()
+                idNoUbicadaDesague = json2?.ubicacionConexionDesague?.mapNotNull { it.id_UCdesague }?.minOrNull()
 
-                val guardado = db.fichaDao().obtenerDesague(idFicha)
-                guardado?.let {
+                db.fichaDao().obtenerDesague(idFicha)?.let {
                     ubicacionSeleccionada  = it.id_UCdesague
                     usoDesagueSeleccionado = it.id_Udesague
-                    estadoCajaTexto = it.calificacion_estado_caja ?: ""
-                    marcoTapaTexto  = it.calificacion_marco_tapa ?: ""
+                    estadoCajaTexto        = it.calificacion_estado_caja ?: ""
+                    marcoTapaTexto         = it.calificacion_marco_tapa  ?: ""
                 }
             }
 
-            fun guardarDesague() {
+            fun guardarDesague(
+                ucDesague:  Int?,
+                uDesague:   Int?,
+                estCaja:    String,
+                marcTapa:   String
+            ) {
                 scope.launch {
-                    val dao = AppDatabase.getInstance(context).fichaDao()
-                    dao.insertDesague(
+                    AppDatabase.getInstance(context).fichaDao().insertDesague(
                         InspeccionDesague(
                             id_ficha                 = idFicha,
                             id_Cdesague              = null,
                             marco_tapa_desague       = null,
-                            id_UCdesague             = ubicacionSeleccionada,
+                            id_UCdesague             = ucDesague,
                             id_geoDesague            = null,
-                            id_Udesague              = usoDesagueSeleccionado,
+                            id_Udesague              = uDesague,
                             id_eps                   = 1,
-                            calificacion_estado_caja = estadoCajaTexto.ifBlank { null },
-                            calificacion_marco_tapa  = marcoTapaTexto.ifBlank { null }
+                            calificacion_estado_caja = estCaja.ifBlank { null },
+                            calificacion_marco_tapa  = marcTapa.ifBlank { null }
                         )
                     )
+                }
+            }
+
+            fun guardarDesagueActual() = guardarDesague(
+                ubicacionSeleccionada, usoDesagueSeleccionado, estadoCajaTexto, marcoTapaTexto
+            )
+
+            fun guardarOtro(tipo: String, texto: String) {
+                scope.launch {
+                    withContext(Dispatchers.IO) {
+                        AppDatabase.getInstance(context).otroDao().insertarOtro(
+                            Otro(id_ficha = idFicha, tipo_otro = tipo, texto_otro = texto)
+                        )
+                    }
+                    Log.d("Otro", "Guardado: tipo=$tipo texto=$texto ficha=$idFicha")
                 }
             }
 
@@ -107,9 +126,6 @@ class Ventana3 : ComponentActivity() {
                     json2?.usoDesague?.associate { it.id_Udesague to (it.nombre_Udesague ?: "") } ?: emptyMap()
                 }
 
-                val idNoUbicadaDesague = remember(ubicacionConexionDesague) {
-                    ubicacionConexionDesague.keys.minOrNull()
-                }
                 val desagueNoUbicado = ubicacionSeleccionada != null &&
                         ubicacionSeleccionada == idNoUbicadaDesague
 
@@ -123,16 +139,12 @@ class Ventana3 : ComponentActivity() {
                                 .padding(horizontal = 24.dp, vertical = 28.dp)
                         ) {
                             Column {
-                                Text(text = "Predio N° $N_predio", color = Color(0xFF90CAF9), fontSize = 13.sp, fontWeight = FontWeight.Medium)
-                                Text(text = "Inspección a la\nConexión Desagüe", color = Blanco, fontSize = 26.sp, fontWeight = FontWeight.Bold)
+                                Text("Predio N° $N_predio", color = Color(0xFF90CAF9), fontSize = 13.sp, fontWeight = FontWeight.Medium)
+                                Text("Inspección a la\nConexión Desagüe", color = Blanco, fontSize = 26.sp, fontWeight = FontWeight.Bold)
                             }
-                            Button(
-                                onClick = { finish() },
-                                modifier = Modifier.align(Alignment.TopEnd),
+                            Button(onClick = { finish() }, modifier = Modifier.align(Alignment.TopEnd),
                                 colors = ButtonDefaults.buttonColors(containerColor = Color(0x33FFFFFF))
-                            ) {
-                                Text(text = "← Volver")
-                            }
+                            ) { Text("← Volver") }
                         }
 
                         Column(modifier = Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(14.dp)) {
@@ -140,42 +152,39 @@ class Ventana3 : ComponentActivity() {
                             TarjetaSeccion(numero = "01", titulo = "Ubicación de la conexión") {
                                 Checklist(
                                     titulo = "Seleccionar ubicación",
-                                    items = ubicacionConexionDesague,
+                                    items  = ubicacionConexionDesague,
                                     seleccionadoExterno = ubicacionSeleccionada,
                                     onSeleccionado = { id ->
                                         ubicacionSeleccionada = id
-                                        if (id == idNoUbicadaDesague) {
-                                            estadoCajaTexto = ""
-                                            marcoTapaTexto = ""
+                                        val esExcluyente = (id == idNoUbicadaDesague)
+                                        if (esExcluyente) {
+                                            estadoCajaTexto        = ""
+                                            marcoTapaTexto         = ""
                                             usoDesagueSeleccionado = null
                                         }
-                                        guardarDesague()
-                                    }
+                                        guardarDesague(
+                                            id,
+                                            if (esExcluyente) null else usoDesagueSeleccionado,
+                                            if (esExcluyente) "" else estadoCajaTexto,
+                                            if (esExcluyente) "" else marcoTapaTexto
+                                        )
+                                    },
+                                    onOtroGuardado = { texto -> guardarOtro("ubicacion_conexion_desague", texto) }
                                 )
                                 if (desagueNoUbicado) {
                                     Spacer(modifier = Modifier.height(8.dp))
                                     EvidenciaLabel()
                                     val db = AppDatabase.getInstance(context)
                                     UtilizarCamara(
-                                        texto = "Evidencia no ubicada desague $N_predio",
-                                        idFicha = idFicha,
+                                        texto = "Evidencia no ubicada desague $N_predio", idFicha = idFicha,
                                         tipoEvidencia = "foto_no_ubicada_desague",
                                         onFotoTomada = { ruta ->
                                             scope.launch {
-                                                val evidencia = evidencia(
-                                                    tipo_evidencia = "foto_no_ubicada_desague",
-                                                    ruta_evidencia = ruta,
-                                                    url_archivo = null,
-                                                    peso_archivo_kb = null,
-                                                    hash_integridad = null,
-                                                    fecha_registo = null,
-                                                    id_ficha = idFicha
-                                                )
-                                                db.fichaDao().insertEvidencias(evidencia)
-                                                Log.d("EVIDENCIA_TEST", "Ruta guardada: $ruta")
-                                                val lista = db.fichaDao().getAllEvidencias()
-                                                Log.d("EVIDENCIA_TEST", lista.toString())
-                                                Log.d("ROOM_TEST", "Evidencia guardada: $ruta")
+                                                db.fichaDao().insertEvidencias(evidencia(
+                                                    tipo_evidencia = "foto_no_ubicada_desague", ruta_evidencia = ruta,
+                                                    url_archivo = null, peso_archivo_kb = null, hash_integridad = null,
+                                                    fecha_registo = null, id_ficha = idFicha
+                                                ))
                                             }
                                         }
                                     )
@@ -185,75 +194,41 @@ class Ventana3 : ComponentActivity() {
                             if (!desagueNoUbicado) {
 
                                 TarjetaSeccion(numero = "02", titulo = "Estado de caja, marco y tapa") {
-                                    Row(
-                                        modifier = Modifier.fillMaxWidth(),
-                                        horizontalArrangement = Arrangement.spacedBy(10.dp)
-                                    ) {
+                                    Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                                         Column(modifier = Modifier.weight(1f)) {
-                                            Text(
-                                                text = "Estado de caja",
-                                                fontSize = 13.sp,
-                                                fontWeight = FontWeight.Medium,
-                                                color = GrisTexto
-                                            )
+                                            Text("Estado de caja", fontSize = 13.sp, fontWeight = FontWeight.Medium, color = GrisTexto)
                                             Spacer(modifier = Modifier.height(4.dp))
-                                            EscribirParametro(
-                                                valorExterno = estadoCajaTexto,
-                                                onGuardado = { nuevoValor ->
-                                                    estadoCajaTexto = nuevoValor
-                                                    guardarDesague()
-                                                }
-                                            )
+                                            EscribirParametro(valorExterno = estadoCajaTexto, onGuardado = { estadoCajaTexto = it; guardarDesagueActual() })
                                         }
                                         Column(modifier = Modifier.weight(1f)) {
-                                            Text(
-                                                text = "Marco y tapa",
-                                                fontSize = 13.sp,
-                                                fontWeight = FontWeight.Medium,
-                                                color = GrisTexto
-                                            )
+                                            Text("Marco y tapa", fontSize = 13.sp, fontWeight = FontWeight.Medium, color = GrisTexto)
                                             Spacer(modifier = Modifier.height(4.dp))
-                                            EscribirParametro(
-                                                valorExterno = marcoTapaTexto,
-                                                onGuardado = { nuevoValor ->
-                                                    marcoTapaTexto = nuevoValor
-                                                    guardarDesague()
-                                                }
-                                            )
+                                            EscribirParametro(valorExterno = marcoTapaTexto, onGuardado = { marcoTapaTexto = it; guardarDesagueActual() })
                                         }
                                     }
                                 }
 
                                 TarjetaSeccion(numero = "03", titulo = "Uso del desagüe") {
                                     Checklist(
-                                        titulo = "Seleccionar uso",
-                                        items = usoDesague,
+                                        titulo = "Seleccionar uso", items = usoDesague,
                                         seleccionadoExterno = usoDesagueSeleccionado,
-                                        onSeleccionado = { id ->
-                                            usoDesagueSeleccionado = id; guardarDesague()
-                                        }
+                                        onSeleccionado = { id -> usoDesagueSeleccionado = id; guardarDesagueActual() },
+                                        onOtroGuardado = { texto -> guardarOtro("uso_desague", texto) }
                                     )
                                 }
-                                TarjetaSeccion1(numero = "05", titulo ="Foto general de la sección") {
 
-
+                                TarjetaSeccion1(numero = "04", titulo = "Foto general de la sección") {
                                     val db = AppDatabase.getInstance(context)
                                     UtilizarCamara(
-                                        texto = "Evidencia de desague$N_predio",
-                                        idFicha = idFicha,
+                                        texto = "Evidencia de desague$N_predio", idFicha = idFicha,
                                         tipoEvidencia = "evidenciaGeneralConexionD",
                                         onFotoTomada = { ruta ->
                                             scope.launch {
-                                                val evidencia = evidencia(
-                                                    tipo_evidencia = "evidenciaGeneralConexionD",
-                                                    ruta_evidencia = ruta,
-                                                    url_archivo = null,
-                                                    peso_archivo_kb = null,
-                                                    hash_integridad = null,
-                                                    fecha_registo = null,
-                                                    id_ficha = idFicha
-                                                )
-                                                db.fichaDao().insertEvidencias(evidencia)
+                                                db.fichaDao().insertEvidencias(evidencia(
+                                                    tipo_evidencia = "evidenciaGeneralConexionD", ruta_evidencia = ruta,
+                                                    url_archivo = null, peso_archivo_kb = null, hash_integridad = null,
+                                                    fecha_registo = null, id_ficha = idFicha
+                                                ))
                                             }
                                         }
                                     )

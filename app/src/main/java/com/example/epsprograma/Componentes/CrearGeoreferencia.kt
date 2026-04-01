@@ -18,10 +18,9 @@ fun CrearGeoreferencia(
     val context = LocalContext.current
     val fusedLocationClient = remember { LocationServices.getFusedLocationProviderClient(context) }
 
-    // Se ejecuta una sola vez cuando el componente entra en la composición
     LaunchedEffect(Unit) {
         obtenerUbicacionActual(context, fusedLocationClient, { lat, lon ->
-            Log.d("GPS", "Ubicación obtenida: $lat, $lon")
+            Log.d("pruebaGPS", "Ubicación obtenida: $lat, $lon")
             onUbicacionObtenida(lat, lon)
         })
     }
@@ -38,10 +37,16 @@ private fun obtenerUbicacionActual(
         CancellationTokenSource().token
     ).addOnSuccessListener { location: Location? ->
         if (location != null) {
+
             onSuccess(location.latitude, location.longitude)
-        } else {
-            Toast.makeText(context, "No se pudo obtener ubicación. Active el GPS.", Toast.LENGTH_LONG).show()
-        }
+        } else // 2. Si falla la actual, intentar la última conocida (Fallback)
+            client.lastLocation.addOnSuccessListener { lastLoc: Location? ->
+                if (lastLoc != null) {
+                    onSuccess(lastLoc.latitude, lastLoc.longitude)
+                } else {
+                    Toast.makeText(context, "GPS desactivado o sin señal. Por favor active la ubicación.", Toast.LENGTH_LONG).show()
+                }
+            }
     }.addOnFailureListener {
         Log.e("GPS", "Error al obtener ubicación", it)
         Toast.makeText(context, "Error de GPS: ${it.message}", Toast.LENGTH_SHORT).show()

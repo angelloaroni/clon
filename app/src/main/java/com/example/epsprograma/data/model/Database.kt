@@ -30,9 +30,10 @@ import com.example.epsprograma.data.local.*
         Verificado::class,
         evidencia::class,
         Suministro::class,
-        FichaPlanoPeMiCausa::class
+        FichaPlanoPeMiCausa::class,
+        Otro::class          // FIX #5: tabla `otro` registrada
     ],
-    version = 15,
+    version = 16,            // bumped por adición de Otro
     exportSchema = false
 )
 abstract class AppDatabase : RoomDatabase() {
@@ -42,11 +43,9 @@ abstract class AppDatabase : RoomDatabase() {
     abstract fun condicionPredioDao(): CondicionPredioDAO
     abstract fun medidorPredioDao(): MedidorPredioDAO
     abstract fun suministroDao(): SuministraoDao
-
     abstract fun verificadoDao(): VerificadorDAO
-
     abstract fun infoGeo(): infoGeo
-
+    abstract fun otroDao(): OtroDao     // FIX #5
 
     companion object {
         @Volatile
