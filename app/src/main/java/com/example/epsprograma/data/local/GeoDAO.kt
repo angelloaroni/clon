@@ -4,12 +4,8 @@ import androidx.room.Dao
 import androidx.room.Insert
 import androidx.room.OnConflictStrategy
 import androidx.room.Query
+import androidx.room.Update
 
-// GeoDAO completamente reescrito con @Insert en lugar de raw SQL INSERT.
-// El bug original usaba idFicha como id_geoPredio en un INSERT directo,
-// lo que causaba colisiones de PK y coordenadas nunca vinculadas a la entidad padre.
-// Ahora @Insert devuelve el rowId autogenerado para que UtilizarCamara
-// pueda guardarlo en condicion_del_predio / conexion_agua / inspeccion_desague.
 @Dao
 interface infoGeo {
 
@@ -17,8 +13,17 @@ interface infoGeo {
     @Insert(onConflict = OnConflictStrategy.REPLACE)
     suspend fun insertarGeoPredioEntidad(geo: GeoPredio): Long
 
+    @Update
+    suspend fun actualizarGeoPredio(geo: GeoPredio)
+
+    @Query("SELECT * FROM georeferencia_predio WHERE id_geoPredio = :id")
+    suspend fun obtenerGeoPredio(id: Int): GeoPredio?
+
     @Query("SELECT * FROM georeferencia_predio")
     suspend fun SacarGeoPredio(): List<GeoPredio>
+
+    @Query("DELETE FROM georeferencia_predio WHERE id_geoPredio = :id")
+    suspend fun deleteGeoPredioById(id: Int)
 
     @Query("DELETE FROM georeferencia_predio")
     suspend fun deleteGeoPredio()
@@ -27,8 +32,17 @@ interface infoGeo {
     @Insert(onConflict = OnConflictStrategy.REPLACE)
     suspend fun insertarGeoConexionEntidad(geo: GeoreferenciaConexion): Long
 
+    @Update
+    suspend fun actualizarGeoConexion(geo: GeoreferenciaConexion)
+
+    @Query("SELECT * FROM georeferencia_conexion WHERE id_geoConexion = :id")
+    suspend fun obtenerGeoConexion(id: Int): GeoreferenciaConexion?
+
     @Query("SELECT * FROM georeferencia_conexion")
     suspend fun SacarGeoConexion(): List<GeoreferenciaConexion>
+
+    @Query("DELETE FROM georeferencia_conexion WHERE id_geoConexion = :id")
+    suspend fun deleteGeoConexionById(id: Int)
 
     @Query("DELETE FROM georeferencia_conexion")
     suspend fun deleteGeoConexion()
@@ -37,8 +51,17 @@ interface infoGeo {
     @Insert(onConflict = OnConflictStrategy.REPLACE)
     suspend fun insertarGeoDesagueEntidad(geo: GeoreferenciaDesague): Long
 
+    @Update
+    suspend fun actualizarGeoDesague(geo: GeoreferenciaDesague)
+
+    @Query("SELECT * FROM georreferencia_desague WHERE id_geoDesague = :id")
+    suspend fun obtenerGeoDesague(id: Int): GeoreferenciaDesague?
+
     @Query("SELECT * FROM georreferencia_desague")
     suspend fun SacarGeoDesague(): List<GeoreferenciaDesague>
+
+    @Query("DELETE FROM georreferencia_desague WHERE id_geoDesague = :id")
+    suspend fun deleteGeoDesagueById(id: Int)
 
     @Query("DELETE FROM georreferencia_desague")
     suspend fun deleteGeoDesague()

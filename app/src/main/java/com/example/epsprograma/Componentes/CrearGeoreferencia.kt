@@ -39,7 +39,7 @@ private fun obtenerUbicacionActual(
         if (location != null) {
 
             onSuccess(location.latitude, location.longitude)
-        } else // 2. Si falla la actual, intentar la última conocida (Fallback)
+        } else
             client.lastLocation.addOnSuccessListener { lastLoc: Location? ->
                 if (lastLoc != null) {
                     onSuccess(lastLoc.latitude, lastLoc.longitude)

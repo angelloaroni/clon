@@ -5,8 +5,62 @@ import android.util.Log
 import com.example.epsprograma.data.api.RetrofitClient
 import com.example.epsprograma.data.model.AppDatabase
 import com.example.epsprograma.data.remote.*
+import okhttp3.MediaType.Companion.toMediaTypeOrNull
+import okhttp3.MultipartBody
+import okhttp3.OkHttpClient
+import okhttp3.Request
+import okhttp3.RequestBody.Companion.asRequestBody
+import org.json.JSONObject
+import java.io.File
 
 class EnvioRepository(private val context: Context) {
+
+    // ── Sube un archivo al servidor y devuelve la ruta remota (url_archivo) ────
+    private fun subirFoto(rutaLocal: String): String? {
+        return try {
+            val archivo = File(rutaLocal)
+            if (!archivo.exists()) {
+                Log.w("ENVIO_FOTO", "Archivo no existe: $rutaLocal")
+                return null
+            }
+
+            val baseUrl = "http://10.0.2.2:5000"
+
+            val requestBody = MultipartBody.Builder()
+                .setType(MultipartBody.FORM)
+                .addFormDataPart(
+                    "foto",
+                    archivo.name,
+                    archivo.asRequestBody("image/jpeg".toMediaTypeOrNull())
+                )
+                .build()
+
+            val request = Request.Builder()
+                .url("$baseUrl/api/upload")
+                .post(requestBody)
+                .build()
+
+            val client   = OkHttpClient()
+            val response = client.newCall(request).execute()
+
+            if (!response.isSuccessful) {
+                Log.e("ENVIO_FOTO", "Error HTTP ${response.code} subiendo ${archivo.name}")
+                return null
+            }
+
+            val bodyStr = response.body?.string() ?: return null
+            val json    = JSONObject(bodyStr)
+
+            val urlArchivo = json.optJSONObject("file")?.optString("path")
+
+            Log.d("ENVIO_FOTO", "✅ Subida OK: ${archivo.name} → $urlArchivo")
+            urlArchivo?.ifBlank { null }
+
+        } catch (e: Exception) {
+            Log.e("ENVIO_FOTO", "Excepción subiendo foto: ${e.message}")
+            null
+        }
+    }
 
     suspend fun enviar(idFicha: Int): Result<Unit> {
         return try {
@@ -24,7 +78,6 @@ class EnvioRepository(private val context: Context) {
             val conexion   = dao.obtenerConexionAgua(idFicha)
             val desague    = dao.obtenerDesague(idFicha)
             val medidores  = dao.obtenerMedidoresDeFicha(idFicha)
-            // Solo evidencias realmente tomadas (ruta_evidencia != null)
             val evidencias = dao.getAllEvidencias().filter {
                 it.id_ficha == idFicha && it.ruta_evidencia != null
             }
@@ -37,16 +90,31 @@ class EnvioRepository(private val context: Context) {
             Log.d("ENVIO", "evidencias=${evidencias.size}")
             Log.d("ENVIO", "otros=${otros.size}")
 
-            // ── Georeferencias leídas por el FK vinculado ─────────────────────
-            val geoPredio = condicion.id_geoPredio?.let { id ->
-                db.infoGeo().SacarGeoPredio().firstOrNull { it.id_geoPredio == id }
+            // ── Subir fotos al servidor y obtener url_archivo ─────────────────
+            val evidenciasConUrl = evidencias.map { ev ->
+                val urlArchivo = if (ev.url_archivo != null) {
+                    Log.d("ENVIO_FOTO", "Ya tiene url_archivo, saltando: ${ev.tipo_evidencia}")
+                    ev.url_archivo
+                } else {
+                    val url = subirFoto(ev.ruta_evidencia!!)
+                    if (url != null) {
+                        dao.upsertEvidencia(ev.copy(url_archivo = url))
+                        Log.d("ENVIO_FOTO", "url guardada en Room: ${ev.tipo_evidencia} → $url")
+                    } else {
+                        Log.w("ENVIO_FOTO", "No se pudo subir: ${ev.tipo_evidencia}, se enviará null")
+                    }
+                    url
+                }
+                ev to urlArchivo
             }
-            val geoConexion = conexion?.id_geoConexion?.let { id ->
-                db.infoGeo().SacarGeoConexion().firstOrNull { it.id_geoConexion == id }
-            }
-            val geoDesague = desague?.id_geoDesague?.let { id ->
-                db.infoGeo().SacarGeoDesague().firstOrNull { it.id_geoDesague == id }
-            }
+
+            // ── Georeferencias leídas por su ID exacto ────────────────────────
+            // Antes se usaba SacarGeoPredio().firstOrNull { it.id == id } que
+            // recorría toda la tabla y podía no encontrar el registro si había
+            // múltiples entradas. Ahora se busca directamente por PK.
+            val geoPredio   = condicion.id_geoPredio?.let  { db.infoGeo().obtenerGeoPredio(it)   }
+            val geoConexion = conexion?.id_geoConexion?.let { db.infoGeo().obtenerGeoConexion(it) }
+            val geoDesague  = desague?.id_geoDesague?.let  { db.infoGeo().obtenerGeoDesague(it)  }
 
             Log.d("ENVIO", "geoPredio=$geoPredio | geoConexion=$geoConexion | geoDesague=$geoDesague")
 
@@ -72,7 +140,7 @@ class EnvioRepository(private val context: Context) {
                 longitud_predio = geoPredio?.longitud_predio
             )
 
-            // ── Conexión agua: SIEMPRE presente ───────────────────────────────
+            // ── Conexión agua ─────────────────────────────────────────────────
             val conexionRequest: List<ConexionAguaRequest> = if (conexion != null) {
                 listOf(
                     ConexionAguaRequest(
@@ -99,7 +167,7 @@ class EnvioRepository(private val context: Context) {
                 )
             }
 
-            // ── Inspección desagüe: SIEMPRE presente ──────────────────────────
+            // ── Inspección desagüe ────────────────────────────────────────────
             val desagueRequest = if (desague != null) {
                 InspeccionDesagueRequest(
                     id_UCdesague     = desague.id_UCdesague,
@@ -114,7 +182,7 @@ class EnvioRepository(private val context: Context) {
                 )
             }
 
-            // ── Medidores: SIEMPRE al menos uno ───────────────────────────────
+            // ── Medidores ─────────────────────────────────────────────────────
             val medidoresRequest: List<MedidorRequest> = if (medidores.isNotEmpty()) {
                 medidores.map {
                     MedidorRequest(
@@ -128,12 +196,12 @@ class EnvioRepository(private val context: Context) {
                 listOf(MedidorRequest(numero_medidor = null, lectura_medidor = null, tipo_medidor = null, id_eps = ficha.id_eps))
             }
 
-            // ── Evidencias: tipo + url (solo las realmente tomadas) ───────────
-            val evidenciasRequest: List<EvidenciaRequest>? = evidencias
-                .map { ev ->
+            // ── Evidencias ────────────────────────────────────────────────────
+            val evidenciasRequest: List<EvidenciaRequest>? = evidenciasConUrl
+                .map { (ev, url) ->
                     EvidenciaRequest(
                         tipo_evidencia = ev.tipo_evidencia,
-                        url_archivo    = ev.url_archivo   // null si no se subió al servidor aún
+                        url_archivo    = url
                     )
                 }
                 .ifEmpty { null }
@@ -157,9 +225,15 @@ class EnvioRepository(private val context: Context) {
             Log.d("ENVIO", "Body: $body")
 
             RetrofitClient.api.enviarFicha(body)
+
+
+            condicion.id_geoPredio?.let  { db.infoGeo().deleteGeoPredioById(it)   }
+            conexion?.id_geoConexion?.let { db.infoGeo().deleteGeoConexionById(it) }
+            desague?.id_geoDesague?.let  { db.infoGeo().deleteGeoDesagueById(it)  }
+
             dao.eliminarFicha(idFicha)
 
-            Log.d("ENVIO", "✅ Ficha $idFicha enviada y eliminada localmente")
+            Log.d("ENVIO", "✅ Ficha $idFicha enviada y eliminada localmente (incluyendo geo)")
             Result.success(Unit)
 
         } catch (e: Exception) {

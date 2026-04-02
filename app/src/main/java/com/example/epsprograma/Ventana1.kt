@@ -153,14 +153,11 @@ class Ventana1 : ComponentActivity() {
                                 id_eps = 1, calificacion_estado_caja = null, calificacion_marco_tapa = null
                             )
                         )
-                        db.fichaDao().borrarMedidoresDeFicha(idFicha)
                     }
-                    numeroMedidor  = ""
-                    lecturaMedidor = ""
                 }
             }
 
-            val tiposPredio2 = remember(json2) {
+            val tipoPredio2 = remember(json2) {
                 json2?.condicionPredio?.associate { it.id_tPredio to (it.nombre_tPredio ?: "") } ?: emptyMap()
             }
             val actividadPredio2 = remember(json2) {
@@ -177,60 +174,56 @@ class Ventana1 : ComponentActivity() {
                             .padding(horizontal = 24.dp, vertical = 28.dp)
                     ) {
                         Column {
-                            Text("Predio N° $N_predio", color = Color(0xFF90CAF9), fontSize = 13.sp, fontWeight = FontWeight.Medium, letterSpacing = 1.5.sp)
-                            Spacer(Modifier.height(4.dp))
-                            Text("Condición\ndel Predio", color = Blanco1, fontSize = 26.sp, fontWeight = FontWeight.Bold, lineHeight = 32.sp)
+                            Text("Predio N° $N_predio", color = Color(0xFF90CAF9), fontSize = 13.sp, fontWeight = FontWeight.Medium)
+                            Text("Condición\ndel Predio", color = Blanco1, fontSize = 26.sp, fontWeight = FontWeight.Bold)
                         }
                         Button(
                             onClick = { finish() },
                             modifier = Modifier.align(Alignment.TopEnd),
-                            shape = RoundedCornerShape(10.dp),
-                            colors = ButtonDefaults.buttonColors(containerColor = Color(0x33FFFFFF), contentColor = Blanco1),
-                            contentPadding = PaddingValues(horizontal = 16.dp, vertical = 10.dp)
-                        ) { Text("← Volver", fontSize = 15.sp, fontWeight = FontWeight.SemiBold) }
+                            colors = ButtonDefaults.buttonColors(containerColor = Color(0x33FFFFFF))
+                        ) { Text("← Volver") }
                     }
 
                     Column(modifier = Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(14.dp)) {
 
                         TarjetaSeccion1(numero = "01", titulo = "Tipo de predio") {
                             Checklist(
-                                titulo = "Seleccionar tipo",
-                                items  = tiposPredio2,
+                                titulo = "Tipo Predio",
+                                items  = tipoPredio2,
                                 seleccionadoExterno = tipoPredioId,
                                 onSeleccionado = { id ->
+                                    val anterior = tipoPredioId
                                     tipoPredioId = id
-                                    val esExcluyente = (id == idNoPredio)
-                                    if (esExcluyente) {
-                                        predioHabitado    = null
-                                        actividadPredioId = null
+                                    if (id == idNoPredio && anterior != idNoPredio) {
                                         limpiarSeccionesOcultadas()
                                     }
-                                    guardarCondicion(
-                                        id,
-                                        if (esExcluyente) null else predioHabitado,
-                                        if (esExcluyente) null else actividadPredioId
-                                    )
+                                    guardarCondicion(id, predioHabitado, actividadPredioId)
                                 },
                                 onOtroGuardado = { texto -> guardarOtro("tipo_predio", texto) }
                             )
-                            if (tipoPredioId != null && tipoPredioId == idNoPredio) {
-                                Spacer(Modifier.height(12.dp))
-                                EvidenciaLabel1()
-                                val db = AppDatabase.getInstance(context)
-                                UtilizarCamara(
-                                    texto = "Evidencia_predio$N_predio", idFicha = idFicha,
-                                    tipoEvidencia = "foto_predio",
-                                    onFotoTomada = { ruta ->
-                                        scope.launch {
-                                            db.fichaDao().insertEvidencias(evidencia(
-                                                tipo_evidencia = "foto_predio", ruta_evidencia = ruta,
-                                                url_archivo = null, peso_archivo_kb = null,
-                                                hash_integridad = null, fecha_registo = null, id_ficha = idFicha
-                                            ))
-                                        }
+                            Spacer(Modifier.height(8.dp))
+                            EvidenciaLabel1()
+                            val db = AppDatabase.getInstance(context)
+                            UtilizarCamara(
+                                texto         = "Evidencia_predio$N_predio",
+                                idFicha       = idFicha,
+                                tipoEvidencia = "foto_predio",
+                                onFotoTomada  = { ruta ->
+                                    scope.launch {
+                                        db.fichaDao().upsertEvidencia(
+                                            evidencia(
+                                                tipo_evidencia  = "foto_predio",
+                                                ruta_evidencia  = ruta,
+                                                url_archivo     = null,
+                                                peso_archivo_kb = null,
+                                                hash_integridad = null,
+                                                fecha_registo   = null,
+                                                id_ficha        = idFicha
+                                            )
+                                        )
                                     }
-                                )
-                            }
+                                }
+                            )
                         }
 
                         if (tipoPredioId == null || tipoPredioId != idNoPredio) {
@@ -260,15 +253,22 @@ class Ventana1 : ComponentActivity() {
                                 EvidenciaLabel1()
                                 val db = AppDatabase.getInstance(context)
                                 UtilizarCamara(
-                                    texto = "Evidencia_predio$N_predio", idFicha = idFicha,
-                                    tipoEvidencia = "foto_predio",
-                                    onFotoTomada = { ruta ->
+                                    texto         = "Evidencia_acPredio$N_predio",
+                                    idFicha       = idFicha,
+                                    tipoEvidencia = "evidencia_acPredio",
+                                    onFotoTomada  = { ruta ->
                                         scope.launch {
-                                            db.fichaDao().insertEvidencias(evidencia(
-                                                tipo_evidencia = "foto_predio", ruta_evidencia = ruta,
-                                                url_archivo = null, peso_archivo_kb = null,
-                                                hash_integridad = null, fecha_registo = null, id_ficha = idFicha
-                                            ))
+                                            db.fichaDao().upsertEvidencia(
+                                                evidencia(
+                                                    tipo_evidencia  = "foto_predio",
+                                                    ruta_evidencia  = ruta,
+                                                    url_archivo     = null,
+                                                    peso_archivo_kb = null,
+                                                    hash_integridad = null,
+                                                    fecha_registo   = null,
+                                                    id_ficha        = idFicha
+                                                )
+                                            )
                                         }
                                     }
                                 )
@@ -278,29 +278,36 @@ class Ventana1 : ComponentActivity() {
                                 CampoMedidor(label = "Número") {
                                     EscribirParametro(
                                         valorExterno = numeroMedidor,
-                                        onGuardado = { nuevoValor -> numeroMedidor = nuevoValor; guardarMedidor(nuevoValor, lecturaMedidor) }
+                                        onGuardado   = { nuevoValor -> numeroMedidor = nuevoValor; guardarMedidor(nuevoValor, lecturaMedidor) }
                                     )
                                 }
                                 Spacer(Modifier.height(8.dp))
                                 CampoMedidor(label = "Lectura actual") {
                                     EscribirParametro(
                                         valorExterno = lecturaMedidor,
-                                        onGuardado = { nuevoValor -> lecturaMedidor = nuevoValor; guardarMedidor(numeroMedidor, nuevoValor) }
+                                        onGuardado   = { nuevoValor -> lecturaMedidor = nuevoValor; guardarMedidor(numeroMedidor, nuevoValor) }
                                     )
                                 }
                                 Spacer(Modifier.height(8.dp))
                                 EvidenciaLabel1()
                                 val db = AppDatabase.getInstance(context)
                                 UtilizarCamara(
-                                    texto = "Evidencia_medidor$N_predio", idFicha = idFicha,
+                                    texto         = "Evidencia_medidor$N_predio",
+                                    idFicha       = idFicha,
                                     tipoEvidencia = "foto_medidor",
-                                    onFotoTomada = { ruta ->
+                                    onFotoTomada  = { ruta ->
                                         scope.launch {
-                                            db.fichaDao().insertEvidencias(evidencia(
-                                                tipo_evidencia = "foto_medidor", ruta_evidencia = ruta,
-                                                url_archivo = null, peso_archivo_kb = null,
-                                                hash_integridad = null, fecha_registo = null, id_ficha = idFicha
-                                            ))
+                                            db.fichaDao().upsertEvidencia(
+                                                evidencia(
+                                                    tipo_evidencia  = "foto_medidor",
+                                                    ruta_evidencia  = ruta,
+                                                    url_archivo     = null,
+                                                    peso_archivo_kb = null,
+                                                    hash_integridad = null,
+                                                    fecha_registo   = null,
+                                                    id_ficha        = idFicha
+                                                )
+                                            )
                                         }
                                     }
                                 )
@@ -309,15 +316,22 @@ class Ventana1 : ComponentActivity() {
                             TarjetaSeccion1(numero = "05", titulo = "Foto general de la sección") {
                                 val db = AppDatabase.getInstance(context)
                                 UtilizarCamara(
-                                    texto = "Evidencia_condicion$N_predio", idFicha = idFicha,
+                                    texto         = "Evidencia_condicion$N_predio",
+                                    idFicha       = idFicha,
                                     tipoEvidencia = "evidenciaGeneralCondicion",
-                                    onFotoTomada = { ruta ->
+                                    onFotoTomada  = { ruta ->
                                         scope.launch {
-                                            db.fichaDao().insertEvidencias(evidencia(
-                                                tipo_evidencia = "evidenciaGeneralCondicion", ruta_evidencia = ruta,
-                                                url_archivo = null, peso_archivo_kb = null,
-                                                hash_integridad = null, fecha_registo = null, id_ficha = idFicha
-                                            ))
+                                            db.fichaDao().upsertEvidencia(
+                                                evidencia(
+                                                    tipo_evidencia  = "evidenciaGeneralCondicion",
+                                                    ruta_evidencia  = ruta,
+                                                    url_archivo     = null,
+                                                    peso_archivo_kb = null,
+                                                    hash_integridad = null,
+                                                    fecha_registo   = null,
+                                                    id_ficha        = idFicha
+                                                )
+                                            )
                                         }
                                     }
                                 )

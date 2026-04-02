@@ -1,6 +1,5 @@
 package com.example.epsprograma.data.remote
 
-// ── Modelos de envío al servidor POST /api/fichas ─────────────────────────────
 
 data class FichaRequest(
     val nombre_inspector: String?,
@@ -26,7 +25,7 @@ data class GeoReferenciaRequest(
 data class ConexionAguaRequest(
     val id_Uconexion:      Int?,
     val id_Sconexion:      Int?,
-    val id_estado_caja:    Int?,        // siempre null — evita FK violation
+    val id_estado_caja:    Int?,
     val id_Lconexion:      Int?,
     val id_Dconexion:      Int?,
     val id_UCdesague_agua: Int?,
@@ -43,8 +42,7 @@ data class InspeccionDesagueRequest(
     val longitud_desague: Double? = null
 )
 
-// tipo_medidor distingue medidor de predio (Sección 1, tipo="predio")
-// vs medidor de conexión agua (Sección 2, tipo="agua")
+
 data class MedidorRequest(
     val numero_medidor:  String?,
     val lectura_medidor: Double?,
@@ -52,8 +50,7 @@ data class MedidorRequest(
     val id_eps:          Int
 )
 
-// Evidencia con tipo + url (null si la foto no se subió aún al servidor)
-// Reemplaza el antiguo List<String> que enviaba rutas locales del dispositivo
+
 data class EvidenciaRequest(
     val tipo_evidencia: String?,
     val url_archivo:    String?
@@ -72,7 +69,7 @@ data class FichaEnvioRequest(
     val conexion_agua:        List<ConexionAguaRequest>?,
     val inspeccion_desague:   InspeccionDesagueRequest?,
     val medidores:            List<MedidorRequest>?,
-    val evidencias:           List<EvidenciaRequest>?,  // cambiado de List<String>
+    val evidencias:           List<EvidenciaRequest>?,
     val otros:                List<OtroRequest>? = null
 )
 

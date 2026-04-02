@@ -45,9 +45,7 @@ fun UtilizarCamara(
     var imageUri   by remember { mutableStateOf<Uri?>(null) }
     var fotoTomada by remember { mutableStateOf(false) }
 
-    // Inserta la geo usando @Insert (ID real autogenerado) y vincula el ID a la tabla padre.
-    // BUG ANTERIOR: usaba idFicha como id_geoPredio en raw SQL → colisiones de PK,
-    // y nunca actualizaba el FK en condicion_del_predio/conexion_agua/inspeccion_desague.
+
     suspend fun guardarInfoGeo(latitud: Double, longitud: Double) {
         val db  = AppDatabase.getInstance(context)
         val dao = db.fichaDao()
@@ -57,61 +55,99 @@ fun UtilizarCamara(
                 when (tipoEvidencia) {
 
                     "evidenciaGeneralCondicion" -> {
-                        val geoId = db.infoGeo().insertarGeoPredioEntidad(
-                            GeoPredio(latitud_predio = latitud, longitud_predio = longitud, id_eps = id_eps)
-                        ).toInt()
                         val condicion = dao.obtenerCondicion(idFicha)
-                        if (condicion != null) {
-                            db.condicionPredioDao().upsert(condicion.copy(id_geoPredio = geoId))
-                        } else {
-                            db.condicionPredioDao().upsert(
-                                CondicionPredio(
-                                    id_ficha = idFicha, id_tPredio = null, predio_habitado = false,
-                                    id_acPredio = null, id_geoPredio = geoId, id_eps = id_eps
+                        val geoIdExistente = condicion?.id_geoPredio
+
+                        if (geoIdExistente != null) {
+                            // Ya existe → solo actualiza coordenadas, no toca el FK
+                            val geoExistente = db.infoGeo().obtenerGeoPredio(geoIdExistente)
+                            if (geoExistente != null) {
+                                db.infoGeo().actualizarGeoPredio(
+                                    geoExistente.copy(latitud_predio = latitud, longitud_predio = longitud)
                                 )
-                            )
+                                Log.d("GEO", "GeoPredio ACTUALIZADO id=$geoIdExistente lat=$latitud lon=$longitud")
+                            }
+                        } else {
+                            // No existe → inserta y vincula FK
+                            val geoId = db.infoGeo().insertarGeoPredioEntidad(
+                                GeoPredio(latitud_predio = latitud, longitud_predio = longitud, id_eps = id_eps)
+                            ).toInt()
+                            if (condicion != null) {
+                                db.condicionPredioDao().upsert(condicion.copy(id_geoPredio = geoId))
+                            } else {
+                                db.condicionPredioDao().upsert(
+                                    CondicionPredio(
+                                        id_ficha = idFicha, id_tPredio = null, predio_habitado = false,
+                                        id_acPredio = null, id_geoPredio = geoId, id_eps = id_eps
+                                    )
+                                )
+                            }
+                            Log.d("GEO", "GeoPredio INSERTADO id=$geoId lat=$latitud lon=$longitud → ficha=$idFicha")
                         }
-                        Log.d("GEO", "GeoPredio id=$geoId lat=$latitud lon=$longitud → ficha=$idFicha")
                     }
 
                     "evidenciaGeneralConexionA" -> {
-                        val geoId = db.infoGeo().insertarGeoConexionEntidad(
-                            GeoreferenciaConexion(latitud_conexion = latitud, longitud_conexion = longitud, id_eps = id_eps)
-                        ).toInt()
                         val conexion = dao.obtenerConexionAgua(idFicha)
-                        if (conexion != null) {
-                            dao.insertConexionAgua(conexion.copy(id_geoConexion = geoId))
-                        } else {
-                            dao.insertConexionAgua(
-                                ConexionAguaPredio(
-                                    id_ficha = idFicha, id_Uconexion = null, id_geoConexion = geoId,
-                                    id_Sconexion = null, id_estado_caja = null, id_Lconexion = null,
-                                    id_Dconexion = null, id_UCdesague_agua = null, material_pista = null,
-                                    material_vereda = null, calificacion_estado_caja = null,
-                                    calificacion_marco_tapa = null, id_eps = id_eps
+                        val geoIdExistente = conexion?.id_geoConexion
+
+                        if (geoIdExistente != null) {
+                            val geoExistente = db.infoGeo().obtenerGeoConexion(geoIdExistente)
+                            if (geoExistente != null) {
+                                db.infoGeo().actualizarGeoConexion(
+                                    geoExistente.copy(latitud_conexion = latitud, longitud_conexion = longitud)
                                 )
-                            )
+                                Log.d("GEO", "GeoConexion ACTUALIZADO id=$geoIdExistente lat=$latitud lon=$longitud")
+                            }
+                        } else {
+                            val geoId = db.infoGeo().insertarGeoConexionEntidad(
+                                GeoreferenciaConexion(latitud_conexion = latitud, longitud_conexion = longitud, id_eps = id_eps)
+                            ).toInt()
+                            if (conexion != null) {
+                                dao.insertConexionAgua(conexion.copy(id_geoConexion = geoId))
+                            } else {
+                                dao.insertConexionAgua(
+                                    ConexionAguaPredio(
+                                        id_ficha = idFicha, id_Uconexion = null, id_geoConexion = geoId,
+                                        id_Sconexion = null, id_estado_caja = null, id_Lconexion = null,
+                                        id_Dconexion = null, id_UCdesague_agua = null, material_pista = null,
+                                        material_vereda = null, calificacion_estado_caja = null,
+                                        calificacion_marco_tapa = null, id_eps = id_eps
+                                    )
+                                )
+                            }
+                            Log.d("GEO", "GeoConexion INSERTADO id=$geoId lat=$latitud lon=$longitud → ficha=$idFicha")
                         }
-                        Log.d("GEO", "GeoConexion id=$geoId lat=$latitud lon=$longitud → ficha=$idFicha")
                     }
 
                     "evidenciaGeneralConexionD" -> {
-                        val geoId = db.infoGeo().insertarGeoDesagueEntidad(
-                            GeoreferenciaDesague(latitud_desague = latitud, longitud_desague = longitud, id_eps = id_eps)
-                        ).toInt()
                         val desague = dao.obtenerDesague(idFicha)
-                        if (desague != null) {
-                            dao.insertDesague(desague.copy(id_geoDesague = geoId))
-                        } else {
-                            dao.insertDesague(
-                                InspeccionDesague(
-                                    id_ficha = idFicha, id_Cdesague = null, marco_tapa_desague = null,
-                                    id_UCdesague = null, id_geoDesague = geoId, id_Udesague = null,
-                                    id_eps = id_eps, calificacion_estado_caja = null, calificacion_marco_tapa = null
+                        val geoIdExistente = desague?.id_geoDesague
+
+                        if (geoIdExistente != null) {
+                            val geoExistente = db.infoGeo().obtenerGeoDesague(geoIdExistente)
+                            if (geoExistente != null) {
+                                db.infoGeo().actualizarGeoDesague(
+                                    geoExistente.copy(latitud_desague = latitud, longitud_desague = longitud)
                                 )
-                            )
+                                Log.d("GEO", "GeoDesague ACTUALIZADO id=$geoIdExistente lat=$latitud lon=$longitud")
+                            }
+                        } else {
+                            val geoId = db.infoGeo().insertarGeoDesagueEntidad(
+                                GeoreferenciaDesague(latitud_desague = latitud, longitud_desague = longitud, id_eps = id_eps)
+                            ).toInt()
+                            if (desague != null) {
+                                dao.insertDesague(desague.copy(id_geoDesague = geoId))
+                            } else {
+                                dao.insertDesague(
+                                    InspeccionDesague(
+                                        id_ficha = idFicha, id_Cdesague = null, marco_tapa_desague = null,
+                                        id_UCdesague = null, id_geoDesague = geoId, id_Udesague = null,
+                                        id_eps = id_eps, calificacion_estado_caja = null, calificacion_marco_tapa = null
+                                    )
+                                )
+                            }
+                            Log.d("GEO", "GeoDesague INSERTADO id=$geoId lat=$latitud lon=$longitud → ficha=$idFicha")
                         }
-                        Log.d("GEO", "GeoDesague id=$geoId lat=$latitud lon=$longitud → ficha=$idFicha")
                     }
                 }
             }

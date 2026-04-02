@@ -5,7 +5,6 @@ import androidx.room.*
 @Dao
 interface MedidorPredioDAO {
 
-    // Busca un medidor existente por ficha Y tipo para reutilizar su id_medidorP
     @Query("SELECT * FROM medidor_predio WHERE id_ficha = :idFicha AND tipo_medidor = :tipo LIMIT 1")
     suspend fun obtenerPorFichaYTipo(idFicha: Int, tipo: String): MedidorPredio?
 

@@ -25,7 +25,6 @@ interface FichaDao {
 
     // ── Subtablas ──────────────────────────────────────────────────────────────
 
-    // FIX #3: insert individual para medidores (soporta múltiples por ficha)
     @Insert(onConflict = OnConflictStrategy.REPLACE)
     suspend fun insertMedidor(medidor: MedidorPredio): Long
 
@@ -41,10 +40,24 @@ interface FichaDao {
     @Insert(onConflict = OnConflictStrategy.REPLACE)
     suspend fun insertGeoDesague(geo: GeoreferenciaDesague): Long
 
+    // Inserción directa (uso interno / legacy)
     @Insert(onConflict = OnConflictStrategy.REPLACE)
     suspend fun insertEvidencias(evidencias: evidencia)
 
-    // ── Lectura ────────────────────────────────────────────────────────────────
+    // Actualización de un registro de evidencia existente
+    @Update
+    suspend fun actualizarEvidencia(evidencia: evidencia)
+
+    @Transaction
+    suspend fun upsertEvidencia(nueva: evidencia) {
+        val existente = obtenerEvidenciaPorTipo(nueva.id_ficha, nueva.tipo_evidencia ?: return)
+        if (existente != null) {
+            actualizarEvidencia(nueva.copy(id_evidencia = existente.id_evidencia))
+        } else {
+            insertEvidencias(nueva)
+        }
+    }
+
 
     @Query("SELECT * FROM condicion_del_predio WHERE id_ficha = :idFicha")
     suspend fun obtenerCondicion(idFicha: Int): CondicionPredio?
@@ -55,11 +68,9 @@ interface FichaDao {
     @Query("SELECT * FROM inspeccion_desague WHERE id_ficha = :idFicha")
     suspend fun obtenerDesague(idFicha: Int): InspeccionDesague?
 
-    // Mantiene compatibilidad con código que pide solo uno (primer registro)
     @Query("SELECT * FROM medidor_predio WHERE id_ficha = :idFicha LIMIT 1")
     suspend fun obtenerMedidor(idFicha: Int): MedidorPredio?
 
-    // FIX #3: nueva función que retorna TODOS los medidores de una ficha
     @Query("SELECT * FROM medidor_predio WHERE id_ficha = :idFicha")
     suspend fun obtenerMedidoresDeFicha(idFicha: Int): List<MedidorPredio>
 
@@ -87,7 +98,6 @@ interface FichaDao {
     @Query("SELECT * FROM evidencia WHERE id_ficha = :idFicha AND tipo_evidencia = :tipo LIMIT 1")
     suspend fun obtenerEvidenciaPorTipo(idFicha: Int, tipo: String): evidencia?
 
-    // FIX #3: borra todos los medidores de la ficha antes de reinsertar
     @Query("DELETE FROM medidor_predio WHERE id_ficha = :idFicha")
     suspend fun borrarMedidoresDeFicha(idFicha: Int)
 

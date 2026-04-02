@@ -81,10 +81,10 @@ class Ventana3 : ComponentActivity() {
             }
 
             fun guardarDesague(
-                ucDesague:  Int?,
-                uDesague:   Int?,
-                estCaja:    String,
-                marcTapa:   String
+                ucDesague: Int?,
+                uDesague:  Int?,
+                estCaja:   String,
+                marcTapa:  String
             ) {
                 scope.launch {
                     AppDatabase.getInstance(context).fichaDao().insertDesague(
@@ -176,15 +176,22 @@ class Ventana3 : ComponentActivity() {
                                     EvidenciaLabel()
                                     val db = AppDatabase.getInstance(context)
                                     UtilizarCamara(
-                                        texto = "Evidencia no ubicada desague $N_predio", idFicha = idFicha,
+                                        texto         = "Evidencia no ubicada desague $N_predio",
+                                        idFicha       = idFicha,
                                         tipoEvidencia = "foto_no_ubicada_desague",
-                                        onFotoTomada = { ruta ->
+                                        onFotoTomada  = { ruta ->
                                             scope.launch {
-                                                db.fichaDao().insertEvidencias(evidencia(
-                                                    tipo_evidencia = "foto_no_ubicada_desague", ruta_evidencia = ruta,
-                                                    url_archivo = null, peso_archivo_kb = null, hash_integridad = null,
-                                                    fecha_registo = null, id_ficha = idFicha
-                                                ))
+                                                db.fichaDao().upsertEvidencia(
+                                                    evidencia(
+                                                        tipo_evidencia  = "foto_no_ubicada_desague",
+                                                        ruta_evidencia  = ruta,
+                                                        url_archivo     = null,
+                                                        peso_archivo_kb = null,
+                                                        hash_integridad = null,
+                                                        fecha_registo   = null,
+                                                        id_ficha        = idFicha
+                                                    )
+                                                )
                                             }
                                         }
                                     )
@@ -220,15 +227,22 @@ class Ventana3 : ComponentActivity() {
                                 TarjetaSeccion1(numero = "04", titulo = "Foto general de la sección") {
                                     val db = AppDatabase.getInstance(context)
                                     UtilizarCamara(
-                                        texto = "Evidencia de desague$N_predio", idFicha = idFicha,
+                                        texto         = "Evidencia de desague$N_predio",
+                                        idFicha       = idFicha,
                                         tipoEvidencia = "evidenciaGeneralConexionD",
-                                        onFotoTomada = { ruta ->
+                                        onFotoTomada  = { ruta ->
                                             scope.launch {
-                                                db.fichaDao().insertEvidencias(evidencia(
-                                                    tipo_evidencia = "evidenciaGeneralConexionD", ruta_evidencia = ruta,
-                                                    url_archivo = null, peso_archivo_kb = null, hash_integridad = null,
-                                                    fecha_registo = null, id_ficha = idFicha
-                                                ))
+                                                db.fichaDao().upsertEvidencia(
+                                                    evidencia(
+                                                        tipo_evidencia  = "evidenciaGeneralConexionD",
+                                                        ruta_evidencia  = ruta,
+                                                        url_archivo     = null,
+                                                        peso_archivo_kb = null,
+                                                        hash_integridad = null,
+                                                        fecha_registo   = null,
+                                                        id_ficha        = idFicha
+                                                    )
+                                                )
                                             }
                                         }
                                     )

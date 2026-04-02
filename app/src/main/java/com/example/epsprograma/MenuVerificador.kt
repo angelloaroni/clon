@@ -59,11 +59,9 @@ class MenuVerificador : ComponentActivity() {
                 cargando = true
                 val db = AppDatabase.getInstance(context)
 
-                // 1. Verificamos si hay datos almacenados localmente
                 var datosLocales = withContext(Dispatchers.IO) { db.verificadoDao().getFichaPlano() }
 
                 if (datosLocales.isEmpty()) {
-                    // 2. Si no hay información, llamamos a la API
                     val usuarioActual = withContext(Dispatchers.IO) { db.usuarioDao().getUsuarios().firstOrNull() }
                     if (usuarioActual != null) {
                         try {
