@@ -274,6 +274,7 @@ data class InspeccionDesague(
     val calificacion_marco_tapa:  String?
 )
 
+// aprobado añadido — necesario para sincronizarPendientes en Ventana4
 @Entity(
     tableName = "verificado",
     primaryKeys = ["id_fichas"],
@@ -287,7 +288,8 @@ data class Verificado(
     val id_fichas:   Int,
     val id_usuario:  Int,
     val id_eps:      Int,
-    val informacion: String?
+    val informacion: String?,
+    val aprobado:    Boolean
 )
 
 @Entity(
@@ -311,7 +313,6 @@ data class evidencia(
     val id_ficha:        Int
 )
 
-// FIX #5: entidad `otro` implementada en Room
 @Entity(
     tableName = "otro",
     foreignKeys = [ForeignKey(
@@ -337,5 +338,5 @@ data class FichaEnvio(
     val inspeccion_desague:   InspeccionDesague?,
     val medidores:            List<MedidorPredio>?,
     val evidencias:           List<evidencia>?,
-    val otros:                List<Otro>?   // FIX #5
+    val otros:                List<Otro>?
 )

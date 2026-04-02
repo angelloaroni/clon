@@ -208,6 +208,8 @@ class MainActivity : ComponentActivity() {
                                                 val datosUsuario = respuesta.data
 
                                                 val rol            = respuesta.data.cargo_usuario
+                                                Log.d("LOGIN_ROL", "cargo_usuario recibido: '$rol'")
+
                                                 val nombreCompleto = respuesta.data.nombre_completo ?: ""
                                                 val infoResponse = try {
                                                     RetrofitClient.api.getInformacion(datosUsuario.id_eps)

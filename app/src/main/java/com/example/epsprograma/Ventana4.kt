@@ -20,6 +20,17 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.example.epsprograma.Componentes.UtilizarCamara
+import com.example.epsprograma.data.api.RetrofitClient
+import com.example.epsprograma.data.local.Usuario
+import com.example.epsprograma.data.local.Verificado
+import com.example.epsprograma.data.model.AppDatabase
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
+import okhttp3.*
+import okhttp3.MediaType.Companion.toMediaType
+import okhttp3.RequestBody.Companion.toRequestBody
 
 private val AzulOscuro = Color(0xFF0D3B66)
 private val AzulMedio  = Color(0xFF1A6BAA)
@@ -32,35 +43,35 @@ private val ColorRojo  = Color(0xFFD32F2F)
 private val VerdeSuave = Color(0xFFE8F5E9)
 private val RojoSuave  = Color(0xFFFFEBEE)
 
-
 class Ventana4 : ComponentActivity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
 
         setContent {
-            val context = LocalContext.current
-            val N_predio = intent.getIntExtra("N_predio", 0)
+            val context      = LocalContext.current
+            val N_predio     = intent.getIntExtra("N_predio", 0)
             val nombreUsuario = intent.getStringExtra("nombre_usuario") ?: ""
 
-            var observacion by remember { mutableStateOf("") }
-            var estadoEnvio by remember { mutableStateOf<String?>(null) }
-            var errorObservacion by remember { mutableStateOf("") }
-
-            // fotoEvidenciaTomada sigue usándose solo para mostrarlo en la tarjeta
-            // de resultado. El tick del botón de cámara lo maneja UtilizarCamara internamente.
+            var observacion        by remember { mutableStateOf("") }
+            var estadoEnvio        by remember { mutableStateOf<String?>(null) }
+            var errorObservacion   by remember { mutableStateOf("") }
             var fotoEvidenciaTomada by remember { mutableStateOf(false) }
 
-            Box(
-                modifier = Modifier
-                    .fillMaxSize()
-                    .background(GrisFondo)
-            ) {
-                Column(
-                    modifier = Modifier
-                        .fillMaxSize()
-                        .verticalScroll(rememberScrollState())
-                ) {
+            val db      = RetrofitClient.getDatabase(this)
+            sincronizarPendientes(db)
+            val idFicha = intent.getIntExtra("id_ficha", 0)
+            var usuario by remember { mutableStateOf<Usuario?>(null) }
+
+            LaunchedEffect(Unit) {
+                val lista = withContext(Dispatchers.IO) { db.usuarioDao().getUsuarios() }
+                usuario = lista.firstOrNull()
+            }
+            val idUsuario = usuario?.id_usuario ?: 0
+            val idEps     = usuario?.id_eps     ?: 0
+
+            Box(modifier = Modifier.fillMaxSize().background(GrisFondo)) {
+                Column(modifier = Modifier.fillMaxSize().verticalScroll(rememberScrollState())) {
 
                     // ── Banner ────────────────────────────────────────────────
                     Box(
@@ -94,6 +105,7 @@ class Ventana4 : ComponentActivity() {
                     ) {
                         Spacer(modifier = Modifier.height(4.dp))
 
+                        // ── Tarjeta observación ───────────────────────────────
                         Card(
                             modifier = Modifier.fillMaxWidth(),
                             shape = RoundedCornerShape(16.dp),
@@ -111,45 +123,36 @@ class Ventana4 : ComponentActivity() {
                                     color = AzulOscuro
                                 )
                                 HorizontalDivider(color = Color(0xFFE2E8F0), thickness = 1.dp)
-
                                 Text(
                                     text = "Escribe los comentarios o hallazgos sobre esta ficha. Si rechazas, la observación es obligatoria.",
                                     fontSize = 13.sp,
                                     color = GrisTexto,
                                     lineHeight = 18.sp
                                 )
-
                                 OutlinedTextField(
                                     value = observacion,
-                                    onValueChange = {
-                                        observacion = it
-                                        errorObservacion = ""
-                                    },
+                                    onValueChange = { observacion = it; errorObservacion = "" },
                                     label = { Text("Observación") },
                                     placeholder = { Text("Ej: Se encontró medidor manipulado en sección 2...") },
                                     minLines = 4,
                                     maxLines = 8,
                                     shape = RoundedCornerShape(8.dp),
                                     colors = OutlinedTextFieldDefaults.colors(
-                                        focusedBorderColor = AzulMedio,
+                                        focusedBorderColor   = AzulMedio,
                                         unfocusedBorderColor = Color(0xFFB0BEC5),
-                                        focusedLabelColor = AzulMedio,
-                                        unfocusedLabelColor = GrisTexto,
-                                        cursorColor = AzulMedio
+                                        focusedLabelColor    = AzulMedio,
+                                        unfocusedLabelColor  = GrisTexto,
+                                        cursorColor          = AzulMedio
                                     ),
                                     modifier = Modifier.fillMaxWidth()
                                 )
-
                                 if (errorObservacion.isNotEmpty()) {
-                                    Text(
-                                        text = errorObservacion,
-                                        color = ColorRojo,
-                                        fontSize = 13.sp
-                                    )
+                                    Text(text = errorObservacion, color = ColorRojo, fontSize = 13.sp)
                                 }
                             }
                         }
 
+                        // ── Tarjeta evidencia fotográfica ─────────────────────
                         Card(
                             modifier = Modifier.fillMaxWidth(),
                             shape = RoundedCornerShape(16.dp),
@@ -167,30 +170,20 @@ class Ventana4 : ComponentActivity() {
                                     color = AzulOscuro
                                 )
                                 HorizontalDivider(color = Color(0xFFE2E8F0), thickness = 1.dp)
-
                                 Text(
                                     text = "Adjunta fotos que respalden tu verificación o los hallazgos encontrados.",
                                     fontSize = 13.sp,
                                     color = GrisTexto,
                                     lineHeight = 18.sp
                                 )
-
-                                // CORREGIDO: ya no usa fotoTomadaExterna (parámetro eliminado).
-                                // onFotoTomada sigue actualizando fotoEvidenciaTomada para
-                                // mostrarlo en la tarjeta de resultado al confirmar/rechazar.
                                 UtilizarCamara(
                                     texto = "Evidencia verificacion predio $N_predio",
                                     onFotoTomada = { fotoEvidenciaTomada = true }
                                 )
-
-                                // Foto de hallazgo — sin callback, solo para registro
-                                UtilizarCamara(
-                                    texto = "Hallazgo verificacion predio $N_predio"
-                                )
                             }
                         }
 
-                        // ── Tarjeta de resultado (si ya se tomó una acción) ────
+                        // ── Tarjeta de resultado (tras confirmar / rechazar) ───
                         if (estadoEnvio != null) {
                             val esConfirmado = estadoEnvio == "confirmado"
                             Card(
@@ -206,10 +199,7 @@ class Ventana4 : ComponentActivity() {
                                     horizontalArrangement = Arrangement.spacedBy(10.dp),
                                     verticalAlignment = Alignment.CenterVertically
                                 ) {
-                                    Text(
-                                        text = if (esConfirmado) "✅" else "❌",
-                                        fontSize = 20.sp
-                                    )
+                                    Text(text = if (esConfirmado) "✅" else "❌", fontSize = 20.sp)
                                     Column {
                                         Text(
                                             text = if (esConfirmado) "Ficha confirmada" else "Ficha rechazada",
@@ -218,20 +208,10 @@ class Ventana4 : ComponentActivity() {
                                             color = if (esConfirmado) ColorVerde else ColorRojo
                                         )
                                         if (observacion.isNotEmpty()) {
-                                            Text(
-                                                text = "Obs: $observacion",
-                                                fontSize = 12.sp,
-                                                color = GrisTexto,
-                                                lineHeight = 16.sp
-                                            )
+                                            Text(text = "Obs: $observacion", fontSize = 12.sp, color = GrisTexto, lineHeight = 16.sp)
                                         }
                                         if (fotoEvidenciaTomada) {
-                                            Text(
-                                                text = "📷 Evidencia fotográfica adjunta",
-                                                fontSize = 12.sp,
-                                                color = GrisTexto,
-                                                lineHeight = 16.sp
-                                            )
+                                            Text(text = "📷 Evidencia fotográfica adjunta", fontSize = 12.sp, color = GrisTexto, lineHeight = 16.sp)
                                         }
                                     }
                                 }
@@ -246,10 +226,7 @@ class Ventana4 : ComponentActivity() {
                                     context.startActivity(i)
                                 },
                                 shape = RoundedCornerShape(8.dp),
-                                colors = ButtonDefaults.buttonColors(
-                                    containerColor = AzulMedio,
-                                    contentColor = Blanco
-                                ),
+                                colors = ButtonDefaults.buttonColors(containerColor = AzulMedio, contentColor = Blanco),
                                 modifier = Modifier.fillMaxWidth()
                             ) {
                                 Text("Volver al menú")
@@ -257,6 +234,7 @@ class Ventana4 : ComponentActivity() {
 
                         } else {
 
+                            // ── Botones Rechazar / Confirmar ──────────────────
                             Row(
                                 modifier = Modifier.fillMaxWidth(),
                                 horizontalArrangement = Arrangement.spacedBy(10.dp)
@@ -267,35 +245,30 @@ class Ventana4 : ComponentActivity() {
                                             errorObservacion = "Para rechazar debes escribir una observación."
                                         } else {
                                             estadoEnvio = "rechazado"
+                                            enviarVerificacion(idFicha, idUsuario, idEps, observacion, false, db)
                                         }
                                     },
                                     shape = RoundedCornerShape(8.dp),
-                                    colors = ButtonDefaults.buttonColors(
-                                        containerColor = ColorRojo,
-                                        contentColor = Blanco
-                                    ),
+                                    colors = ButtonDefaults.buttonColors(containerColor = ColorRojo, contentColor = Blanco),
                                     modifier = Modifier.weight(1f)
                                 ) {
                                     Text("Rechazar", fontSize = 15.sp)
                                 }
 
-                                // Botón CONFIRMAR
                                 Button(
                                     onClick = {
                                         estadoEnvio = "confirmado"
+                                        enviarVerificacion(idFicha, idUsuario, idEps, observacion, true, db)
                                     },
                                     shape = RoundedCornerShape(8.dp),
-                                    colors = ButtonDefaults.buttonColors(
-                                        containerColor = ColorVerde,
-                                        contentColor = Blanco
-                                    ),
+                                    colors = ButtonDefaults.buttonColors(containerColor = ColorVerde, contentColor = Blanco),
                                     modifier = Modifier.weight(1f)
                                 ) {
                                     Text("Confirmar", fontSize = 15.sp)
                                 }
                             }
 
-                            // Nota de ayuda
+                            // ── Nota de ayuda ─────────────────────────────────
                             Card(
                                 modifier = Modifier.fillMaxWidth(),
                                 shape = RoundedCornerShape(12.dp),
@@ -321,6 +294,87 @@ class Ventana4 : ComponentActivity() {
                         Spacer(modifier = Modifier.height(24.dp))
                     }
                 }
+            }
+        }
+    }
+}
+
+// ── Envía la verificación al backend; si no hay internet, guarda en Room ──────
+fun enviarVerificacion(
+    idFicha:    Int,
+    idUsuario:  Int,
+    idEps:      Int,
+    observacion: String,
+    aprobado:   Boolean,
+    db:         AppDatabase
+) {
+    Thread {
+        try {
+            val json = """
+                {
+                    "id_ficha": $idFicha,
+                    "id_usuario": $idUsuario,
+                    "id_eps": $idEps,
+                    "informacion": "$observacion",
+                    "aprobado": $aprobado
+                }
+            """.trimIndent()
+
+            val body    = json.toRequestBody("application/json".toMediaType())
+            val request = Request.Builder()
+                .url("http://10.0.2.2:5000/api/verificado")
+                .post(body)
+                .build()
+
+            val response = OkHttpClient().newCall(request).execute()
+            println("RESPUESTA verificado: ${response.body?.string()}")
+
+        } catch (e: Exception) {
+            println("❌ SIN INTERNET → guardando verificado local")
+            CoroutineScope(Dispatchers.IO).launch {
+                db.verificadoDao().insertVerificado(
+                    Verificado(
+                        id_fichas   = idFicha,
+                        id_usuario  = idUsuario,
+                        id_eps      = idEps,
+                        informacion = observacion,
+                        aprobado    = aprobado
+                    )
+                )
+            }
+        }
+    }.start()
+}
+
+// ── Al iniciar, intenta reenviar verificaciones pendientes guardadas offline ──
+fun sincronizarPendientes(db: AppDatabase) {
+    CoroutineScope(Dispatchers.IO).launch {
+        val lista = db.verificadoDao().getVerificadosPendientes()
+        for (item in lista) {
+            try {
+                val json = """
+                    {
+                        "id_ficha": ${item.id_fichas},
+                        "id_usuario": ${item.id_usuario},
+                        "id_eps": ${item.id_eps},
+                        "informacion": "${item.informacion}",
+                        "aprobado": ${item.aprobado}
+                    }
+                """.trimIndent()
+
+                val body    = json.toRequestBody("application/json".toMediaType())
+                val request = Request.Builder()
+                    .url("http://10.0.2.2:5000/api/verificado")
+                    .post(body)
+                    .build()
+
+                val response = OkHttpClient().newCall(request).execute()
+                if (response.isSuccessful) {
+                    db.verificadoDao().eliminarVerificado(item.id_fichas)
+                    println("✔ Verificado sincronizado y eliminado local: ${item.id_fichas}")
+                }
+            } catch (e: Exception) {
+                println("❌ Sigue sin internet, verificado pendiente: ${item.id_fichas}")
             }
         }
     }
