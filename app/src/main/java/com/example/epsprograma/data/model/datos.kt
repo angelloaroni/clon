@@ -2,6 +2,7 @@ package com.example.epsprograma.data.local
 
 import androidx.room.*
 import com.google.gson.annotations.SerializedName
+import okhttp3.RequestBody
 
 /* =========================
    USUARIO
@@ -339,4 +340,9 @@ data class FichaEnvio(
     val medidores:            List<MedidorPredio>?,
     val evidencias:           List<evidencia>?,
     val otros:                List<Otro>?
+)
+data class Foto(
+    val name: String,
+    val fileName: String,
+    val body: RequestBody
 )
