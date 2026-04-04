@@ -276,15 +276,19 @@ class Ventana1 : ComponentActivity() {
 
                             TarjetaSeccion1(numero = "04", titulo = "Datos de medidor de energía") {
                                 CampoMedidor(label = "Número") {
+                                    // soloNumeros = true → teclado numérico, sin letras
                                     EscribirParametro(
                                         valorExterno = numeroMedidor,
+                                        soloNumeros  = true,
                                         onGuardado   = { nuevoValor -> numeroMedidor = nuevoValor; guardarMedidor(nuevoValor, lecturaMedidor) }
                                     )
                                 }
                                 Spacer(Modifier.height(8.dp))
                                 CampoMedidor(label = "Lectura actual") {
+                                    // soloNumeros = true → solo decimales
                                     EscribirParametro(
                                         valorExterno = lecturaMedidor,
+                                        soloNumeros  = true,
                                         onGuardado   = { nuevoValor -> lecturaMedidor = nuevoValor; guardarMedidor(numeroMedidor, nuevoValor) }
                                     )
                                 }

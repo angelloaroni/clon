@@ -90,9 +90,6 @@ class Ventana2 : ComponentActivity() {
                     lugarSeleccionado       = it.id_Lconexion
                 }
 
-                // FIX 1: Cargar solo el medidor de tipo "agua" de esta ventana.
-                // Se usa obtenerPorFichaYTipo para evitar cargar medidores de otro
-                // tipo (ej. los guardados en Ventana1) que comparten el mismo id_ficha.
                 db.medidorPredioDao().obtenerPorFichaYTipo(idFicha, "agua")?.let {
                     numeroMedidor  = it.numero_medidor ?: ""
                     lecturaMedidor = it.lectura_medidor?.toString() ?: ""
@@ -151,10 +148,6 @@ class Ventana2 : ComponentActivity() {
                             id_ficha        = idFicha,
                             tipo_medidor    = "agua",
                             numero_medidor  = numeroMedidor.ifBlank { null },
-                            // FIX 2: Si el texto no parsea como Double se guarda 0.0
-                            // en lugar de null, preservando que hubo un ingreso de datos.
-                            // El valor tal como fue escrito se mantiene visible en pantalla
-                            // a través del estado `lecturaMedidor`.
                             lectura_medidor = lecturaMedidor.toDoubleOrNull() ?: if (lecturaMedidor.isNotBlank()) 0.0 else null,
                             id_eps          = 1
                         )
@@ -381,11 +374,20 @@ class Ventana2 : ComponentActivity() {
                                     Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                                         Column(modifier = Modifier.weight(1f)) {
                                             Text("Número", fontSize = 12.sp)
-                                            EscribirParametro(valorExterno = numeroMedidor, onGuardado = { numeroMedidor = it; guardarMedidor() })
+                                            // soloNumeros = true → teclado numérico
+                                            EscribirParametro(
+                                                valorExterno = numeroMedidor,
+                                                soloNumeros  = true,
+                                                onGuardado   = { numeroMedidor = it; guardarMedidor() }
+                                            )
                                         }
                                         Column(modifier = Modifier.weight(1f)) {
                                             Text("Lectura", fontSize = 12.sp)
-                                            EscribirParametro(valorExterno = lecturaMedidor, onGuardado = { lecturaMedidor = it; guardarMedidor() })
+                                            EscribirParametro(
+                                                valorExterno = lecturaMedidor,
+                                                soloNumeros  = true,
+                                                onGuardado   = { lecturaMedidor = it; guardarMedidor() }
+                                            )
                                         }
                                     }
                                     val db = AppDatabase.getInstance(context)

@@ -36,4 +36,7 @@ interface ApiService {
         @Query("id_eps") idEps: Int,
         @Query("id_usuario") idUsuario: Int
     ): FichasPEMiCausa
+
+
+
 }

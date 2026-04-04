@@ -120,31 +120,42 @@ class PaginaFicha : ComponentActivity() {
                     val esTipo1   = condicion?.id_tPredio == 1
                     ocultarSecciones = esTipo1
 
+                    // Sección 1: datos + foto_predio obligatoria
                     s1Completado = when {
                         condicion == null             -> false
-                        esTipo1                       -> fotoExiste(context, "Evidencia_predio$N_predio")
+                        esTipo1                       -> fotoExiste(context, "foto_predio", idFicha, db)
                         condicion.id_tPredio  == null -> false
                         condicion.id_acPredio == null -> false
-                        else -> fotoExiste(context, "Evidencia_predio$N_predio")
+                        else -> fotoExiste(context, "foto_predio", idFicha, db)
                     }
 
                     val agua      = db.fichaDao().obtenerConexionAgua(idFicha)
-                    s2Completado  = if (agua == null) false else {
-                        val json2     = db.InfoFichaDao().getTodoMiCausa()
-                        val minIdAgua = json2.ubicacionConexionAgua.mapNotNull { it.id_Uconexion }.minOrNull()
-                        when {
-                            agua.id_Uconexion != null && agua.id_Uconexion == minIdAgua -> true
-                            else -> agua.id_Uconexion != null && agua.id_Sconexion != null
+                    val json2     = db.InfoFichaDao().getTodoMiCausa()
+                    val minIdAgua = json2.ubicacionConexionAgua.mapNotNull { it.id_Uconexion }.minOrNull()
+
+                    // Sección 2: datos + foto_situacion_conexion obligatoria (salvo "no ubicada")
+                    s2Completado = if (agua == null) false else {
+                        val datosOk = when {
+                            agua.id_Uconexion != null && agua.id_Uconexion == minIdAgua ->
+                                fotoExiste(context, "foto_no_ubicada_agua", idFicha, db)
+                            else ->
+                                agua.id_Uconexion != null && agua.id_Sconexion != null &&
+                                        fotoExiste(context, "foto_situacion_conexion", idFicha, db)
                         }
+                        datosOk
                     }
 
                     val desague      = db.fichaDao().obtenerDesague(idFicha)
-                    s3Completado     = if (desague == null) false else {
-                        val json2        = db.InfoFichaDao().getTodoMiCausa()
-                        val minIdDesague = json2.ubicacionConexionDesague.mapNotNull { it.id_UCdesague }.minOrNull()
+                    val minIdDesague = json2.ubicacionConexionDesague.mapNotNull { it.id_UCdesague }.minOrNull()
+
+                    // Sección 3: datos + evidenciaGeneralConexionD obligatoria (salvo "no ubicada")
+                    s3Completado = if (desague == null) false else {
                         when {
-                            desague.id_UCdesague != null && desague.id_UCdesague == minIdDesague -> true
-                            else -> desague.id_UCdesague != null && desague.id_Udesague != null
+                            desague.id_UCdesague != null && desague.id_UCdesague == minIdDesague ->
+                                fotoExiste(context, "foto_no_ubicada_desague", idFicha, db)
+                            else ->
+                                desague.id_UCdesague != null && desague.id_Udesague != null &&
+                                        fotoExiste(context, "evidenciaGeneralConexionD", idFicha, db)
                         }
                     }
                 }
@@ -226,7 +237,7 @@ class PaginaFicha : ComponentActivity() {
                                             val fichaFull: FichaFullCompleta? = withContext(Dispatchers.IO) {
                                                 db.fichaDao().obtenerFichaFull(idFicha)
                                             }
-                                            val faltantes = validarSecciones(context, fichaFull, N_predio, ocultarSecciones, db)
+                                            val faltantes = validarSecciones(context, fichaFull, N_predio, ocultarSecciones, db, idFicha)
                                             if (faltantes.isNotEmpty()) {
                                                 val msg = if (faltantes.size == 1) "Falta completar la ${faltantes.first()}"
                                                 else "Faltan completar: ${faltantes.dropLast(1).joinToString(", ")} y ${faltantes.last()}"
@@ -367,10 +378,12 @@ class PaginaFicha : ComponentActivity() {
         }
     }
 
-    private fun fotoExiste(context: Context, nombre: String): Boolean {
-        val carpeta = File(context.getExternalFilesDir(null), "Pictures/MiApp")
-        return carpeta.exists() &&
-                carpeta.listFiles()?.any { it.name.startsWith("foto_$nombre") && it.length() > 0 } == true
+    // Busca la foto por tipo_evidencia en Room (más robusto que buscar en disco por nombre)
+    private suspend fun fotoExiste(context: Context, tipoEvidencia: String, idFicha: Int, db: AppDatabase): Boolean {
+        val ev = db.fichaDao().obtenerEvidenciaPorTipo(idFicha, tipoEvidencia)
+        if (ev?.ruta_evidencia == null) return false
+        val archivo = File(ev.ruta_evidencia)
+        return archivo.exists() && archivo.length() > 0
     }
 
     private suspend fun validarSecciones(
@@ -378,42 +391,55 @@ class PaginaFicha : ComponentActivity() {
         full: FichaFullCompleta?,
         nPredio: Int,
         ocultarSecciones: Boolean,
-        db: AppDatabase
+        db: AppDatabase,
+        idFicha: Int
     ): List<String> {
         val faltantes = mutableListOf<String>()
         if (full == null) { faltantes.add("Sección 1"); return faltantes }
 
         val cond    = full.condicion?.condicion
         val esTipo1 = cond?.id_tPredio == 1
+
+        // Sección 1: tipo + actividad + foto_predio
         val s1Ok = when {
             cond == null             -> false
-            esTipo1                  -> fotoExiste(context, "Evidencia_predio$nPredio")
+            esTipo1                  -> fotoExiste(context, "foto_predio", idFicha, db)
             cond.id_tPredio  == null -> false
             cond.id_acPredio == null -> false
-            else                     -> fotoExiste(context, "Evidencia_predio$nPredio")
+            else                     -> fotoExiste(context, "foto_predio", idFicha, db)
         }
-        if (!s1Ok) faltantes.add("Sección 1")
+        if (!s1Ok) faltantes.add("Sección 1 (falta foto de predio)")
 
         if (!ocultarSecciones) {
             val json2 = withContext(Dispatchers.IO) { db.InfoFichaDao().getTodoMiCausa() }
 
             val agua      = full.conexionAgua?.conexion
             val minIdAgua = json2.ubicacionConexionAgua.mapNotNull { it.id_Uconexion }.minOrNull()
+
+            // Sección 2: ubicación + situación + foto obligatoria
             val s2Ok = when {
                 agua == null -> false
-                agua.id_Uconexion != null && agua.id_Uconexion == minIdAgua -> true
-                else -> agua.id_Uconexion != null && agua.id_Sconexion != null
+                agua.id_Uconexion != null && agua.id_Uconexion == minIdAgua ->
+                    fotoExiste(context, "foto_no_ubicada_agua", idFicha, db)
+                else ->
+                    agua.id_Uconexion != null && agua.id_Sconexion != null &&
+                            fotoExiste(context, "foto_situacion_conexion", idFicha, db)
             }
-            if (!s2Ok) faltantes.add("Sección 2")
+            if (!s2Ok) faltantes.add("Sección 2 (falta foto de conexión de agua)")
 
             val desague      = full.desague?.inspeccion
             val minIdDesague = json2.ubicacionConexionDesague.mapNotNull { it.id_UCdesague }.minOrNull()
+
+            // Sección 3: ubicación + uso + foto obligatoria
             val s3Ok = when {
                 desague == null -> false
-                desague.id_UCdesague != null && desague.id_UCdesague == minIdDesague -> true
-                else -> desague.id_UCdesague != null && desague.id_Udesague != null
+                desague.id_UCdesague != null && desague.id_UCdesague == minIdDesague ->
+                    fotoExiste(context, "foto_no_ubicada_desague", idFicha, db)
+                else ->
+                    desague.id_UCdesague != null && desague.id_Udesague != null &&
+                            fotoExiste(context, "evidenciaGeneralConexionD", idFicha, db)
             }
-            if (!s3Ok) faltantes.add("Sección 3")
+            if (!s3Ok) faltantes.add("Sección 3 (falta foto de desagüe)")
         }
         return faltantes
     }
