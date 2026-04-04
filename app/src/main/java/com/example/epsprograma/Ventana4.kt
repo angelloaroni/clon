@@ -2,6 +2,7 @@ package com.example.epsprograma
 
 import android.content.Intent
 import android.os.Bundle
+import android.util.Log
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.compose.foundation.background
@@ -28,9 +29,15 @@ import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
-import okhttp3.*
 import okhttp3.MediaType.Companion.toMediaType
+import okhttp3.MediaType.Companion.toMediaTypeOrNull
+import okhttp3.MultipartBody
+import okhttp3.OkHttpClient
+import okhttp3.Request
+import okhttp3.RequestBody.Companion.asRequestBody
 import okhttp3.RequestBody.Companion.toRequestBody
+import org.json.JSONObject
+import java.io.File
 
 private val AzulOscuro = Color(0xFF0D3B66)
 private val AzulMedio  = Color(0xFF1A6BAA)
@@ -45,18 +52,71 @@ private val RojoSuave  = Color(0xFFFFEBEE)
 
 class Ventana4 : ComponentActivity() {
 
+    // Mismo patrón que EnvioRepository.subirFoto — OkHttp multipart directo
+    private suspend fun subirImagenAlServidor(rutaLocal: String): String? {
+        return withContext(Dispatchers.IO) {
+            try {
+                val archivo = File(rutaLocal)
+                Log.d("UPLOAD_V4", "Intentando subir: $rutaLocal | existe=${archivo.exists()} | tamaño=${archivo.length()}")
+                if (!archivo.exists() || archivo.length() == 0L) {
+                    Log.w("UPLOAD_V4", "Archivo no existe o vacío: $rutaLocal")
+                    return@withContext null
+                }
+
+                val requestBody = MultipartBody.Builder()
+                    .setType(MultipartBody.FORM)
+                    .addFormDataPart(
+                        "foto",
+                        archivo.name,
+                        archivo.asRequestBody("image/jpeg".toMediaTypeOrNull())
+                    )
+                    .build()
+
+                val url = "${RetrofitClient.BASE_URL.trimEnd('/')}/api/upload"
+                Log.d("UPLOAD_V4", "POST → $url")
+                val request = Request.Builder()
+                    .url(url)
+                    .post(requestBody)
+                    .build()
+
+                val response = OkHttpClient().newCall(request).execute()
+                val bodyStr  = response.body?.string() ?: ""
+                Log.d("UPLOAD_V4", "HTTP ${response.code} ← $bodyStr")
+
+                if (!response.isSuccessful) {
+                    Log.e("UPLOAD_V4", "Error HTTP ${response.code} subiendo ${archivo.name}")
+                    return@withContext null
+                }
+
+                val json = JSONObject(bodyStr)
+                val urlResult = json.optJSONObject("file")?.optString("path")
+                    ?: json.optString("ruta").ifEmpty { null }
+
+                Log.d("UPLOAD_V4", "✅ Foto verificador subida OK → $urlResult")
+                urlResult?.ifBlank { null }
+
+            } catch (e: Exception) {
+                Log.e("UPLOAD_V4", "❌ Excepción subiendo foto: ${e.message}", e)
+                null
+            }
+        }
+    }
+
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
 
         setContent {
-            val context      = LocalContext.current
-            val N_predio     = intent.getIntExtra("N_predio", 0)
+            val context       = LocalContext.current
+            val scope         = rememberCoroutineScope()
+            val N_predio      = intent.getIntExtra("N_predio", 0)
             val nombreUsuario = intent.getStringExtra("nombre_usuario") ?: ""
 
-            var observacion        by remember { mutableStateOf("") }
-            var estadoEnvio        by remember { mutableStateOf<String?>(null) }
-            var errorObservacion   by remember { mutableStateOf("") }
+            var observacion         by remember { mutableStateOf("") }
+            var estadoEnvio         by remember { mutableStateOf<String?>(null) }
+            var errorObservacion    by remember { mutableStateOf("") }
             var fotoEvidenciaTomada by remember { mutableStateOf(false) }
+            // Guardamos la ruta local al tomar la foto; se sube al confirmar/rechazar
+            var rutaFotoLocal       by remember { mutableStateOf<String?>(null) }
 
             val db      = RetrofitClient.getDatabase(this)
             sincronizarPendientes(db)
@@ -176,9 +236,13 @@ class Ventana4 : ComponentActivity() {
                                     color = GrisTexto,
                                     lineHeight = 18.sp
                                 )
+                                // Solo guarda la ruta local; la subida ocurre al confirmar/rechazar
                                 UtilizarCamara(
                                     texto = "Evidencia verificacion predio $N_predio",
-                                    onFotoTomada = { fotoEvidenciaTomada = true }
+                                    onFotoTomada = { ruta ->
+                                        rutaFotoLocal       = ruta
+                                        fotoEvidenciaTomada = true
+                                    }
                                 )
                             }
                         }
@@ -244,8 +308,12 @@ class Ventana4 : ComponentActivity() {
                                         if (observacion.isBlank()) {
                                             errorObservacion = "Para rechazar debes escribir una observación."
                                         } else {
-                                            estadoEnvio = "rechazado"
-                                            enviarVerificacion(idFicha, idUsuario, idEps, observacion, false, db)
+                                            scope.launch {
+                                                // Subir foto primero, luego marcar estado y enviar
+                                                rutaFotoLocal?.let { subirImagenAlServidor(it) }
+                                                estadoEnvio = "rechazado"
+                                                enviarVerificacion(idFicha, idUsuario, idEps, observacion, false, db)
+                                            }
                                         }
                                     },
                                     shape = RoundedCornerShape(8.dp),
@@ -257,8 +325,12 @@ class Ventana4 : ComponentActivity() {
 
                                 Button(
                                     onClick = {
-                                        estadoEnvio = "confirmado"
-                                        enviarVerificacion(idFicha, idUsuario, idEps, observacion, true, db)
+                                        scope.launch {
+                                            // Subir foto primero, luego marcar estado y enviar
+                                            rutaFotoLocal?.let { subirImagenAlServidor(it) }
+                                            estadoEnvio = "confirmado"
+                                            enviarVerificacion(idFicha, idUsuario, idEps, observacion, true, db)
+                                        }
                                     },
                                     shape = RoundedCornerShape(8.dp),
                                     colors = ButtonDefaults.buttonColors(containerColor = ColorVerde, contentColor = Blanco),
@@ -322,7 +394,7 @@ fun enviarVerificacion(
 
             val body    = json.toRequestBody("application/json".toMediaType())
             val request = Request.Builder()
-                .url("http://10.0.2.2:5000/api/verificado")
+                .url("${RetrofitClient.BASE_URL}/api/verificado")
                 .post(body)
                 .build()
 
@@ -364,7 +436,7 @@ fun sincronizarPendientes(db: AppDatabase) {
 
                 val body    = json.toRequestBody("application/json".toMediaType())
                 val request = Request.Builder()
-                    .url("http://10.0.2.2:5000/api/verificado")
+                    .url("${RetrofitClient.BASE_URL}/api/verificado")
                     .post(body)
                     .build()
 

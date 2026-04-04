@@ -40,7 +40,6 @@ class Ventana5 : ComponentActivity() {
             var fichaState by remember { mutableStateOf<FichaPlanoPeMiCausa?>(null) }
             var cargando by remember { mutableStateOf(true) }
 
-            // Buscamos la info en la base de datos local usando el ID
             LaunchedEffect(idFichaRecibido) {
                 if (idFichaRecibido != -1) {
                     val db = AppDatabase.getInstance(context)
@@ -55,7 +54,6 @@ class Ventana5 : ComponentActivity() {
 
             Box(modifier = Modifier.fillMaxSize().background(GrisFondo)) {
                 Column(modifier = Modifier.fillMaxSize()) {
-                    // Header
                     Box(
                         modifier = Modifier
                             .fillMaxWidth()

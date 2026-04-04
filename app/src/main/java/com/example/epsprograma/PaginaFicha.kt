@@ -51,33 +51,47 @@ private val Blanco     = Color(0xFFFFFFFF)
 
 class PaginaFicha : ComponentActivity() {
 
-    private fun subirImagenAlServidor(imagePath: String): String? {
-        return try {
-            val file = File(imagePath)
-            if (!file.exists() || file.length() == 0L) {
-                Log.w("UPLOAD", "Archivo no existe o vacío, omitiendo: $imagePath")
-                return null
-            }
-            val requestBody = MultipartBody.Builder()
-                .setType(MultipartBody.FORM)
-                .addFormDataPart("foto", file.name, file.asRequestBody("image/*".toMediaTypeOrNull()))
-                .build()
-            val request = Request.Builder()
-                .url("http://10.0.2.2:5000/api/upload")
-                .post(requestBody)
-                .build()
-            val response = OkHttpClient().newCall(request).execute()
-            val bodyStr  = response.body?.string() ?: return null
-            Log.d("UPLOAD", "Respuesta servidor: $bodyStr")
-            if (response.isSuccessful) {
-                JSONObject(bodyStr).optString("ruta").ifEmpty { null }
-            } else {
-                Log.e("UPLOAD", "HTTP ${response.code}: $bodyStr")
+    private suspend fun subirImagenAlServidor(imagePath: String): String? {
+        return withContext(Dispatchers.IO) {
+            try {
+                val archivo = File(imagePath)
+                if (!archivo.exists() || archivo.length() == 0L) {
+                    Log.w("UPLOAD", "Archivo no existe o vacío, omitiendo: $imagePath")
+                    return@withContext null
+                }
+
+                val requestBody = MultipartBody.Builder()
+                    .setType(MultipartBody.FORM)
+                    .addFormDataPart(
+                        "foto",
+                        archivo.name,
+                        archivo.asRequestBody("image/jpeg".toMediaTypeOrNull())
+                    )
+                    .build()
+
+                val request = Request.Builder()
+                    .url("${com.example.epsprograma.data.api.RetrofitClient.BASE_URL}/api/upload")
+                    .post(requestBody)
+                    .build()
+
+                val response = OkHttpClient().newCall(request).execute()
+                if (!response.isSuccessful) {
+                    Log.e("UPLOAD", "HTTP ${response.code} subiendo ${archivo.name}")
+                    return@withContext null
+                }
+
+                val bodyStr = response.body?.string() ?: return@withContext null
+                val json    = JSONObject(bodyStr)
+                val url     = json.optJSONObject("file")?.optString("path")
+                    ?: json.optString("ruta").ifEmpty { null }
+
+                Log.d("UPLOAD", "✅ Subida OK: ${archivo.name} → $url")
+                url?.ifBlank { null }
+
+            } catch (e: Exception) {
+                Log.e("UPLOAD", "Error: ${e.message}")
                 null
             }
-        } catch (e: Exception) {
-            Log.e("UPLOAD", "Error: ${e.message}")
-            null
         }
     }
 
@@ -239,8 +253,7 @@ class PaginaFicha : ComponentActivity() {
                                             }
                                             val faltantes = validarSecciones(context, fichaFull, N_predio, ocultarSecciones, db, idFicha)
                                             if (faltantes.isNotEmpty()) {
-                                                val msg = if (faltantes.size == 1) "Falta completar la ${faltantes.first()}"
-                                                else "Faltan completar: ${faltantes.dropLast(1).joinToString(", ")} y ${faltantes.last()}"
+                                                val msg = "Faltan completar: ${faltantes.joinToString(", ")}"
                                                 snackbarHostState.showSnackbar(msg)
                                                 enviando = false
                                                 return@launch
@@ -408,7 +421,7 @@ class PaginaFicha : ComponentActivity() {
             cond.id_acPredio == null -> false
             else                     -> fotoExiste(context, "foto_predio", idFicha, db)
         }
-        if (!s1Ok) faltantes.add("Sección 1 (falta foto de predio)")
+        if (!s1Ok) faltantes.add("Sección 1")
 
         if (!ocultarSecciones) {
             val json2 = withContext(Dispatchers.IO) { db.InfoFichaDao().getTodoMiCausa() }
@@ -425,7 +438,7 @@ class PaginaFicha : ComponentActivity() {
                     agua.id_Uconexion != null && agua.id_Sconexion != null &&
                             fotoExiste(context, "foto_situacion_conexion", idFicha, db)
             }
-            if (!s2Ok) faltantes.add("Sección 2 (falta foto de conexión de agua)")
+            if (!s2Ok) faltantes.add("Sección 2")
 
             val desague      = full.desague?.inspeccion
             val minIdDesague = json2.ubicacionConexionDesague.mapNotNull { it.id_UCdesague }.minOrNull()
@@ -439,7 +452,7 @@ class PaginaFicha : ComponentActivity() {
                     desague.id_UCdesague != null && desague.id_Udesague != null &&
                             fotoExiste(context, "evidenciaGeneralConexionD", idFicha, db)
             }
-            if (!s3Ok) faltantes.add("Sección 3 (falta foto de desagüe)")
+            if (!s3Ok) faltantes.add("Sección 3")
         }
         return faltantes
     }
