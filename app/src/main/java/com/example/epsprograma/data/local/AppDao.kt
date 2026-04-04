@@ -105,6 +105,81 @@ interface FichaDao {
     @Query("SELECT * FROM ficha WHERE id_ficha = :idFicha")
     suspend fun obtenerFichaFull(idFicha: Int): FichaFullCompleta?
 
+
+    @Query("SELECT id_geoPredio FROM condicion_del_predio WHERE id_ficha = :idFicha")
+    suspend fun obtenerIdGeoPredioDeCondicion(idFicha: Int): Int?
+
+    @Query("SELECT id_geoConexion FROM conexion_agua_predio WHERE id_ficha = :idFicha")
+    suspend fun obtenerIdGeoConexionDeAgua(idFicha: Int): Int?
+
+    @Query("SELECT id_geoDesague FROM inspeccion_desague WHERE id_ficha = :idFicha")
+    suspend fun obtenerIdGeoDesagueDeDesague(idFicha: Int): Int?
+
+    @Query("DELETE FROM condicion_del_predio WHERE id_ficha = :idFicha")
+    suspend fun borrarCondicion(idFicha: Int)
+
+    @Query("DELETE FROM conexion_agua_predio WHERE id_ficha = :idFicha")
+    suspend fun borrarConexionAgua(idFicha: Int)
+
+    @Query("DELETE FROM inspeccion_desague WHERE id_ficha = :idFicha")
+    suspend fun borrarDesague(idFicha: Int)
+
+    @Query("DELETE FROM evidencia WHERE id_ficha = :idFicha")
+    suspend fun borrarEvidencias(idFicha: Int)
+
+    @Query("DELETE FROM otro WHERE id_ficha = :idFicha")
+    suspend fun borrarOtros(idFicha: Int)
+
+    @Query("DELETE FROM georeferencia_predio WHERE id_geoPredio = :id")
+    suspend fun borrarGeoPredioById(id: Int)
+
+    @Query("DELETE FROM georeferencia_conexion WHERE id_geoConexion = :id")
+    suspend fun borrarGeoConexionById(id: Int)
+
+    @Query("DELETE FROM georreferencia_desague WHERE id_geoDesague = :id")
+    suspend fun borrarGeoDesagueById(id: Int)
+
+    @Query("SELECT * FROM ficha WHERE estaAcabado = 0")
+    suspend fun obtenerFichasIncompletas(): List<Ficha>
+
+    @Query("DELETE FROM evidencia WHERE id_ficha = :idFicha AND tipo_evidencia IN (:tipos)")
+    suspend fun borrarEvidenciasPorTipos(idFicha: Int, tipos: List<String>)
+
+    @Query("DELETE FROM otro WHERE id_ficha = :idFicha AND tipo_otro IN (:tipos)")
+    suspend fun borrarOtrosPorTipos(idFicha: Int, tipos: List<String>)
+
+    // ── Resetea todos los datos de una ficha dejando la fila en tabla ficha intacta ──
+    @Transaction
+    suspend fun resetearFichaCompleta(idFicha: Int) {
+        // Leer IDs de georeferencias antes de borrar las filas padre
+        val idGeoPredio   = obtenerIdGeoPredioDeCondicion(idFicha)
+        val idGeoConexion = obtenerIdGeoConexionDeAgua(idFicha)
+        val idGeoDesague  = obtenerIdGeoDesagueDeDesague(idFicha)
+
+        // Borrar tablas hijas
+        borrarCondicion(idFicha)
+        borrarConexionAgua(idFicha)
+        borrarDesague(idFicha)
+        borrarMedidoresDeFicha(idFicha)
+        borrarEvidencias(idFicha)
+        borrarOtros(idFicha)
+
+        // Borrar georeferencias huérfanas
+        idGeoPredio?.let   { borrarGeoPredioById(it) }
+        idGeoConexion?.let { borrarGeoConexionById(it) }
+        idGeoDesague?.let  { borrarGeoDesagueById(it) }
+    }
+
+    // ── Borra todas las fichas incompletas (estaAcabado=0) y todo lo asociado ──
+    @Transaction
+    suspend fun borrarTodasFichasIncompletas() {
+        val fichas = obtenerFichasIncompletas()
+        for (ficha in fichas) {
+            resetearFichaCompleta(ficha.id_ficha)
+            eliminarFicha(ficha.id_ficha)
+        }
+    }
+
     // ── Transacciones ──────────────────────────────────────────────────────────
 
     @Transaction

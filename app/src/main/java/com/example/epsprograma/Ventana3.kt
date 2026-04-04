@@ -118,6 +118,42 @@ class Ventana3 : ComponentActivity() {
                 }
             }
 
+            // ── NUEVA función: resetea todos los datos de desagüe de la ficha ──
+            fun resetearTodoPorNoUbicadaDesague(idNuevaUbicacion: Int) {
+                scope.launch {
+                    val db = AppDatabase.getInstance(context)
+                    withContext(Dispatchers.IO) {
+                        // Borrar georeferencia de desague si existe
+                        val idGeoDesague = db.fichaDao().obtenerIdGeoDesagueDeDesague(idFicha)
+                        db.fichaDao().borrarDesague(idFicha)
+                        idGeoDesague?.let { db.infoGeo().deleteGeoDesagueById(it) }
+                        // Borrar evidencias de desague de esta ficha
+                        db.fichaDao().borrarEvidenciasPorTipos(
+                            idFicha,
+                            listOf(
+                                "foto_no_ubicada_desague",
+                                "evidenciaGeneralConexionD"
+                            )
+                        )
+                        // Borrar otros de desague
+                        db.fichaDao().borrarOtrosPorTipos(
+                            idFicha,
+                            listOf(
+                                "ubicacion_conexion_desague",
+                                "uso_desague"
+                            )
+                        )
+                    }
+                    // Reiniciar estados locales
+                    usoDesagueSeleccionado = null
+                    estadoCajaTexto        = ""
+                    marcoTapaTexto         = ""
+                    // Guardar desague solo con la ubicación seleccionada
+                    guardarDesague(idNuevaUbicacion, null, "", "")
+                    Log.d("Ventana3", "Reset completo por no-ubicada desague. id_ficha=$idFicha")
+                }
+            }
+
             if (mostrarContenido) {
                 val ubicacionConexionDesague = remember(json2) {
                     json2?.ubicacionConexionDesague?.associate { it.id_UCdesague to (it.nombre_UCdesague ?: "") } ?: emptyMap()
@@ -155,19 +191,26 @@ class Ventana3 : ComponentActivity() {
                                     items  = ubicacionConexionDesague,
                                     seleccionadoExterno = ubicacionSeleccionada,
                                     onSeleccionado = { id ->
+                                        val anterior = ubicacionSeleccionada
                                         ubicacionSeleccionada = id
                                         val esExcluyente = (id == idNoUbicadaDesague)
                                         if (esExcluyente) {
-                                            estadoCajaTexto        = ""
-                                            marcoTapaTexto         = ""
-                                            usoDesagueSeleccionado = null
+                                            // Opción 1 = "no se ubica": resetear todo de desagüe
+                                            resetearTodoPorNoUbicadaDesague(id)
+                                        } else {
+                                            if (anterior == idNoUbicadaDesague) {
+                                                // Venía de no-ubicada, limpiar campos locales
+                                                usoDesagueSeleccionado = null
+                                                estadoCajaTexto        = ""
+                                                marcoTapaTexto         = ""
+                                            }
+                                            guardarDesague(
+                                                id,
+                                                usoDesagueSeleccionado,
+                                                estadoCajaTexto,
+                                                marcoTapaTexto
+                                            )
                                         }
-                                        guardarDesague(
-                                            id,
-                                            if (esExcluyente) null else usoDesagueSeleccionado,
-                                            if (esExcluyente) "" else estadoCajaTexto,
-                                            if (esExcluyente) "" else marcoTapaTexto
-                                        )
                                     },
                                     onOtroGuardado = { texto -> guardarOtro("ubicacion_conexion_desague", texto) }
                                 )

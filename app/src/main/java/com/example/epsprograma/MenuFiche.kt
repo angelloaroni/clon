@@ -209,6 +209,11 @@ class MenuFiche : ComponentActivity() {
                                     return@Button
                                 }
                                 scope.launch {
+                                    // Borrar TODAS las fichas incompletas (estaAcabado=0) y todo lo asociado
+                                    withContext(Dispatchers.IO) {
+                                        db.fichaDao().borrarTodasFichasIncompletas()
+                                    }
+
                                     val idGenerado = withContext(Dispatchers.IO) {
                                         val usuario = db.usuarioDao().getUsuarios().firstOrNull()
 

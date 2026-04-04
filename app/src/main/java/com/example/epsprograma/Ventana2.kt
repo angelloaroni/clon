@@ -156,6 +156,62 @@ class Ventana2 : ComponentActivity() {
                 }
             }
 
+            // ── NUEVA función: resetea todos los datos de conexión agua de la ficha ──
+            fun resetearTodoPorNoUbicadaAgua(idNuevaUbicacion: Int) {
+                scope.launch {
+                    val db = AppDatabase.getInstance(context)
+                    withContext(Dispatchers.IO) {
+                        // Borrar georeferencia de conexión agua si existe
+                        val idGeoConexion = db.fichaDao().obtenerIdGeoConexionDeAgua(idFicha)
+                        db.fichaDao().borrarConexionAgua(idFicha)
+                        idGeoConexion?.let { db.infoGeo().deleteGeoConexionById(it) }
+                        // Borrar evidencias y otros de agua de esta ficha
+                        // (solo las de agua; las de predio y desague se conservan)
+                        db.fichaDao().borrarEvidenciasPorTipos(
+                            idFicha,
+                            listOf(
+                                "foto_no_ubicada_agua",
+                                "foto_situacion_conexion",
+                                "foto_lugar_conexion",
+                                "foto_material_pista",
+                                "foto_medidor_acceso",
+                                "foto_impedimentos",
+                                "evidenciaGeneralConexionA"
+                            )
+                        )
+                        db.fichaDao().borrarOtrosPorTipos(
+                            idFicha,
+                            listOf(
+                                "ubicacion_conexion_agua",
+                                "situacion_conexion_agua",
+                                "lugar_conexion_agua",
+                                "ubicacion_desague_agua",
+                                "impedimento_conexion"
+                            )
+                        )
+                        // Borrar medidor de agua
+                        db.medidorPredioDao().eliminarPorFichaYTipo(idFicha, "agua")
+                    }
+                    // Reiniciar estados locales
+                    situacionSeleccionada   = null
+                    estadoCajaTexto         = ""
+                    marcoTapaTexto          = ""
+                    materialPistaTexto      = ""
+                    materialVeredaTexto     = ""
+                    ubicacionDesague        = null
+                    impedimentoSeleccionado = null
+                    lugarSeleccionado       = null
+                    numeroMedidor           = ""
+                    lecturaMedidor          = ""
+                    // Guardar conexión solo con la ubicación seleccionada
+                    guardarConexion(
+                        idNuevaUbicacion, null, null, null, null,
+                        "", "", "", ""
+                    )
+                    Log.d("Ventana2", "Reset completo por no-ubicada agua. id_ficha=$idFicha")
+                }
+            }
+
             if (mostrarContenido) {
                 val existeConexion = remember(json2) {
                     json2?.ubicacionConexionAgua?.associate { it.id_Uconexion to (it.nombre_Uconexion ?: "") } ?: emptyMap()
@@ -197,29 +253,36 @@ class Ventana2 : ComponentActivity() {
                                     titulo = "Seleccionar ubicación", items = existeConexion,
                                     seleccionadoExterno = ubicacionSeleccionada,
                                     onSeleccionado = { id ->
+                                        val anterior = ubicacionSeleccionada
                                         ubicacionSeleccionada = id
                                         val esExcluyente = (id == idNoUbicadaAgua)
                                         if (esExcluyente) {
-                                            situacionSeleccionada   = null
-                                            estadoCajaTexto         = ""
-                                            marcoTapaTexto          = ""
-                                            materialPistaTexto      = ""
-                                            materialVeredaTexto     = ""
-                                            ubicacionDesague        = null
-                                            impedimentoSeleccionado = null
-                                            lugarSeleccionado       = null
+                                            // Opción 1 = "no se ubica": resetear todo de agua
+                                            resetearTodoPorNoUbicadaAgua(id)
+                                        } else {
+                                            if (anterior == idNoUbicadaAgua) {
+                                                // Venía de no-ubicada, limpiar campos locales
+                                                situacionSeleccionada   = null
+                                                estadoCajaTexto         = ""
+                                                marcoTapaTexto          = ""
+                                                materialPistaTexto      = ""
+                                                materialVeredaTexto     = ""
+                                                ubicacionDesague        = null
+                                                impedimentoSeleccionado = null
+                                                lugarSeleccionado       = null
+                                            }
+                                            guardarConexion(
+                                                id,
+                                                situacionSeleccionada,
+                                                lugarSeleccionado,
+                                                impedimentoSeleccionado,
+                                                ubicacionDesague,
+                                                estadoCajaTexto,
+                                                marcoTapaTexto,
+                                                materialPistaTexto,
+                                                materialVeredaTexto
+                                            )
                                         }
-                                        guardarConexion(
-                                            id,
-                                            if (esExcluyente) null else situacionSeleccionada,
-                                            if (esExcluyente) null else lugarSeleccionado,
-                                            if (esExcluyente) null else impedimentoSeleccionado,
-                                            if (esExcluyente) null else ubicacionDesague,
-                                            if (esExcluyente) "" else estadoCajaTexto,
-                                            if (esExcluyente) "" else marcoTapaTexto,
-                                            if (esExcluyente) "" else materialPistaTexto,
-                                            if (esExcluyente) "" else materialVeredaTexto
-                                        )
                                     },
                                     onOtroGuardado = { texto -> guardarOtro("ubicacion_conexion_agua", texto) }
                                 )

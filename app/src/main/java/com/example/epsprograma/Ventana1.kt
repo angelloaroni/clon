@@ -157,6 +157,33 @@ class Ventana1 : ComponentActivity() {
                 }
             }
 
+            // ── NUEVA función: resetea TODOS los datos de la ficha al elegir "no predio" ──
+            fun resetearTodoPorNoPredio(idNuevoTipo: Int) {
+                scope.launch {
+                    val db = AppDatabase.getInstance(context)
+                    withContext(Dispatchers.IO) {
+                        db.fichaDao().resetearFichaCompleta(idFicha)
+                    }
+                    // Reiniciar estados locales
+                    actividadPredioId = null
+                    predioHabitado    = null
+                    numeroMedidor     = ""
+                    lecturaMedidor    = ""
+                    // Guardar solo la condición con el tipo seleccionado (sin nada más)
+                    db.condicionPredioDao().upsert(
+                        CondicionPredio(
+                            id_ficha        = idFicha,
+                            id_tPredio      = idNuevoTipo,
+                            predio_habitado = false,
+                            id_acPredio     = null,
+                            id_geoPredio    = null,
+                            id_eps          = 1
+                        )
+                    )
+                    Log.d("Ventana1", "Reset completo por selección no-predio. id_ficha=$idFicha")
+                }
+            }
+
             val tipoPredio2 = remember(json2) {
                 json2?.condicionPredio?.associate { it.id_tPredio to (it.nombre_tPredio ?: "") } ?: emptyMap()
             }
@@ -194,10 +221,15 @@ class Ventana1 : ComponentActivity() {
                                 onSeleccionado = { id ->
                                     val anterior = tipoPredioId
                                     tipoPredioId = id
-                                    if (id == idNoPredio && anterior != idNoPredio) {
-                                        limpiarSeccionesOcultadas()
+                                    if (id == idNoPredio) {
+                                        // Opción 1 = "no se ubica predio": resetear TODO
+                                        resetearTodoPorNoPredio(id)
+                                    } else {
+                                        if (anterior == idNoPredio) {
+                                            limpiarSeccionesOcultadas()
+                                        }
+                                        guardarCondicion(id, predioHabitado, actividadPredioId)
                                     }
-                                    guardarCondicion(id, predioHabitado, actividadPredioId)
                                 },
                                 onOtroGuardado = { texto -> guardarOtro("tipo_predio", texto) }
                             )

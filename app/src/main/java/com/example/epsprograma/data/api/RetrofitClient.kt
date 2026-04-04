@@ -7,7 +7,7 @@ import com.example.epsprograma.data.model.AppDatabase
 
 object RetrofitClient {
 
-    internal const val BASE_URL = "http://10.0.2.2:5000/"
+    internal const val BASE_URL = "http://localhost:5000/"
 
     val api: ApiService by lazy {
         Retrofit.Builder()

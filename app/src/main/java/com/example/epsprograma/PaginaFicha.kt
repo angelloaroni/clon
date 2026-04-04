@@ -54,6 +54,8 @@ class PaginaFicha : ComponentActivity() {
     private suspend fun subirImagenAlServidor(imagePath: String): String? {
         return withContext(Dispatchers.IO) {
             try {
+                Log.d("UPLOAD", "imagePath recibido: $imagePath") // 👈 AQUÍ
+
                 val archivo = File(imagePath)
                 if (!archivo.exists() || archivo.length() == 0L) {
                     Log.w("UPLOAD", "Archivo no existe o vacío, omitiendo: $imagePath")
@@ -391,7 +393,6 @@ class PaginaFicha : ComponentActivity() {
         }
     }
 
-    // Busca la foto por tipo_evidencia en Room (más robusto que buscar en disco por nombre)
     private suspend fun fotoExiste(context: Context, tipoEvidencia: String, idFicha: Int, db: AppDatabase): Boolean {
         val ev = db.fichaDao().obtenerEvidenciaPorTipo(idFicha, tipoEvidencia)
         if (ev?.ruta_evidencia == null) return false

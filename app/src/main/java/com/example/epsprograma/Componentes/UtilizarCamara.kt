@@ -1,6 +1,10 @@
 package com.example.epsprograma.Componentes
 
 import android.content.Context
+import android.graphics.Bitmap
+import android.graphics.BitmapFactory
+import android.graphics.Matrix
+import android.media.ExifInterface
 import android.net.Uri
 import android.util.Log
 import android.widget.Toast
@@ -27,6 +31,7 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import java.io.File
+import java.io.FileOutputStream
 
 private val AzulOscuro = Color(0xFF0D3B66)
 private val AzulMedio  = Color(0xFF1A6BAA)
@@ -174,8 +179,13 @@ fun UtilizarCamara(
         contract = ActivityResultContracts.TakePicture()
     ) { success ->
         if (success) {
-            fotoTomada = true
-            onFotoTomada?.invoke(imagePath)
+            scope.launch(Dispatchers.IO) {
+                reducirPesoImagen(imagePath)
+                withContext(Dispatchers.Main) {
+                    fotoTomada = true
+                    onFotoTomada?.invoke(imagePath)
+                }
+            }
         }
     }
 
@@ -221,4 +231,46 @@ fun crearArchivoImagen(context: Context, texto: String): File {
     val carpeta = File(baseDir, "Pictures/MiApp")
     if (!carpeta.exists()) carpeta.mkdirs()
     return File(carpeta, "foto_${texto}_${System.currentTimeMillis()}.jpg")
+}
+
+private fun reducirPesoImagen(path: String) {
+    try {
+        val file = File(path)
+        if (!file.exists()) return
+
+        // 1. Cargar el bitmap original
+        val options = BitmapFactory.Options()
+        val bitmap = BitmapFactory.decodeFile(path, options) ?: return
+
+        // 2. Corregir rotación basada en EXIF
+        val exif = ExifInterface(path)
+        val orientation = exif.getAttributeInt(ExifInterface.TAG_ORIENTATION, ExifInterface.ORIENTATION_NORMAL)
+        val matrix = Matrix()
+        when (orientation) {
+            ExifInterface.ORIENTATION_ROTATE_90 -> matrix.postRotate(90f)
+            ExifInterface.ORIENTATION_ROTATE_180 -> matrix.postRotate(180f)
+            ExifInterface.ORIENTATION_ROTATE_270 -> matrix.postRotate(270f)
+        }
+
+        // 3. Calcular escala para reducir tamaño (ej. máximo 1024px)
+        val maxDim = 1024
+        val scale = Math.min(maxDim.toFloat() / bitmap.width, maxDim.toFloat() / bitmap.height)
+        if (scale < 1f) matrix.postScale(scale, scale)
+
+        // 4. Crear el bitmap final procesado
+        val finalBitmap = Bitmap.createBitmap(bitmap, 0, 0, bitmap.width, bitmap.height, matrix, true)
+
+        // 5. Sobrescribir el archivo original con compresión JPEG al 75%
+        FileOutputStream(file).use { out ->
+            finalBitmap.compress(Bitmap.CompressFormat.JPEG, 75, out)
+        }
+
+        // Liberar memoria
+        bitmap.recycle()
+        if (finalBitmap != bitmap) finalBitmap.recycle()
+
+        Log.d("UtilizarCamara", "Imagen optimizada: $path")
+    } catch (e: Exception) {
+        Log.e("UtilizarCamara", "Error al optimizar imagen: ${e.message}")
+    }
 }
