@@ -222,7 +222,6 @@ class Ventana1 : ComponentActivity() {
                                     val anterior = tipoPredioId
                                     tipoPredioId = id
                                     if (id == idNoPredio) {
-                                        // Opción 1 = "no se ubica predio": resetear TODO
                                         resetearTodoPorNoPredio(id)
                                     } else {
                                         if (anterior == idNoPredio) {

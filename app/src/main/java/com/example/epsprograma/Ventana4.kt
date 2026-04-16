@@ -394,7 +394,8 @@ fun enviarVerificacion(
 
             val body    = json.toRequestBody("application/json".toMediaType())
             val request = Request.Builder()
-                .url("${RetrofitClient.BASE_URL}/api/verificado")
+                // BASE_URL ya termina en "/", se concatena directamente
+                .url("${RetrofitClient.BASE_URL}api/verificado")
                 .post(body)
                 .build()
 
@@ -436,7 +437,8 @@ fun sincronizarPendientes(db: AppDatabase) {
 
                 val body    = json.toRequestBody("application/json".toMediaType())
                 val request = Request.Builder()
-                    .url("${RetrofitClient.BASE_URL}/api/verificado")
+                    // BASE_URL ya termina en "/", se concatena directamente
+                    .url("${RetrofitClient.BASE_URL}api/verificado")
                     .post(body)
                     .build()
 

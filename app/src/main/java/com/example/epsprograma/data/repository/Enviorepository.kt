@@ -16,7 +16,8 @@ import java.io.File
 class EnvioRepository(private val context: Context) {
 
     // ── Sube un archivo al servidor y devuelve la ruta remota (url_archivo) ────
-    private fun subirFoto(rutaLocal: String): String? {
+    // Usa suspend + RetrofitClient.BASE_URL (en lugar de URL hardcodeada)
+    private suspend fun subirFoto(rutaLocal: String): String? {
         return try {
             val archivo = File(rutaLocal)
             if (!archivo.exists()) {
@@ -24,7 +25,7 @@ class EnvioRepository(private val context: Context) {
                 return null
             }
 
-            val baseUrl = "http://10.0.2.2:5000"
+            val baseUrl = RetrofitClient.BASE_URL.removeSuffix("/")
 
             val requestBody = MultipartBody.Builder()
                 .setType(MultipartBody.FORM)

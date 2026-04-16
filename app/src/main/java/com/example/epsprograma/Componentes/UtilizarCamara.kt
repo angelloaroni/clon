@@ -49,6 +49,8 @@ fun UtilizarCamara(
     var imagePath  by remember { mutableStateOf("") }
     var imageUri   by remember { mutableStateOf<Uri?>(null) }
     var fotoTomada by remember { mutableStateOf(false) }
+    // Incrementa cada vez que se toma una foto nueva → fuerza recomposición de CrearGeoreferencia
+    var geoKey     by remember { mutableStateOf(0) }
 
 
     suspend fun guardarInfoGeo(latitud: Double, longitud: Double) {
@@ -58,6 +60,37 @@ fun UtilizarCamara(
         try {
             withContext(Dispatchers.IO) {
                 when (tipoEvidencia) {
+
+                    // ── foto de "no se ubica predio" (Ventana1) ───────────────
+                    "foto_predio" -> {
+                        val condicion = dao.obtenerCondicion(idFicha)
+                        val geoIdExistente = condicion?.id_geoPredio
+
+                        if (geoIdExistente != null) {
+                            val geoExistente = db.infoGeo().obtenerGeoPredio(geoIdExistente)
+                            if (geoExistente != null) {
+                                db.infoGeo().actualizarGeoPredio(
+                                    geoExistente.copy(latitud_predio = latitud, longitud_predio = longitud)
+                                )
+                                Log.d("GEO", "GeoPredio(foto_predio) ACTUALIZADO id=$geoIdExistente lat=$latitud lon=$longitud")
+                            }
+                        } else {
+                            val geoId = db.infoGeo().insertarGeoPredioEntidad(
+                                GeoPredio(latitud_predio = latitud, longitud_predio = longitud, id_eps = id_eps)
+                            ).toInt()
+                            if (condicion != null) {
+                                db.condicionPredioDao().upsert(condicion.copy(id_geoPredio = geoId))
+                            } else {
+                                db.condicionPredioDao().upsert(
+                                    CondicionPredio(
+                                        id_ficha = idFicha, id_tPredio = null, predio_habitado = false,
+                                        id_acPredio = null, id_geoPredio = geoId, id_eps = id_eps
+                                    )
+                                )
+                            }
+                            Log.d("GEO", "GeoPredio(foto_predio) INSERTADO id=$geoId lat=$latitud lon=$longitud → ficha=$idFicha")
+                        }
+                    }
 
                     "evidenciaGeneralCondicion" -> {
                         val condicion = dao.obtenerCondicion(idFicha)
@@ -91,6 +124,8 @@ fun UtilizarCamara(
                         }
                     }
 
+                    // ── foto de "no se ubica agua" (Ventana2) ────────────────
+                    "foto_no_ubicada_agua",
                     "evidenciaGeneralConexionA" -> {
                         val conexion = dao.obtenerConexionAgua(idFicha)
                         val geoIdExistente = conexion?.id_geoConexion
@@ -124,6 +159,8 @@ fun UtilizarCamara(
                         }
                     }
 
+                    // ── foto de "no se ubica desague" (Ventana3) ─────────────
+                    "foto_no_ubicada_desague",
                     "evidenciaGeneralConexionD" -> {
                         val desague = dao.obtenerDesague(idFicha)
                         val geoIdExistente = desague?.id_geoDesague
@@ -183,6 +220,7 @@ fun UtilizarCamara(
                 reducirPesoImagen(imagePath)
                 withContext(Dispatchers.Main) {
                     fotoTomada = true
+                    geoKey++          // fuerza recomposición del bloque GPS
                     onFotoTomada?.invoke(imagePath)
                 }
             }
@@ -213,13 +251,18 @@ fun UtilizarCamara(
             Text("✔ Guardada: $texto", fontSize = 12.sp, color = AzulMedio)
 
             val tiposConGeo = listOf(
+                "foto_predio",
+                "foto_no_ubicada_agua",
+                "foto_no_ubicada_desague",
                 "evidenciaGeneralCondicion",
                 "evidenciaGeneralConexionA",
                 "evidenciaGeneralConexionD"
             )
             if (tipoEvidencia in tiposConGeo) {
-                CrearGeoreferencia { lat, lon ->
-                    scope.launch { guardarInfoGeo(lat, lon) }
+                key(geoKey) {
+                    CrearGeoreferencia { lat, lon ->
+                        scope.launch { guardarInfoGeo(lat, lon) }
+                    }
                 }
             }
         }
@@ -238,11 +281,9 @@ private fun reducirPesoImagen(path: String) {
         val file = File(path)
         if (!file.exists()) return
 
-        // 1. Cargar el bitmap original
         val options = BitmapFactory.Options()
         val bitmap = BitmapFactory.decodeFile(path, options) ?: return
 
-        // 2. Corregir rotación basada en EXIF
         val exif = ExifInterface(path)
         val orientation = exif.getAttributeInt(ExifInterface.TAG_ORIENTATION, ExifInterface.ORIENTATION_NORMAL)
         val matrix = Matrix()
@@ -252,15 +293,12 @@ private fun reducirPesoImagen(path: String) {
             ExifInterface.ORIENTATION_ROTATE_270 -> matrix.postRotate(270f)
         }
 
-        // 3. Calcular escala para reducir tamaño (ej. máximo 1024px)
         val maxDim = 1024
         val scale = Math.min(maxDim.toFloat() / bitmap.width, maxDim.toFloat() / bitmap.height)
         if (scale < 1f) matrix.postScale(scale, scale)
 
-        // 4. Crear el bitmap final procesado
         val finalBitmap = Bitmap.createBitmap(bitmap, 0, 0, bitmap.width, bitmap.height, matrix, true)
 
-        // 5. Sobrescribir el archivo original con compresión JPEG al 75%
         FileOutputStream(file).use { out ->
             finalBitmap.compress(Bitmap.CompressFormat.JPEG, 75, out)
         }
