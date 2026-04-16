@@ -19,7 +19,6 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.example.epsprograma.Componentes.Checklist
-import com.example.epsprograma.Componentes.EscribirParametro
 import com.example.epsprograma.Componentes.UtilizarCamara
 import com.example.epsprograma.data.local.InfoPredioData
 import com.example.epsprograma.data.local.InspeccionDesague
@@ -135,7 +134,6 @@ class Ventana3 : ComponentActivity() {
                                 "evidenciaGeneralConexionD"
                             )
                         )
-                        // Borrar otros de desague
                         db.fichaDao().borrarOtrosPorTipos(
                             idFicha,
                             listOf(
@@ -144,11 +142,9 @@ class Ventana3 : ComponentActivity() {
                             )
                         )
                     }
-                    // Reiniciar estados locales
                     usoDesagueSeleccionado = null
                     estadoCajaTexto        = ""
                     marcoTapaTexto         = ""
-                    // Guardar desague solo con la ubicación seleccionada
                     guardarDesague(idNuevaUbicacion, null, "", "")
                     Log.d("Ventana3", "Reset completo por no-ubicada desague. id_ficha=$idFicha")
                 }
@@ -195,11 +191,9 @@ class Ventana3 : ComponentActivity() {
                                         ubicacionSeleccionada = id
                                         val esExcluyente = (id == idNoUbicadaDesague)
                                         if (esExcluyente) {
-                                            // Opción 1 = "no se ubica": resetear todo de desagüe
                                             resetearTodoPorNoUbicadaDesague(id)
                                         } else {
                                             if (anterior == idNoUbicadaDesague) {
-                                                // Venía de no-ubicada, limpiar campos locales
                                                 usoDesagueSeleccionado = null
                                                 estadoCajaTexto        = ""
                                                 marcoTapaTexto         = ""
@@ -244,17 +238,29 @@ class Ventana3 : ComponentActivity() {
                             if (!desagueNoUbicado) {
 
                                 TarjetaSeccion(numero = "02", titulo = "Estado de caja, marco y tapa") {
-                                    Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                                        Column(modifier = Modifier.weight(1f)) {
-                                            Text("Estado de caja", fontSize = 13.sp, fontWeight = FontWeight.Medium, color = GrisTexto)
-                                            Spacer(modifier = Modifier.height(4.dp))
-                                            EscribirParametro(valorExterno = estadoCajaTexto, onGuardado = { estadoCajaTexto = it; guardarDesagueActual() })
-                                        }
-                                        Column(modifier = Modifier.weight(1f)) {
-                                            Text("Marco y tapa", fontSize = 13.sp, fontWeight = FontWeight.Medium, color = GrisTexto)
-                                            Spacer(modifier = Modifier.height(4.dp))
-                                            EscribirParametro(valorExterno = marcoTapaTexto, onGuardado = { marcoTapaTexto = it; guardarDesagueActual() })
-                                        }
+                                    val calificacionOpciones = mapOf(1 to "Bueno", 2 to "Malo", 3 to "Pésimo")
+                                    Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                                        Text("Estado de caja", fontSize = 13.sp, fontWeight = FontWeight.Medium, color = GrisTexto)
+                                        Checklist(
+                                            titulo = "Seleccionar calificación",
+                                            items  = calificacionOpciones,
+                                            seleccionadoExterno = calificacionOpciones.entries.firstOrNull { it.value == estadoCajaTexto }?.key,
+                                            onSeleccionado = { id ->
+                                                estadoCajaTexto = calificacionOpciones[id] ?: ""
+                                                guardarDesagueActual()
+                                            }
+                                        )
+                                        Spacer(modifier = Modifier.height(4.dp))
+                                        Text("Marco y tapa", fontSize = 13.sp, fontWeight = FontWeight.Medium, color = GrisTexto)
+                                        Checklist(
+                                            titulo = "Seleccionar calificación",
+                                            items  = calificacionOpciones,
+                                            seleccionadoExterno = calificacionOpciones.entries.firstOrNull { it.value == marcoTapaTexto }?.key,
+                                            onSeleccionado = { id ->
+                                                marcoTapaTexto = calificacionOpciones[id] ?: ""
+                                                guardarDesagueActual()
+                                            }
+                                        )
                                     }
                                 }
 

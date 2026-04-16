@@ -347,17 +347,29 @@ class Ventana2 : ComponentActivity() {
                                 }
 
                                 TarjetaSeccion(numero = "03", titulo = "Calificación del estado") {
-                                    Row(horizontalArrangement = Arrangement.spacedBy(10.dp), modifier = Modifier.fillMaxWidth()) {
-                                        Column(modifier = Modifier.weight(1f)) {
-                                            Text("Estado de caja", fontSize = 13.sp, fontWeight = FontWeight.Medium, color = GrisTexto)
-                                            Spacer(modifier = Modifier.height(4.dp))
-                                            EscribirParametro(valorExterno = estadoCajaTexto, onGuardado = { estadoCajaTexto = it; guardarConexionActual() })
-                                        }
-                                        Column(modifier = Modifier.weight(1f)) {
-                                            Text("Marco y tapa", fontSize = 13.sp, fontWeight = FontWeight.Medium, color = GrisTexto)
-                                            Spacer(modifier = Modifier.height(4.dp))
-                                            EscribirParametro(valorExterno = marcoTapaTexto, onGuardado = { marcoTapaTexto = it; guardarConexionActual() })
-                                        }
+                                    val calificacionOpciones = mapOf(1 to "Bueno", 2 to "Malo", 3 to "Pésimo")
+                                    Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                                        Text("Estado de caja", fontSize = 13.sp, fontWeight = FontWeight.Medium, color = GrisTexto)
+                                        Checklist(
+                                            titulo = "Seleccionar calificación",
+                                            items  = calificacionOpciones,
+                                            seleccionadoExterno = calificacionOpciones.entries.firstOrNull { it.value == estadoCajaTexto }?.key,
+                                            onSeleccionado = { id ->
+                                                estadoCajaTexto = calificacionOpciones[id] ?: ""
+                                                guardarConexionActual()
+                                            }
+                                        )
+                                        Spacer(modifier = Modifier.height(4.dp))
+                                        Text("Marco y tapa", fontSize = 13.sp, fontWeight = FontWeight.Medium, color = GrisTexto)
+                                        Checklist(
+                                            titulo = "Seleccionar calificación",
+                                            items  = calificacionOpciones,
+                                            seleccionadoExterno = calificacionOpciones.entries.firstOrNull { it.value == marcoTapaTexto }?.key,
+                                            onSeleccionado = { id ->
+                                                marcoTapaTexto = calificacionOpciones[id] ?: ""
+                                                guardarConexionActual()
+                                            }
+                                        )
                                     }
                                 }
 
@@ -403,7 +415,16 @@ class Ventana2 : ComponentActivity() {
                                 }
 
                                 TarjetaSeccion(numero = "06", titulo = "Material de la pista frente al predio") {
-                                    EscribirParametro(valorExterno = materialPistaTexto, onGuardado = { materialPistaTexto = it; guardarConexionActual() })
+                                    val materialOpciones = mapOf(1 to "Tierra", 2 to "Concreto")
+                                    Checklist(
+                                        titulo = "Seleccionar material",
+                                        items  = materialOpciones,
+                                        seleccionadoExterno = materialOpciones.entries.firstOrNull { it.value == materialPistaTexto }?.key,
+                                        onSeleccionado = { id ->
+                                            materialPistaTexto = materialOpciones[id] ?: ""
+                                            guardarConexionActual()
+                                        }
+                                    )
                                     Spacer(modifier = Modifier.height(8.dp))
                                     EvidenciaLabel()
                                     val db = AppDatabase.getInstance(context)
@@ -430,7 +451,16 @@ class Ventana2 : ComponentActivity() {
                                 }
 
                                 TarjetaSeccion(numero = "07", titulo = "Material de vereda del predio") {
-                                    EscribirParametro(valorExterno = materialVeredaTexto, onGuardado = { materialVeredaTexto = it; guardarConexionActual() })
+                                    val materialOpciones = mapOf(1 to "Tierra", 2 to "Concreto")
+                                    Checklist(
+                                        titulo = "Seleccionar material",
+                                        items  = materialOpciones,
+                                        seleccionadoExterno = materialOpciones.entries.firstOrNull { it.value == materialVeredaTexto }?.key,
+                                        onSeleccionado = { id ->
+                                            materialVeredaTexto = materialOpciones[id] ?: ""
+                                            guardarConexionActual()
+                                        }
+                                    )
                                 }
 
                                 TarjetaSeccion(numero = "08", titulo = "Datos de conexión, medidor e impedimentos") {
