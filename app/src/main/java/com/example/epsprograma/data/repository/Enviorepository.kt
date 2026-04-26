@@ -16,7 +16,6 @@ import java.io.File
 class EnvioRepository(private val context: Context) {
 
     // ── Sube un archivo al servidor y devuelve la ruta remota (url_archivo) ────
-    // Usa suspend + RetrofitClient.BASE_URL (en lugar de URL hardcodeada)
     private suspend fun subirFoto(rutaLocal: String): String? {
         return try {
             val archivo = File(rutaLocal)
@@ -110,9 +109,6 @@ class EnvioRepository(private val context: Context) {
             }
 
             // ── Georeferencias leídas por su ID exacto ────────────────────────
-            // Antes se usaba SacarGeoPredio().firstOrNull { it.id == id } que
-            // recorría toda la tabla y podía no encontrar el registro si había
-            // múltiples entradas. Ahora se busca directamente por PK.
             val geoPredio   = condicion.id_geoPredio?.let  { db.infoGeo().obtenerGeoPredio(it)   }
             val geoConexion = conexion?.id_geoConexion?.let { db.infoGeo().obtenerGeoConexion(it) }
             val geoDesague  = desague?.id_geoDesague?.let  { db.infoGeo().obtenerGeoDesague(it)  }
@@ -225,7 +221,7 @@ class EnvioRepository(private val context: Context) {
 
             Log.d("ENVIO", "Body: $body")
 
-            RetrofitClient.api.enviarFicha(body)
+            RetrofitClient.getApi(context).enviarFicha(body)
 
 
             condicion.id_geoPredio?.let  { db.infoGeo().deleteGeoPredioById(it)   }

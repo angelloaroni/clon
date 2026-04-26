@@ -1,6 +1,7 @@
 package com.example.epsprograma
 
 import android.Manifest
+import android.content.Context
 import android.content.Intent
 import android.os.Bundle
 import android.util.Log
@@ -23,7 +24,6 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import androidx.lifecycle.lifecycleScope
 import com.example.epsprograma.data.api.RetrofitClient
 import com.example.epsprograma.data.local.UsuarioDao
 import kotlinx.coroutines.launch
@@ -201,24 +201,31 @@ class MainActivity : ComponentActivity() {
                                     cargando = true
                                     coroutineScope.launch {
                                         try {
-                                            val respuesta = RetrofitClient.api.login(usuario, contrasena)
+                                            val api = RetrofitClient.getApi(context)
+                                            val respuesta = api.login(usuario, contrasena)
                                             Log.d("LOGIN", "status=${respuesta.status}")
 
                                             if (respuesta.status == 200 && respuesta.data != null) {
                                                 val datosUsuario = respuesta.data
 
-                                                val rol            = respuesta.data.cargo_usuario
-                                                Log.d("LOGIN_ROL", "cargo_usuario recibido: '$rol'")
+                                                // 🔑 GUARDAR TOKEN JWT EN PREFERENCIAS
+                                                if (datosUsuario.token != null) {
+                                                    val prefs = context.getSharedPreferences("auth_prefs", Context.MODE_PRIVATE)
+                                                    prefs.edit().putString("jwt_token", datosUsuario.token).apply()
+                                                    Log.d("LOGIN", "Token JWT guardado correctamente")
+                                                }
 
+                                                val rol            = respuesta.data.cargo_usuario
                                                 val nombreCompleto = respuesta.data.nombre_completo ?: ""
+                                                
                                                 val infoResponse = try {
-                                                    RetrofitClient.api.getInformacion(datosUsuario.id_eps)
+                                                    api.getInformacion(datosUsuario.id_eps)
                                                 } catch (e: Exception) {
                                                     Log.e("API_ERROR", "No se pudo obtener la info de la EPS: ${e.message}")
                                                     null
                                                 }
+                                                
                                                 withContext(Dispatchers.IO) {
-                                                    // 2. GUARDAMOS EL USUARIO
                                                     usuarioDao.eliminarTodos()
                                                     usuarioDao.insertUsuario(datosUsuario)
 
@@ -228,27 +235,22 @@ class MainActivity : ComponentActivity() {
                                                         Log.d("LOGIN", "Base de datos local sincronizada con catálogos")
                                                     }
                                                 }
+                                                
                                                 val json2 = Gson().toJson(infoResponse?.data)
-                                                withContext(Dispatchers.IO) {
-                                                    usuarioDao.eliminarTodos()
-                                                    usuarioDao.insertUsuario(datosUsuario)
-                                                }
+                                                
                                                 val destino = when (rol) {
                                                     "VERIFICADOR" -> Intent(context, MenuVerificador::class.java).apply {
                                                         putExtra("rol", rol)
                                                         putExtra("nombre_usuario", nombreCompleto)
                                                         putExtra("infoChecklist", json2)
-                                                        Log.d("MainActivity", "infoChecklist: $json2")
                                                     }
                                                     else -> Intent(context, MenuFiche::class.java).apply {
                                                         putExtra("rol", "inspector")
                                                         putExtra("nombre_usuario", nombreCompleto)
                                                         putExtra("infoChecklist", json2)
-                                                        Log.d("MainActivity", "infoChecklist: $json2")
                                                     }
                                                 }
-                                                destino.flags = Intent.FLAG_ACTIVITY_CLEAR_TOP or
-                                                        Intent.FLAG_ACTIVITY_SINGLE_TOP
+                                                destino.flags = Intent.FLAG_ACTIVITY_CLEAR_TOP or Intent.FLAG_ACTIVITY_SINGLE_TOP
                                                 context.startActivity(destino)
                                                 finish()
 
@@ -258,13 +260,7 @@ class MainActivity : ComponentActivity() {
 
                                         } catch (e: Exception) {
                                             Log.e("LOGIN", "Error: ${e.message}")
-                                            Log.e("LOGIN", "=== ERROR COMPLETO ===")
-                                            Log.e("LOGIN", "Tipo: ${e::class.java.simpleName}")
-                                            Log.e("LOGIN", "Mensaje: ${e.message}")
-                                            Log.e("LOGIN", "Causa: ${e.cause?.message}")
-                                            Log.e("LOGIN", "StackTrace: ${e.stackTraceToString()}")
                                             error = "Sin conexión o error del servidor"
-
                                         } finally {
                                             cargando = false
                                         }
@@ -293,6 +289,7 @@ class MainActivity : ComponentActivity() {
                                     coroutineScope.launch {
                                         withContext(kotlinx.coroutines.Dispatchers.IO) {
                                             db.clearAllTables()
+                                            context.getSharedPreferences("auth_prefs", Context.MODE_PRIVATE).edit().clear().apply()
                                         }
                                     }
                                 },

@@ -65,7 +65,8 @@ class MenuVerificador : ComponentActivity() {
                     val usuarioActual = withContext(Dispatchers.IO) { db.usuarioDao().getUsuarios().firstOrNull() }
                     if (usuarioActual != null) {
                         try {
-                            val response = RetrofitClient.api.obtenerFichasVerificador(usuarioActual.id_eps, usuarioActual.id_usuario)
+                            val api = RetrofitClient.getApi(context)
+                            val response = api.obtenerFichasVerificador(usuarioActual.id_eps, usuarioActual.id_usuario)
                             Log.d("Menu_Verificador", "Response: $response")
                             if (response.status == 200 && response.data != null) {
                                 // 3. Subimos la data recibida a la tabla local

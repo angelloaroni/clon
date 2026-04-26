@@ -166,7 +166,8 @@ class MenuFiche : ComponentActivity() {
                                                 val usuarioActual = usuarios.firstOrNull()
 
                                                 if (usuarioActual != null) {
-                                                    val response = RetrofitClient.api.obtenerSuministros(usuarioActual.id_eps)
+                                                    val api = RetrofitClient.getApi(context)
+                                                    val response = api.obtenerSuministros(usuarioActual.id_eps)
                                                     if (response.status == 200 && response.data != null) {
                                                         withContext(Dispatchers.IO) {
                                                             db.suministroDao().borrarTodo()

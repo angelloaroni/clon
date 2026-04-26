@@ -18,7 +18,8 @@ data class Usuario(
     val nombre_completo: String?,
     val id_eps:          Int,
     val cargo_usuario:   String?,
-    val firma:           String?
+    val firma:           String?,
+    val token:           String? // 🔑 Se agrega campo para recibir el JWT del backend
 )
 
 data class FichasPEMiCausa(

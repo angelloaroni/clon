@@ -33,7 +33,7 @@ import com.example.epsprograma.data.local.*
         FichaPlanoPeMiCausa::class,
         Otro::class
     ],
-    version = 17,           // bumped: campo aprobado añadido a Verificado
+    version = 18,           // bumped: campo aprobado añadido a Verificado
     exportSchema = false
 )
 abstract class AppDatabase : RoomDatabase() {
