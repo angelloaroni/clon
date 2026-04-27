@@ -51,14 +51,18 @@ private val Blanco     = Color(0xFFFFFFFF)
 
 class PaginaFicha : ComponentActivity() {
 
-    private suspend fun subirImagenAlServidor(imagePath: String): String? {
+    private suspend fun subirImagenAlServidor(
+        context: Context,
+        rutaLocal: String
+    ): String? {
         return withContext(Dispatchers.IO) {
             try {
-                Log.d("UPLOAD", "imagePath recibido: $imagePath") // 👈 AQUÍ
+                val archivo = File(rutaLocal)
 
-                val archivo = File(imagePath)
+                Log.d("UPLOAD", "Intentando subir: $rutaLocal | existe=${archivo.exists()} | tamaño=${archivo.length()}")
+
                 if (!archivo.exists() || archivo.length() == 0L) {
-                    Log.w("UPLOAD", "Archivo no existe o vacío, omitiendo: $imagePath")
+                    Log.w("UPLOAD", "Archivo no existe o vacío: $rutaLocal")
                     return@withContext null
                 }
 
@@ -71,27 +75,42 @@ class PaginaFicha : ComponentActivity() {
                     )
                     .build()
 
+                // 🔥 TOKEN (CLAVE)
+                val prefs = context.getSharedPreferences("auth_prefs", Context.MODE_PRIVATE)
+                val token = prefs.getString("jwt_token", "") ?: ""
+
+                // 🔥 URL BIEN FORMADA
+                val url = "${com.example.epsprograma.data.api.RetrofitClient.BASE_URL.trimEnd('/')}/api/upload"
+
+                Log.d("UPLOAD", "POST → $url | TOKEN: $token")
+                Log.d("UPLOAD_DEBUG", "TOKEN: $token")
                 val request = Request.Builder()
-                    .url("${com.example.epsprograma.data.api.RetrofitClient.BASE_URL}/api/upload")
+                    .url(url)
+                    .addHeader("Authorization", "Bearer $token") // 🔥 OBLIGATORIO
                     .post(requestBody)
                     .build()
 
                 val response = OkHttpClient().newCall(request).execute()
+                val bodyStr = response.body?.string() ?: ""
+
+                Log.d("UPLOAD", "HTTP ${response.code} ← $bodyStr")
+
                 if (!response.isSuccessful) {
-                    Log.e("UPLOAD", "HTTP ${response.code} subiendo ${archivo.name}")
+                    Log.e("UPLOAD", "Error HTTP ${response.code}")
                     return@withContext null
                 }
 
-                val bodyStr = response.body?.string() ?: return@withContext null
-                val json    = JSONObject(bodyStr)
-                val url     = json.optJSONObject("file")?.optString("path")
-                    ?: json.optString("ruta").ifEmpty { null }
+                val json = JSONObject(bodyStr)
 
-                Log.d("UPLOAD", "✅ Subida OK: ${archivo.name} → $url")
-                url?.ifBlank { null }
+                // 🔥 TU BACKEND DEVUELVE "url"
+                val urlResult = json.optString("url", null)
+
+                Log.d("UPLOAD", "✅ URL obtenida: $urlResult")
+
+                return@withContext urlResult
 
             } catch (e: Exception) {
-                Log.e("UPLOAD", "Error: ${e.message}")
+                Log.e("UPLOAD", "❌ Error: ${e.message}", e)
                 null
             }
         }
@@ -277,7 +296,13 @@ class PaginaFicha : ComponentActivity() {
                                                         Log.w("UPLOAD", "No existe en disco, omitiendo: $ruta")
                                                         continue
                                                     }
-                                                    subirImagenAlServidor(ruta)
+                                                    val url = subirImagenAlServidor(context, ruta)
+
+                                                    if (url != null) {
+                                                        db.fichaDao().upsertEvidencia(
+                                                            ev.copy(url_archivo = url)
+                                                        )
+                                                    }
                                                 }
                                             }
 

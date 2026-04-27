@@ -1,8 +1,10 @@
 package com.example.epsprograma
 
+import android.content.Context
 import android.content.Intent
 import android.os.Bundle
 import android.util.Log
+import android.widget.Toast
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.compose.foundation.background
@@ -53,11 +55,16 @@ private val RojoSuave  = Color(0xFFFFEBEE)
 class Ventana4 : ComponentActivity() {
 
     // Mismo patrón que EnvioRepository.subirFoto — OkHttp multipart directo
-    private suspend fun subirImagenAlServidor(rutaLocal: String): String? {
+    private suspend fun subirImagenAlServidor(
+        context: Context,
+        rutaLocal: String
+    ): String? {
         return withContext(Dispatchers.IO) {
             try {
                 val archivo = File(rutaLocal)
+
                 Log.d("UPLOAD_V4", "Intentando subir: $rutaLocal | existe=${archivo.exists()} | tamaño=${archivo.length()}")
+
                 if (!archivo.exists() || archivo.length() == 0L) {
                     Log.w("UPLOAD_V4", "Archivo no existe o vacío: $rutaLocal")
                     return@withContext null
@@ -68,40 +75,45 @@ class Ventana4 : ComponentActivity() {
                     .addFormDataPart(
                         "foto",
                         archivo.name,
-                        archivo.asRequestBody("image/jpeg".toMediaTypeOrNull())
+                        archivo.asRequestBody("image/jpeg".toMediaType())
                     )
                     .build()
 
+                val prefs = context.getSharedPreferences("auth_prefs", Context.MODE_PRIVATE)
+                val token = prefs.getString("jwt_token", "") ?: ""
+
                 val url = "${RetrofitClient.BASE_URL.trimEnd('/')}/api/upload"
-                Log.d("UPLOAD_V4", "POST → $url")
+                Log.d("UPLOAD_V4", "POST → $url | TOKEN: $token")
+
                 val request = Request.Builder()
                     .url(url)
+                    .addHeader("Authorization", "Bearer $token") // 🔥
                     .post(requestBody)
                     .build()
 
                 val response = OkHttpClient().newCall(request).execute()
-                val bodyStr  = response.body?.string() ?: ""
+                val bodyStr = response.body?.string() ?: ""
+
                 Log.d("UPLOAD_V4", "HTTP ${response.code} ← $bodyStr")
 
                 if (!response.isSuccessful) {
-                    Log.e("UPLOAD_V4", "Error HTTP ${response.code} subiendo ${archivo.name}")
+                    Log.e("UPLOAD_V4", "Error HTTP ${response.code}")
                     return@withContext null
                 }
 
                 val json = JSONObject(bodyStr)
-                val urlResult = json.optJSONObject("file")?.optString("path")
-                    ?: json.optString("ruta").ifEmpty { null }
+                val urlResult = json.optString("url", null) // 🔥 CORRECTO
 
-                Log.d("UPLOAD_V4", "✅ Foto verificador subida OK → $urlResult")
-                urlResult?.ifBlank { null }
+                Log.d("UPLOAD_V4", "✅ URL obtenida: $urlResult")
+
+                return@withContext urlResult
 
             } catch (e: Exception) {
-                Log.e("UPLOAD_V4", "❌ Excepción subiendo foto: ${e.message}", e)
+                Log.e("UPLOAD_V4", "❌ Error: ${e.message}", e)
                 null
             }
         }
     }
-
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
 
@@ -309,10 +321,15 @@ class Ventana4 : ComponentActivity() {
                                             errorObservacion = "Para rechazar debes escribir una observación."
                                         } else {
                                             scope.launch {
-                                                // Subir foto primero, luego marcar estado y enviar
-                                                rutaFotoLocal?.let { subirImagenAlServidor(it) }
+                                                var urlFoto: String? = null
+                                                urlFoto = rutaFotoLocal?.let { subirImagenAlServidor(context, it) }
+
+                                                if (rutaFotoLocal != null && urlFoto == null) {
+                                                    Toast.makeText(context, "Error subiendo imagen", Toast.LENGTH_LONG).show()
+                                                    return@launch
+                                                }
                                                 estadoEnvio = "rechazado"
-                                                enviarVerificacion(idFicha, idUsuario, idEps, observacion, false, db)
+                                                enviarVerificacion(context, idFicha, idUsuario, idEps, observacion, false, db, urlFoto)
                                             }
                                         }
                                     },
@@ -326,10 +343,18 @@ class Ventana4 : ComponentActivity() {
                                 Button(
                                     onClick = {
                                         scope.launch {
-                                            // Subir foto primero, luego marcar estado y enviar
-                                            rutaFotoLocal?.let { subirImagenAlServidor(it) }
+                                            var urlFoto: String? = null
+
+                                            // 🔥 GUARDAS LA URL
+                                            urlFoto = rutaFotoLocal?.let { subirImagenAlServidor(context, it) }
+
+                                            // 🔥 VALIDACIÓN (recomendado)
+                                            if (rutaFotoLocal != null && urlFoto == null) {
+                                                Toast.makeText(context, "Error subiendo imagen", Toast.LENGTH_LONG).show()
+                                                return@launch
+                                            }
                                             estadoEnvio = "confirmado"
-                                            enviarVerificacion(idFicha, idUsuario, idEps, observacion, true, db)
+                                            enviarVerificacion(context,idFicha, idUsuario, idEps, observacion, true, db,urlFoto)
                                         }
                                     },
                                     shape = RoundedCornerShape(8.dp),
@@ -373,32 +398,50 @@ class Ventana4 : ComponentActivity() {
 
 // ── Envía la verificación al backend; si no hay internet, guarda en Room ──────
 fun enviarVerificacion(
+    context: Context,
     idFicha:    Int,
     idUsuario:  Int,
     idEps:      Int,
     observacion: String,
     aprobado:   Boolean,
-    db:         AppDatabase
+    db:         AppDatabase,
+    urlFoto: String?
 ) {
     Thread {
         try {
+            val evidenciaJson = if (urlFoto != null) {
+                """
+                "evidencias": [
+                    {
+                        "tipo_evidencia": "verificacion_predio",
+                        "url_archivo": "$urlFoto"
+                    }
+                ],
+                """
+            } else ""
+
             val json = """
-                {
-                    "id_ficha": $idFicha,
-                    "id_usuario": $idUsuario,
-                    "id_eps": $idEps,
-                    "informacion": "$observacion",
-                    "aprobado": $aprobado
-                }
+            {
+                "id_ficha": $idFicha,
+                "id_usuario": $idUsuario,
+                "id_eps": $idEps,
+                "informacion": "$observacion",
+                "aprobado": $aprobado,
+                $evidenciaJson
+                "dummy": 0
+            }
             """.trimIndent()
 
             val body    = json.toRequestBody("application/json".toMediaType())
+            val prefs = context.getSharedPreferences("auth_prefs", Context.MODE_PRIVATE)
+            val token = prefs.getString("jwt_token", "") ?: ""
+
             val request = Request.Builder()
-                // BASE_URL ya termina en "/", se concatena directamente
                 .url("${RetrofitClient.BASE_URL}api/verificado")
+                .addHeader("Authorization", "Bearer $token")
                 .post(body)
                 .build()
-
+            Log.d("TOKEN_TEST", "TOKEN: $token")
             val response = OkHttpClient().newCall(request).execute()
             println("RESPUESTA verificado: ${response.body?.string()}")
 
